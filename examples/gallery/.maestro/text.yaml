@@ -1,0 +1,48 @@
+# The text screen: fields typed into, each by its name (`id:`), and sent to /echo, which shows the
+# values as the app gets them. The password is sent; the secret field empties once it is.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Text, typed and sent
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Text'
+- extendedWaitUntil:
+      visible:
+          id: 'name'
+      timeout: 15000
+- tapOn:
+      id: 'name'
+- inputText: 'Ada'
+- tapOn:
+      id: 'email'
+- inputText: 'ada@example.com'
+- tapOn:
+      id: 'age'
+- inputText: '36'
+- hideKeyboard
+- scrollUntilVisible:
+      element:
+          id: 'token'
+- tapOn:
+      id: 'token'
+- inputText: 'abc123'
+- hideKeyboard
+- scrollUntilVisible:
+      element: 'Send'
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: '.*age: "36".*email: "ada@example.com".*name: "Ada".*token: "abc123".*'
+      timeout: 15000

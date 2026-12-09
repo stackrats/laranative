@@ -1,0 +1,10 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.dev_client" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- The connect screen's background from the first frame, so the window doesn't flash
+             white (or black) before the page draws. LaraNative: kept by hand, as Tauri's config
+             can't say it. -->
+        <item name="android:windowBackground">@color/laranative_background</item>
+
+    </style>
+</resources>

@@ -1,0 +1,7 @@
+# Node and Vite
+/node_modules
+/.vite
+
+# Vite's dev server hot file. The build itself, in public/_laranative/build, is committed:
+# `laranative` embeds it, so installing it needs no Node.
+/public/hot

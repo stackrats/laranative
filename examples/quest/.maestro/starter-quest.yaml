@@ -1,0 +1,68 @@
+# Play the starter quest every phone has: start as a team, get the riddle wrong, then right, and
+# finish. Every screen is native, drawn by Compose and SwiftUI; the result goes on this phone's
+# own leaderboard.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+name: Play the starter quest
+---
+- launchApp:
+      clearState: true
+      permissions:
+          all: allow
+- extendedWaitUntil:
+      visible: 'Starter Quest'
+      timeout: 60000
+- tapOn: 'Starter Quest'
+
+# Starting, as a team...
+- extendedWaitUntil:
+      visible: 'Start the quest'
+      timeout: 15000
+- tapOn:
+      id: 'team'
+- inputText: 'Trailblazers'
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Start the quest'
+- extendedWaitUntil:
+      visible: 'Go, Trailblazers!'
+      timeout: 15000
+
+# ...the riddle: wrong, then right...
+- tapOn: 'The riddle'
+- extendedWaitUntil:
+      visible: 'Check my answer'
+      timeout: 15000
+- tapOn:
+      id: 'answer'
+- inputText: 'a piano'
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Check my answer'
+- extendedWaitUntil:
+      visible: 'Not quite. Try again!'
+      timeout: 15000
+- tapOn:
+      id: 'answer'
+- eraseText: 50
+- inputText: 'A keyboard'
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Check my answer'
+- extendedWaitUntil:
+      visible: 'Found it!.*'
+      timeout: 15000
+
+# ...and finishing, back on the quest's screen: a phone with no face, fingerprint or PIN set up
+# has nothing to ask.
+- runFlow:
+      file: back.yaml
+      env:
+          BACK_TO: 'Starter Quest'
+- extendedWaitUntil:
+      visible: 'Finish and send our result'
+      timeout: 15000
+- tapOn: 'Finish and send our result'
+- runFlow: confirm-its-you.yaml
+- extendedWaitUntil:
+      visible: '.*1st.*'
+      timeout: 15000
+- assertVisible: 'Leaderboard'

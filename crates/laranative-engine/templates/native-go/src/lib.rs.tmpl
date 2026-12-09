@@ -1,0 +1,8 @@
+//! {{product_name}} as a phone app: LaraNative's shell, with the Laravel Go app running inside it,
+//! as the library build.rs builds beside this one. The shell is laranative-runtime's (`app!`), so a
+//! newer version of the crate brings its changes.
+
+laranative_runtime::app! {
+    name: "{{product_name}}",
+    framework: laranative_runtime::built_library!(),
+{{start}}}

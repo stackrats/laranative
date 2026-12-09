@@ -1,0 +1,10 @@
+# The maps plugin, LaraNative's own: MapLibre on Android, with OpenFreeMap's maps. iOS draws maps
+# with MapKit, in every app, so it has no Swift package.
+name = "maps"
+summary = "Maps with pins, in native screens: MapKit on iOS, MapLibre on Android"
+functions = []
+# The part of native screens it draws: their `map` nodes.
+components = ["map"]
+
+[android]
+project = "android"

@@ -1,0 +1,77 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/cli",
+    "apps/dev-app",
+    "apps/dev-app/native",
+    "apps/dev-console",
+    "crates/laranative",
+    "crates/laranative-build",
+    "crates/laranative-catalog",
+    "crates/laranative-dev-protocol",
+    "crates/laranative-engine",
+    "crates/laranative-runtime",
+    "crates/tauri-plugin-laranative",
+    "examples/hello-go/native",
+    "examples/notebook",
+    "examples/notebook/native",
+    "examples/notes",
+    "examples/notes/native",
+    "examples/quest",
+    "examples/quest/native",
+    "examples/gallery",
+    "examples/gallery/native",
+    "examples/plugins/*",
+    # LaraNative's own plugins, a crate each...
+    "plugins/*",
+]
+
+# Every LaraNative crate shares one version; 0.x tracks Laravel Rust 0.x. The crates' versions in
+# [workspace.dependencies] below move with it (docs/publishing.md).
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/stackrats/laranative"
+homepage = "https://laranative.com"
+readme = "README.md"
+keywords = ["laravel", "mobile", "android", "ios", "native"]
+
+[workspace.dependencies]
+laravel-rust = { version = "0.1.4", default-features = false, features = ["inertia", "minijinja", "database-sqlite"] }
+# Laravel Rust's own core, the same crate laravel-rust re-exports, for what it doesn't re-export yet:
+# starting ticks outside its server.
+laravel-core = { package = "laravel-rust-core", version = "0.1.4", default-features = false }
+laranative = { version = "0.1.0", path = "crates/laranative" }
+laranative-build = { version = "0.1.0", path = "crates/laranative-build" }
+laranative-catalog = { version = "0.1.0", path = "crates/laranative-catalog" }
+laranative-dev-protocol = { version = "0.1.0", path = "crates/laranative-dev-protocol" }
+laranative-dev-console = { version = "0.1.0", path = "apps/dev-console" }
+laranative-engine = { version = "0.1.0", path = "crates/laranative-engine" }
+laranative-runtime = { version = "0.1.0", path = "crates/laranative-runtime" }
+tauri-plugin-laranative = { version = "0.1.0", path = "crates/tauri-plugin-laranative" }
+# LaraNative's own plugins, for the apps in the workspace that include them...
+laranative-plugin-biometrics = { version = "0.1.0", path = "plugins/biometrics" }
+laranative-plugin-geolocation = { version = "0.1.0", path = "plugins/geolocation" }
+laranative-plugin-haptics = { version = "0.1.0", path = "plugins/haptics" }
+laranative-plugin-maps = { version = "0.1.0", path = "plugins/maps" }
+laranative-plugin-notifications = { version = "0.1.0", path = "plugins/notifications" }
+laranative-plugin-photos = { version = "0.1.0", path = "plugins/photos" }
+laranative-plugin-purchases = { version = "0.1.0", path = "plugins/purchases" }
+laranative-plugin-push = { version = "0.1.0", path = "plugins/push" }
+laranative-plugin-review = { version = "0.1.0", path = "plugins/review" }
+laranative-plugin-scanner = { version = "0.1.0", path = "plugins/scanner" }
+laranative-plugin-video = { version = "0.1.0", path = "plugins/video" }
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

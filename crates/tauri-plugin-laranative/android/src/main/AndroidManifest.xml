@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Device.Vibrate -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Network.Status, and the events when the phone goes online or offline -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The camera's and the microphone's foreground services, which keep the app alive while the
+         camera app is open over it, or it records with the screen locked. The camera's is a short
+         service, which needs no permission of its own; the microphone's needs
+         FOREGROUND_SERVICE_MICROPHONE, which apps with the microphone plugin declare. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- Runtime permissions (CAMERA, RECORD_AUDIO...) aren't here: each app declares the ones its
+         features use. -->
+
+    <!-- Native screens lay out right to left in Arabic and Hebrew, mirrored, as Compose does where
+         the app supports it: this joins the app's manifest. -->
+    <application android:supportsRtl="true">
+        <!-- LaraNative's folder of the app's cache, which the camera app writes photos into and the
+             share sheet's apps read shared files from, each only when the app grants it. -->
+        <provider
+            android:name="com.laranative.bridge.functions.SharedFiles"
+            android:authorities="${applicationId}.laranative.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/laranative_files" />
+        </provider>
+
+        <service
+            android:name="com.laranative.bridge.functions.CameraService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+        <service
+            android:name="com.laranative.bridge.functions.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+    </application>
+</manifest>

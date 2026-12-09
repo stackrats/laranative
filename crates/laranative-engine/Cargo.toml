@@ -1,0 +1,49 @@
+[package]
+name = "laranative-engine"
+description = "Everything the LaraNative tooling does, as a library any client can drive: doctor, install, new, build, run, signing, and dev with its console and device tools."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["development-tools", "command-line-utilities"]
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+base64 = "0.22"
+bytes = "1"
+futures-util = "0.3"
+getrandom = "0.3"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+include_dir = "0.7"
+laranative-catalog = { workspace = true, features = ["manifest"] }
+laranative-dev-protocol.workspace = true
+# The dev console, a Laravel Rust app with Vue pages, which the dev server mounts at /_laranative.
+laranative-dev-console.workspace = true
+notify = "8"
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
+# The same TLS as Laravel's HTTP client: rustls with ring, rather than reqwest's default aws-lc.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+serde = { version = "1", features = ["derive"] }
+# `preserve_order`: `laranative links` keeps `tauri.conf.json` in the order it was written.
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "process", "io-util", "fs"] }
+tokio-tungstenite = "0.30"
+tokio-util = { version = "0.7", features = ["io"] }
+# Handing the console's requests to its router.
+tower = { version = "0.5", features = ["util"] }
+toml_edit = "0.25"
+url = "2"
+
+[dev-dependencies]
+# Reads the terminal's QR code back, as a phone's camera would.
+rqrr = "0.9"

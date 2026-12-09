@@ -1,0 +1,112 @@
+[package]
+name = "laranative-runtime"
+description = "Runs a Laravel application inside a native app with no server or open port, and serves it to the LaraNative Dev app. Laravel Rust first; other frameworks plug in through its backend boundary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "web-programming", "development-tools"]
+
+[features]
+default = ["laravel-rust"]
+## Run Laravel Rust applications: `ApplicationBuilder` is a `Framework`. Without it, the runtime
+## knows nothing of any framework, and another plugs in through `backend`.
+laravel-rust = ["dep:laravel-rust", "dep:laravel-core", "laranative/laravel-rust"]
+## Run applications in other languages, as libraries with LaraNative's application interface
+## (abi/laranative.h): `library::LibraryApp` is a `Framework`. Laravel Go's are built with
+## laranative.com/go/phone.
+library = ["dep:libloading", "dep:httparse", "tokio/rt"]
+## Serve the application to a Tauri webview through a custom URI scheme.
+tauri = [
+    "dep:tauri",
+    "dep:tauri-plugin-laranative",
+    "dep:serde",
+    "dep:url",
+    # The shell's logging: the terminal, Android's logcat, iOS's unified log...
+    "dep:tracing-subscriber",
+    "tracing-subscriber/env-filter",
+    "tracing-subscriber/fmt",
+    "tracing-subscriber/ansi",
+    "tracing-subscriber/std",
+    "dep:paranoid-android",
+    "dep:tracing-oslog",
+]
+## Open the app at the path of a link to its website (App Links, Universal Links) or in its own
+## URL scheme. The app depends on `tauri-plugin-deep-link` directly too: `laranative links add`.
+links = ["tauri", "dep:tauri-plugin-deep-link"]
+## Android: run the application in the background with the app closed, for the `background`
+## plugin's WorkManager work. The app's library says how it starts: `background!`.
+background = ["dep:jni", "tokio/rt-multi-thread"]
+## Serve the application on this computer's network for a phone running the dev client.
+dev = ["dep:laranative-dev-protocol", "dep:getrandom", "dep:qrcode", "dep:url", "dep:tracing-subscriber", "axum/ws", "tokio/io-util", "tokio/net", "tokio/rt-multi-thread", "tokio/time", "tokio/signal", "tokio/macros"]
+
+[dependencies]
+laravel-rust = { workspace = true, optional = true }
+laravel-core = { workspace = true, optional = true }
+laranative = { version = "0.1.0", path = "../laranative", default-features = false }
+serde_json = "1"
+axum = "0.8"
+bytes = "1"
+cookie = { version = "0.18", features = ["percent-encode"] }
+http = "1"
+http-body-util = "0.1"
+include_dir = "0.7"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "sync"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tauri = { version = "2", optional = true }
+tauri-plugin-laranative = { workspace = true, optional = true }
+base64 = "0.22"
+httpdate = "1"
+httparse = { version = "1", optional = true }
+libloading = { version = "0.9", optional = true }
+getrandom = { version = "0.3", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+url = { version = "2", optional = true }
+laranative-dev-protocol = { workspace = true, optional = true }
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"], optional = true }
+# Streamed responses' bodies.
+futures-util = "0.3"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"], optional = true }
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-deep-link = { version = "2.6", optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Tauri's own version, for the background work's calls between Kotlin and Rust.
+jni = { version = "0.21", optional = true }
+paranoid-android = { version = "0.2", optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+tracing-oslog = { version = "0.3", optional = true }
+
+[dev-dependencies]
+notes = { path = "../../examples/notes" }
+laranative.workspace = true
+serde_json = "1"
+tempfile = "3"
+tokio-tungstenite = "0.30"
+futures-util = "0.3"
+laranative-dev-protocol.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "dev_server"
+required-features = ["dev"]
+
+[[test]]
+name = "library_abi"
+required-features = ["library"]
+
+[[test]]
+name = "runtime_suite"
+required-features = ["laravel-rust"]
+
+[[test]]
+name = "runtime_suite_go"
+required-features = ["library"]

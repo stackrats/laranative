@@ -1,0 +1,20 @@
+{% extends "layouts.app" %}
+
+{% block title %}Account{% endblock %}
+
+{% block body %}
+    {% if name %}
+    <section>
+        <item icon="person" subtitle="{{ server }}">{{ name }}</item>
+    </section>
+    <text muted>Your tasks are kept in step with the server, on every phone you sign in on.</text>
+    <button outlined full-width submit="/account" method="delete">Sign out</button>
+    {% else %}
+    <text muted>{{ "Sign in to " ~ server ~ " to keep your tasks on all your phones." if server else "The app has no server yet: set NATIVE_SERVER_URL in its .env." }}</text>
+    <section>
+        <field name="email" label="Email" email value="{{ old('email') }}" error="{{ error('email') }}"/>
+        <field name="password" label="Password" password error="{{ error('password') }}"/>
+    </section>
+    <button full-width submit="/account">Sign in</button>
+    {% endif %}
+{% endblock %}

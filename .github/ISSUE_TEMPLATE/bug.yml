@@ -1,0 +1,44 @@
+name: Something's wrong
+description: A bug, a crash, or something that doesn't work as the docs say.
+labels: [bug]
+body:
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened
+          description: What you did, what you expected, and what happened instead.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: How to see it
+          description: The smallest route, screen or template that shows it, if you can.
+          render: rust
+    - type: dropdown
+      id: where
+      attributes:
+          label: Where
+          multiple: true
+          options:
+              - Android
+              - iOS
+              - The dev console or laranative dev
+              - LaraNative Dev
+              - Laravel Rust
+              - Laravel Go
+              - A server (account, tables)
+    - type: textarea
+      id: versions
+      attributes:
+          label: Versions
+          description: "`laranative doctor` prints most of what we need. Add the phone and its OS version."
+          render: text
+      validations:
+          required: true
+    - type: textarea
+      id: logs
+      attributes:
+          label: Logs
+          description: The dev console's log, `adb logcat`, or Xcode's console, around when it happened.
+          render: text

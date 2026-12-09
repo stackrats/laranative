@@ -1,0 +1,29 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Choices{% endblock %}
+
+{% block body %}
+    <segmented name="range" value="week">
+        <choice value="day">Day</choice>
+        <choice value="week">Week</choice>
+        <choice value="month">Month</choice>
+    </segmented>
+    <section title="Plan">
+        <radio name="plan" value="free">
+            <choice value="free" subtitle="Three notes">Free</choice>
+            <choice value="pro" subtitle="As many as you like">Pro</choice>
+        </radio>
+    </section>
+    <text headline>Tags</text>
+    <chips name="tags" selected="home">
+        <choice value="work">Work</choice>
+        <choice value="home">Home</choice>
+        <choice value="travel" icon="star">Travel</choice>
+    </chips>
+    <text headline>One of these</text>
+    <chips name="mood" single>
+        <choice value="calm">Calm</choice>
+        <choice value="busy">Busy</choice>
+    </chips>
+    <button icon="send" full-width submit="/echo?back=/choices">Send</button>
+{% endblock %}

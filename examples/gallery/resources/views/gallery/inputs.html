@@ -1,0 +1,28 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Inputs{% endblock %}
+
+{% block body %}
+    <section>
+        <select name="size" label="Size" value="m">
+            <choice value="s">Small</choice>
+            <choice value="m">Medium</choice>
+            <choice value="l">Large</choice>
+        </select>
+        <select name="colour" label="Colour" placeholder="Choose one">
+            <choice value="red">Red</choice>
+            <choice value="teal">Teal</choice>
+        </select>
+        <checkbox name="terms" subtitle="Ticked, it sends true">I agree to the terms</checkbox>
+    </section>
+    <section>
+        <slider name="distance" min="0" max="50" value="25" step="1" label="Distance" unit=" km"/>
+        <stepper name="guests" value="2" min="1" max="8">Guests</stepper>
+    </section>
+    <section title="When">
+        <date name="day" label="Day" value="2026-12-08"/>
+        <date name="at" label="At" time value="14:30"/>
+        <date name="starts" label="Starts" date-time/>
+    </section>
+    <button icon="send" full-width submit="/echo?back=/inputs">Send</button>
+{% endblock %}

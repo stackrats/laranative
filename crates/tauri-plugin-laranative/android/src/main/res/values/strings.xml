@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's own words on screen, where the screen gives none: default buttons, what the
+     screen reader says for LaraNative's own controls, and its messages. Android picks the phone's
+     language from the values-<language> folders, English when it has none of them. An app replaces
+     any of these, or adds a language, with the same name in its own res/values*/ (see "LaraNative's
+     own words" in docs/development.md). -->
+<resources>
+    <!-- Buttons that go ahead: a confirmation's, a prompt's, an alert's, a picker's -->
+    <string name="laranative_ok">OK</string>
+    <!-- Buttons that go back without doing it -->
+    <string name="laranative_cancel">Cancel</string>
+    <!-- A sheet's close button -->
+    <string name="laranative_close">Close</string>
+    <!-- The back button, as the screen reader names it -->
+    <string name="laranative_back">Back</string>
+    <!-- A search field's placeholder, when the screen gives none -->
+    <string name="laranative_search">Search</string>
+    <!-- The button that empties the search field -->
+    <string name="laranative_clear">Clear</string>
+    <!-- A menu button with no label of its own -->
+    <string name="laranative_more">More</string>
+    <!-- What a long press on a row with a menu does, as the screen reader says it -->
+    <string name="laranative_actions">Actions</string>
+    <!-- The tick by a select's chosen option -->
+    <string name="laranative_chosen">Chosen</string>
+    <!-- A stepper's minus button -->
+    <string name="laranative_decrement">Decrement</string>
+    <!-- A stepper's plus button -->
+    <string name="laranative_increment">Increment</string>
+    <!-- A date, a time or a select with nothing chosen yet -->
+    <string name="laranative_choose">Choose</string>
+    <!-- The date picker's button on to the time, for a date and time -->
+    <string name="laranative_next">Next</string>
+    <!-- What a tap on a closed disclosure does -->
+    <string name="laranative_open">Open</string>
+    <!-- A disclosure that's open -->
+    <string name="laranative_opened">Open</string>
+    <!-- A disclosure that's closed -->
+    <string name="laranative_closed">Closed</string>
+    <!-- A pager's dots: the page showing, and how many there are -->
+    <string name="laranative_page">Page %1$d of %2$d</string>
+    <!-- The rich text editor's buttons -->
+    <string name="laranative_bold">Bold</string>
+    <string name="laranative_italic">Italic</string>
+    <string name="laranative_underline">Underline</string>
+    <string name="laranative_strikethrough">Strikethrough</string>
+    <string name="laranative_heading">Heading</string>
+    <string name="laranative_bulleted_list">Bulleted list</string>
+    <string name="laranative_numbered_list">Numbered list</string>
+    <!-- A tap the app never answered -->
+    <string name="laranative_no_answer">The app didn\'t answer.</string>
+    <!-- A failure the app gave no message for -->
+    <string name="laranative_failed">Something went wrong.</string>
+    <!-- ...with its HTTP status -->
+    <string name="laranative_failed_status">Something went wrong (%1$d).</string>
+    <!-- ...a 403 -->
+    <string name="laranative_not_allowed">That isn\'t allowed.</string>
+    <!-- ...a 404 -->
+    <string name="laranative_not_here">That\'s not here any more.</string>
+    <!-- ...a 419, when the session's CSRF token has expired -->
+    <string name="laranative_expired">The page expired: try again.</string>
+    <!-- A tab's or a sheet's first screen that didn't come -->
+    <string name="laranative_couldnt_open">Couldn’t open it</string>
+    <!-- The app's first screen that didn't come -->
+    <string name="laranative_couldnt_open_app">Couldn’t open the app</string>
+    <!-- ...and the button that tries again -->
+    <string name="laranative_try_again">Try again</string>
+    <!-- The notification channel of the camera's and the microphone's foreground services -->
+    <string name="laranative_camera_and_microphone">Camera and microphone</string>
+    <!-- ...their notifications: the camera app is open over the app -->
+    <string name="laranative_camera_open">The camera is open</string>
+    <!-- ...the microphone is recording -->
+    <string name="laranative_recording">Recording</string>
+</resources>

@@ -1,0 +1,3 @@
+# `cargo fmt` for every crate. The example frontends use the same 120 columns (their vite.config.ts).
+max_width = 120
+use_small_heuristics = "Max"

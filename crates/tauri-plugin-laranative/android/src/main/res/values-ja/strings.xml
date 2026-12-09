@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Japanese: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">OK</string>
+    <string name="laranative_cancel">キャンセル</string>
+    <string name="laranative_close">閉じる</string>
+    <string name="laranative_back">戻る</string>
+    <string name="laranative_search">検索</string>
+    <string name="laranative_clear">クリア</string>
+    <string name="laranative_more">その他</string>
+    <string name="laranative_actions">操作</string>
+    <string name="laranative_chosen">選択済み</string>
+    <string name="laranative_decrement">減らす</string>
+    <string name="laranative_increment">増やす</string>
+    <string name="laranative_choose">選択</string>
+    <string name="laranative_next">次へ</string>
+    <string name="laranative_open">開く</string>
+    <string name="laranative_opened">開いています</string>
+    <string name="laranative_closed">閉じています</string>
+    <string name="laranative_page">%2$d ページ中 %1$d ページ目</string>
+    <string name="laranative_bold">太字</string>
+    <string name="laranative_italic">斜体</string>
+    <string name="laranative_underline">下線</string>
+    <string name="laranative_strikethrough">取り消し線</string>
+    <string name="laranative_heading">見出し</string>
+    <string name="laranative_bulleted_list">箇条書き</string>
+    <string name="laranative_numbered_list">番号付きリスト</string>
+    <string name="laranative_no_answer">アプリから応答がありませんでした。</string>
+    <string name="laranative_failed">問題が発生しました。</string>
+    <string name="laranative_failed_status">問題が発生しました（%1$d）。</string>
+    <string name="laranative_not_allowed">許可されていません。</string>
+    <string name="laranative_not_here">見つかりません。</string>
+    <string name="laranative_expired">ページの有効期限が切れました。もう一度お試しください。</string>
+    <string name="laranative_couldnt_open">開けませんでした</string>
+    <string name="laranative_couldnt_open_app">アプリを開けませんでした</string>
+    <string name="laranative_try_again">再試行</string>
+    <string name="laranative_camera_and_microphone">カメラとマイク</string>
+    <string name="laranative_camera_open">カメラを使用中</string>
+    <string name="laranative_recording">録音中</string>
+</resources>

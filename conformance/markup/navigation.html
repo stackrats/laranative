@@ -1,0 +1,11 @@
+<screen title="Quests">
+    <tab-bar>
+        <tab-item icon="map" url="/" selected>Quests</tab-item>
+        <tab-item icon="star" url="/leaderboard" badge="2">Leaderboard</tab-item>
+        <tab-item icon="settings" url="/settings" badge="">Settings</tab-item>
+    </tab-bar>
+    <action icon="add" label="New quest" visit="/quests/new" sheet/>
+    <button visit="/leaderboard" tab>See the leaderboard</button>
+    <button visit="/quests/1/edit" sheet confirm="Edit it?" confirm-button="Edit">Edit</button>
+    <button visit="/settings" sheet tab>Settings</button>
+</screen>

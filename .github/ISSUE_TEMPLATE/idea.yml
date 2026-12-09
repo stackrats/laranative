@@ -1,0 +1,24 @@
+name: An idea
+description: A screen component, native feature, or anything else LaraNative should do.
+labels: [idea]
+body:
+    - type: textarea
+      id: what
+      attributes:
+          label: What you'd like
+          description: What your app needs to do, and how you'd write it in a route or a template.
+      validations:
+          required: true
+    - type: textarea
+      id: phones
+      attributes:
+          label: On the phones
+          description: How Android and iOS do it natively, if you know. Links to their docs help.
+    - type: dropdown
+      id: build
+      attributes:
+          label: Would you build it?
+          options:
+              - "Yes, with some pointers"
+              - "Maybe"
+              - "No"

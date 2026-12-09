@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What SharedFiles serves: LaraNative's folder of the app's cache, and nothing else. -->
+<paths>
+    <cache-path name="laranative" path="laranative/" />
+</paths>

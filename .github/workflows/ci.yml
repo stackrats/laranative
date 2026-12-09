@@ -1,0 +1,209 @@
+name: CI
+
+# Every push and pull request: scripts/check on Linux (with a Postgres, for the Laravel Go example's
+# tests), and LaraNative Dev and Gallery (with a plugin of its own) built for Android. Pushes to
+# main, and runs started by hand: the starter kit as `laranative new --starter` makes it, the
+# laranative command on macOS and Windows, and LaraNative Dev built for the iPhone simulator, which
+# compiles the bridge's Swift. Mac and Windows minutes cost more, so they wait for main.
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+defaults:
+    run:
+        shell: bash
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+    TAURI_CLI_VERSION: 2.11.4
+
+jobs:
+    check:
+        name: Linux · scripts/check
+        runs-on: ubuntu-latest
+        timeout-minutes: 75
+        # A disposable database, for the Laravel Go example's feature tests...
+        services:
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_PASSWORD: laranative
+                    POSTGRES_DB: laravel
+                ports: ['5432:5432']
+                options: >-
+                    --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Room for the build
+              run: |
+                  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+                  df -h /
+
+            - name: Tauri's Linux libraries
+              run: |
+                  sudo apt-get update -qq
+                  sudo apt-get install -y -qq --no-install-recommends \
+                      libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: linux
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: |
+                      examples/*/package-lock.json
+                      apps/dev-console/package-lock.json
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: |
+                      go/go.sum
+                      examples/hello-go/go.sum
+
+            # ktlint runs on Java...
+            - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+              with:
+                  distribution: temurin
+                  java-version: 17
+
+            # The runner is the build's own, so no memory limit...
+            - run: scripts/check
+              env:
+                  LARANATIVE_BUILD_MEMORY: infinity
+                  LARANATIVE_GO_DATABASE_URL: postgres://postgres:laranative@127.0.0.1:5432/laravel
+
+    android:
+        name: Android · LaraNative Dev
+        runs-on: ubuntu-latest
+        timeout-minutes: 75
+        # Each crate compiled is kept in GitHub's cache: rust-cache keeps a build for this
+        # computer, not one for phones, so every run compiled all of LaraNative Dev's libraries...
+        env:
+            SCCACHE_GHA_ENABLED: 'true'
+            RUSTC_WRAPPER: sccache
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Room for the build
+              run: |
+                  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+                  df -h /
+
+            # ...before anything runs Cargo, rust-cache included, as Cargo runs the wrapper...
+            - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: android
+                  targets: aarch64-linux-android
+
+            - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+              with:
+                  distribution: temurin
+                  java-version: 17
+                  cache: gradle
+                  cache-dependency-path: |
+                      apps/dev-app/native/gen/android/**/*.gradle*
+                      apps/dev-app/native/gen/android/gradle/wrapper/gradle-wrapper.properties
+
+            - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+            - name: Tauri's CLI
+              run: cargo binstall -y --force "tauri-cli@$TAURI_CLI_VERSION"
+
+            # As a user would: the laranative command, then LaraNative Dev's release APK through it,
+            # which builds the Rust for phones and the plugin's Kotlin...
+            - run: cargo build -p laranative-cli
+            - run: target/debug/laranative dev-app build
+
+            # ...and an app with a plugin of its own, the example's, as a user builds one: its
+            # Android library compiled and linked into the app, beside LaraNative's...
+            - name: Gallery, with the battery-saver plugin
+              working-directory: examples/gallery
+              run: ../../target/debug/laranative build android --native-only
+
+            - name: What the compiler cache saved
+              if: always()
+              run: sccache --show-stats
+
+    starter:
+        name: Linux · the starter kit, as laranative new makes it
+        if: github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: starter
+
+            # As a user would: a new app from Laravel Rust's skeleton, with the kit written over it,
+            # and its own tests. (The Laravel Go kit needs Laravel's CLI, so it's checked by hand
+            # before a release: docs/publishing.md.)
+            - run: cargo build -p laranative-cli
+            - name: A new app with the starter kit, and its tests
+              run: |
+                  target/debug/laranative new "$RUNNER_TEMP/starter" --starter --path .
+                  cd "$RUNNER_TEMP/starter" && cargo test
+
+    macos:
+        name: macOS · laranative, and LaraNative Dev for iOS
+        if: github.event_name != 'pull_request'
+        runs-on: macos-latest
+        timeout-minutes: 75
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: macos
+                  targets: aarch64-apple-ios-sim
+
+            - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+            # Tauri's Apple-silicon CLI is a zip, where its binstall settings say tgz; without the
+            # format, binstall falls back to the Intel one, whose Homebrew calls fail under Rosetta...
+            - name: Tauri's CLI, and the tools its iOS project needs
+              run: |
+                  cargo binstall -y --force --targets aarch64-apple-darwin --pkg-fmt zip "tauri-cli@$TAURI_CLI_VERSION"
+                  file "$(command -v cargo-tauri)"
+                  brew install xcodegen libimobiledevice
+
+            - name: The laranative command's tests
+              run: cargo test -p laranative-cli -p laranative-engine -p laranative-dev-protocol -p laranative-catalog
+
+            # The Xcode project isn't kept in Git: Tauri makes it. A simulator build needs no signing...
+            - name: LaraNative Dev for the iPhone simulator
+              working-directory: apps/dev-app/native
+              run: |
+                  cargo tauri ios init --ci
+                  cargo tauri ios build --debug --target aarch64-sim --no-sign
+
+    windows:
+        name: Windows · laranative
+        if: github.event_name != 'pull_request'
+        runs-on: windows-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: windows
+
+            - name: The laranative command's tests
+              run: cargo test -p laranative-cli -p laranative-engine -p laranative-dev-protocol -p laranative-catalog

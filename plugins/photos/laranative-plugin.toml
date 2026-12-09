@@ -1,0 +1,14 @@
+# The photos plugin, LaraNative's own: MediaStore on Android, PhotoKit on iOS.
+name = "photos"
+summary = "Saving photos and videos to the phone's library"
+functions = ["Photos.Save"]
+
+[android]
+project = "android"
+
+[ios]
+package = "ios"
+product = "LaraNativePhotos"
+
+[ios.usage]
+NSPhotoLibraryAddUsageDescription = "Photos and videos you save go to your library."

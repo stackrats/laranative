@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Korean: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">확인</string>
+    <string name="laranative_cancel">취소</string>
+    <string name="laranative_close">닫기</string>
+    <string name="laranative_back">뒤로</string>
+    <string name="laranative_search">검색</string>
+    <string name="laranative_clear">지우기</string>
+    <string name="laranative_more">더보기</string>
+    <string name="laranative_actions">작업</string>
+    <string name="laranative_chosen">선택됨</string>
+    <string name="laranative_decrement">감소</string>
+    <string name="laranative_increment">증가</string>
+    <string name="laranative_choose">선택</string>
+    <string name="laranative_next">다음</string>
+    <string name="laranative_open">열기</string>
+    <string name="laranative_opened">열림</string>
+    <string name="laranative_closed">닫힘</string>
+    <string name="laranative_page">%2$d페이지 중 %1$d페이지</string>
+    <string name="laranative_bold">굵게</string>
+    <string name="laranative_italic">기울임꼴</string>
+    <string name="laranative_underline">밑줄</string>
+    <string name="laranative_strikethrough">취소선</string>
+    <string name="laranative_heading">제목</string>
+    <string name="laranative_bulleted_list">글머리 기호 목록</string>
+    <string name="laranative_numbered_list">번호 매기기 목록</string>
+    <string name="laranative_no_answer">앱이 응답하지 않았습니다.</string>
+    <string name="laranative_failed">문제가 발생했습니다.</string>
+    <string name="laranative_failed_status">문제가 발생했습니다(%1$d).</string>
+    <string name="laranative_not_allowed">허용되지 않습니다.</string>
+    <string name="laranative_not_here">더 이상 존재하지 않습니다.</string>
+    <string name="laranative_expired">페이지가 만료되었습니다. 다시 시도하세요.</string>
+    <string name="laranative_couldnt_open">열 수 없음</string>
+    <string name="laranative_couldnt_open_app">앱을 열 수 없음</string>
+    <string name="laranative_try_again">다시 시도</string>
+    <string name="laranative_camera_and_microphone">카메라 및 마이크</string>
+    <string name="laranative_camera_open">카메라 사용 중</string>
+    <string name="laranative_recording">녹음 중</string>
+</resources>

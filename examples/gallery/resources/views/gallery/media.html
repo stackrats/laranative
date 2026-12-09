@@ -1,0 +1,14 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Media{% endblock %}
+
+{% block body %}
+    <text muted>A map with pins, and a video, with the phone's own: MapKit and AVKit on iOS, MapLibre and Media3 on Android.</text>
+    <map height="280">
+        {% for place in places %}
+        <pin latitude="{{ place.latitude }}" longitude="{{ place.longitude }}" subtitle="{{ place.note }}"
+             open="https://www.openstreetmap.org/?mlat={{ place.latitude }}&amp;mlon={{ place.longitude }}#map=16/{{ place.latitude }}/{{ place.longitude }}">{{ place.name }}</pin>
+        {% endfor %}
+    </map>
+    <video src="https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4" aspect="1.78" muted/>
+{% endblock %}

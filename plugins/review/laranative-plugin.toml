@@ -1,0 +1,11 @@
+# The review plugin, LaraNative's own: Google Play's in-app review on Android, StoreKit on iOS.
+name = "review"
+summary = "The phone's own request for a rating: Google Play's in-app review, the App Store's"
+functions = ["Review.Request"]
+
+[android]
+project = "android"
+
+[ios]
+package = "ios"
+product = "LaraNativeReview"

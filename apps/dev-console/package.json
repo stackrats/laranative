@@ -1,0 +1,33 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vp dev",
+        "build": "vp build",
+        "types:check": "vue-tsc --noEmit",
+        "check": "vp check",
+        "check:fix": "vp check --fix"
+    },
+    "dependencies": {
+        "@inertiajs/vite": "^3.8.0",
+        "@inertiajs/vue3": "^3.11.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "tailwindcss": "^4.3.3",
+        "typescript": "^5.9.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+        "vue": "^3.5.47"
+    },
+    "devDependencies": {
+        "@types/node": "^22.13.5",
+        "laravel-vite-plugin": "^3.2.0",
+        "vite-plus": "1.8.0",
+        "vue-tsc": "~3.3.0"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    }
+}

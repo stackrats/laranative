@@ -1,0 +1,21 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Navigation{% endblock %}
+
+{% block actions %}
+    <floating icon="add" label="New note" visit="/navigation/new" sheet/>
+{% endblock %}
+
+{% block body %}
+    <text muted>A sheet opens over this screen, and the tab bar moves between the app's parts, each keeping its screens.</text>
+    <section title="Notes">
+        {% for note in notes %}
+        <item key="note-{{ loop.index }}" icon="note">{{ note }}</item>
+        {% endfor %}
+    </section>
+    <section>
+        <item icon="list" subtitle="Screens of its own, and back in it" visit="/navigation/sheet" sheet>A sheet with two screens</item>
+        <item icon="forward" subtitle="Its screens stay as they were left" visit="/navigation/pushed">A screen in this tab</item>
+    </section>
+    <button full-width tonal icon="info" visit="/about" tab>Go to the About tab</button>
+{% endblock %}

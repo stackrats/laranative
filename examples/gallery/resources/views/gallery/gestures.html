@@ -1,0 +1,36 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Gestures{% endblock %}
+
+{% block actions %}
+    <action icon="add" label="Add a row" submit="/gestures"/>
+    {% if session('undo') %}
+    {# A delete's message has Undo on it. #}
+    <message-action label="Undo" submit="/gestures/restore"/>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+    <text muted>Swipe a row from the right, or press and hold one to pin or rename it. New rows slide in, and a deleted one can come back.</text>
+    <section>
+        {% for row in rows %}
+        {# Keyed by its id: added, it slides in; deleted, out; pinned, up to the top. #}
+        <item key="row-{{ row.id }}" detail="{{ 'Pinned' if row.pinned }}">
+            {{ row.title }}
+            <menu>
+                <menu-item icon="star" submit="/gestures/{{ row.id }}/pin">{{ "Unpin" if row.pinned else "Pin" }}</menu-item>
+                <menu-item icon="edit" submit="/gestures/{{ row.id }}/rename" prompt="Rename the row" prompt-name="title"
+                           prompt-value="{{ row.title }}" prompt-button="Rename">Rename</menu-item>
+                <menu-item icon="delete" danger submit="/gestures/{{ row.id }}" method="delete">Delete</menu-item>
+            </menu>
+            <swipe>
+                <menu-item icon="delete" danger submit="/gestures/{{ row.id }}" method="delete">Delete</menu-item>
+                <menu-item icon="star" submit="/gestures/{{ row.id }}/pin">{{ "Unpin" if row.pinned else "Pin" }}</menu-item>
+            </swipe>
+        </item>
+        {% endfor %}
+    </section>
+    <menu label="More" icon="more">
+        <menu-item icon="refresh" submit="/gestures/reset">Start again</menu-item>
+    </menu>
+{% endblock %}

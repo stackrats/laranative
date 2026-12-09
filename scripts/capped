@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Run a build with a memory limit, so one that outgrows the machine stops by itself:
+#
+#   scripts/capped cargo test --workspace
+#   LARANATIVE_BUILD_MEMORY=8G scripts/capped laranative run android
+#
+# Without a limit, when memory runs out the kernel kills whatever it picks: often the biggest
+# process, such as a virtual machine, an emulator or the editor, rather than the build. With
+# one, only the build stops, and says so. The limit is what's free now, less 1 GiB, up to 14 GiB,
+# unless LARANATIVE_BUILD_MEMORY says otherwise; Cargo runs 6 jobs at a time unless
+# CARGO_BUILD_JOBS says otherwise, which keeps Laravel Rust's compile under it.
+#
+# Needs Linux with systemd; elsewhere the command runs as it is.
+set -uo pipefail
+
+export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-6}
+
+if [[ -z "${LARANATIVE_BUILD_MEMORY:-}" ]]; then
+    available=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || echo 0)
+    limit=$(( available - 1024 ))
+    (( limit > 14336 )) && limit=14336
+    if (( limit < 4096 )); then
+        printf '\033[1;31m✗\033[0m Only %s MiB of memory is free: close something first, or set LARANATIVE_BUILD_MEMORY.\n' "$available" >&2
+        exit 1
+    fi
+    LARANATIVE_BUILD_MEMORY=${limit}M
+fi
+
+if ! command -v systemd-run >/dev/null 2>&1 || ! systemd-run --user --scope --quiet -p MemoryMax=64M true >/dev/null 2>&1; then
+    exec "$@"
+fi
+
+# Over the limit, the kernel stops the build. Even under it, if the machine as a whole runs out,
+# the build goes first (its OOM score)...
+unit=laranative-build-$$-$RANDOM
+systemd-run --user --scope --quiet --unit="$unit" -p MemoryMax="$LARANATIVE_BUILD_MEMORY" -p MemorySwapMax=1G \
+    bash -c 'echo 800 >/proc/self/oom_score_adj 2>/dev/null; exec "$@"' capped "$@"
+status=$?
+if (( status != 0 )) && journalctl --user -u "$unit.scope" --since=-1h --no-pager 2>/dev/null | grep -q "oom-kill"; then
+    printf '\n\033[1;31m✗\033[0m The build ran out of its %s of memory and was stopped.\n' "$LARANATIVE_BUILD_MEMORY" >&2
+    printf '  Close something (an emulator, a VM), or try CARGO_BUILD_JOBS=4.\n' >&2
+fi
+exit "$status"

@@ -1,0 +1,1874 @@
+[
+  {
+    "case": "audio.play",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Audio.Play",
+        "parameters": {
+          "path": "/storage/notes/hello.m4a"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "audio.stop",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Audio.Stop",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "background.when_online",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Background.WhenOnline",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "biometrics.status",
+    "answers": {
+      "Biometrics.Status": {
+        "isAvailable": true,
+        "biometryType": 2
+      }
+    },
+    "calls": [
+      {
+        "function": "Biometrics.Status",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "is_available": true,
+      "biometry_type": 2,
+      "error": null
+    }
+  },
+  {
+    "case": "biometrics.prompt",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Biometrics.Prompt",
+        "parameters": {
+          "reason": "Open the vault",
+          "title": "Vault",
+          "subtitle": "Your sealed notes",
+          "cancelTitle": "Not now",
+          "allowDeviceCredential": false
+        }
+      }
+    ],
+    "returns": true
+  },
+  {
+    "case": "biometrics.prompt.refused",
+    "answers": {
+      "Biometrics.Prompt": {
+        "error": {
+          "code": "userCancel",
+          "message": "Cancelled"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Biometrics.Prompt",
+        "parameters": {
+          "reason": "Open the vault",
+          "title": null,
+          "subtitle": null,
+          "cancelTitle": null,
+          "allowDeviceCredential": true
+        }
+      }
+    ],
+    "returns": false
+  },
+  {
+    "case": "biometrics.prompt.failed",
+    "answers": {
+      "Biometrics.Prompt": {
+        "error": {
+          "code": "notEnrolled",
+          "message": "No fingerprints"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Biometrics.Prompt",
+        "parameters": {
+          "reason": "Open the vault",
+          "title": null,
+          "subtitle": null,
+          "cancelTitle": null,
+          "allowDeviceCredential": true
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Biometrics.Prompt",
+        "code": "notEnrolled",
+        "message": "No fingerprints"
+      }
+    }
+  },
+  {
+    "case": "browser.open",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Browser.Open",
+        "parameters": {
+          "url": "https://laranative.com"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "browser.open_in_app",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Browser.OpenInApp",
+        "parameters": {
+          "url": "https://laranative.com/docs"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "browser.open_auth",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Browser.OpenAuth",
+        "parameters": {
+          "url": "https://example.com/oauth"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.take_photo",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.GetPhoto",
+        "parameters": {
+          "id": "photo-1",
+          "event": "LaraNative\\Camera\\PhotoTaken"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.record_video",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.RecordVideo",
+        "parameters": {
+          "id": "video-1",
+          "event": "LaraNative\\Camera\\VideoRecorded",
+          "maxDuration": 30
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.record_video.unlimited",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.RecordVideo",
+        "parameters": {
+          "id": "video-2",
+          "event": "LaraNative\\Camera\\VideoRecorded",
+          "maxDuration": null
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.pick",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.PickMedia",
+        "parameters": {
+          "id": "pick-1",
+          "event": "LaraNative\\Camera\\MediaSelected",
+          "mediaType": "image",
+          "multiple": true,
+          "maxItems": 5
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.pick.one_video",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.PickMedia",
+        "parameters": {
+          "id": "pick-2",
+          "event": "LaraNative\\Camera\\MediaSelected",
+          "mediaType": "video",
+          "multiple": false,
+          "maxItems": 1
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "camera.pick.all",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Camera.PickMedia",
+        "parameters": {
+          "id": "pick-3",
+          "event": "LaraNative\\Camera\\MediaSelected",
+          "mediaType": "all",
+          "multiple": true,
+          "maxItems": 3
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "clipboard.write",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Clipboard.WriteText",
+        "parameters": {
+          "text": "hello"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "clipboard.read",
+    "answers": {
+      "Clipboard.ReadText": {
+        "text": "hi there"
+      }
+    },
+    "calls": [
+      {
+        "function": "Clipboard.ReadText",
+        "parameters": {}
+      }
+    ],
+    "returns": "hi there"
+  },
+  {
+    "case": "clipboard.read.empty",
+    "answers": {
+      "Clipboard.ReadText": {
+        "text": ""
+      }
+    },
+    "calls": [
+      {
+        "function": "Clipboard.ReadText",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "device.info",
+    "answers": {
+      "Device.GetInfo": {
+        "info": "{\"name\":\"Pixel 9\",\"model\":\"sdk_gphone64\",\"platform\":\"android\",\"operatingSystem\":\"android\",\"osVersion\":\"16\",\"manufacturer\":\"Google\",\"isVirtual\":true,\"webViewVersion\":\"140.0\"}"
+      }
+    },
+    "calls": [
+      {
+        "function": "Device.GetInfo",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "name": "Pixel 9",
+      "model": "sdk_gphone64",
+      "platform": "android",
+      "operating_system": "android",
+      "os_version": "16",
+      "manufacturer": "Google",
+      "is_virtual": true,
+      "web_view_version": "140.0"
+    }
+  },
+  {
+    "case": "device.info.error",
+    "answers": {
+      "Device.GetInfo": {
+        "info": "{\"error\":\"no context\"}"
+      }
+    },
+    "calls": [
+      {
+        "function": "Device.GetInfo",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "unexpected",
+        "function": "Device.GetInfo"
+      }
+    }
+  },
+  {
+    "case": "device.battery",
+    "answers": {
+      "Device.GetBatteryInfo": {
+        "info": {
+          "batteryLevel": 0.75,
+          "isCharging": true
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Device.GetBatteryInfo",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "battery_level": 0.75,
+      "is_charging": true
+    }
+  },
+  {
+    "case": "device.battery.unknown_level",
+    "answers": {
+      "Device.GetBatteryInfo": {
+        "info": {
+          "batteryLevel": -1.0,
+          "isCharging": false
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Device.GetBatteryInfo",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "battery_level": null,
+      "is_charging": false
+    }
+  },
+  {
+    "case": "device.vibrate",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Device.Vibrate",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "dialog.toast",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Dialog.Toast",
+        "parameters": {
+          "message": "Note saved",
+          "duration": "short"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "dialog.alert",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Dialog.Alert",
+        "parameters": {
+          "title": "Delete the note?",
+          "message": "It can't be undone.",
+          "buttons": [
+            "Cancel",
+            "Delete"
+          ],
+          "id": "delete-7"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "dialog.alert.plain",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Dialog.Alert",
+        "parameters": {
+          "title": "Saved",
+          "message": "Your note is safe.",
+          "buttons": [],
+          "id": null
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "file.move",
+    "answers": {},
+    "calls": [
+      {
+        "function": "File.Move",
+        "parameters": {
+          "from": "/tmp/a.jpg",
+          "to": "/data/b.jpg"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "file.copy",
+    "answers": {},
+    "calls": [
+      {
+        "function": "File.Copy",
+        "parameters": {
+          "from": "/tmp/a.jpg",
+          "to": "/data/b.jpg"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "file.copy.failed",
+    "answers": {
+      "File.Copy": {
+        "success": false,
+        "error": "no space left"
+      }
+    },
+    "calls": [
+      {
+        "function": "File.Copy",
+        "parameters": {
+          "from": "/tmp/a.jpg",
+          "to": "/data/b.jpg"
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "File.Copy",
+        "code": "FILE_FAILED",
+        "message": "no space left"
+      }
+    }
+  },
+  {
+    "case": "geolocation.current_position",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "granted",
+        "coarseLocation": "granted"
+      },
+      "Geolocation.GetCurrentPosition": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.GetCurrentPosition",
+        "parameters": {
+          "enableHighAccuracy": true,
+          "timeout": 20000,
+          "maximumAge": 0
+        }
+      }
+    ],
+    "returns": {
+      "latitude": -36.875,
+      "longitude": 174.75,
+      "accuracy": 12.5,
+      "altitude": 30.25,
+      "speed": null,
+      "heading": 90.0,
+      "timestamp": 1767225600000
+    }
+  },
+  {
+    "case": "geolocation.current_position.asks",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "prompt"
+      },
+      "Geolocation.RequestPermissions": {
+        "location": "denied",
+        "coarseLocation": "granted"
+      },
+      "Geolocation.GetCurrentPosition": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.RequestPermissions",
+        "parameters": {
+          "permissions": [
+            "location",
+            "coarseLocation"
+          ]
+        }
+      },
+      {
+        "function": "Geolocation.GetCurrentPosition",
+        "parameters": {
+          "enableHighAccuracy": true,
+          "timeout": 20000,
+          "maximumAge": 0
+        }
+      }
+    ],
+    "returns": {
+      "latitude": -36.875,
+      "longitude": 174.75,
+      "accuracy": 12.5,
+      "altitude": 30.25,
+      "speed": null,
+      "heading": 90.0,
+      "timestamp": 1767225600000
+    }
+  },
+  {
+    "case": "geolocation.current_position.denied",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "denied"
+      },
+      "Geolocation.RequestPermissions": {
+        "location": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.RequestPermissions",
+        "parameters": {
+          "permissions": [
+            "location",
+            "coarseLocation"
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Geolocation.GetCurrentPosition",
+        "code": "PERMISSION_DENIED",
+        "message": "the app may not use the phone's location: allow it in the app's settings"
+      }
+    }
+  },
+  {
+    "case": "geolocation.position",
+    "answers": {
+      "Geolocation.GetCurrentPosition": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.GetCurrentPosition",
+        "parameters": {
+          "enableHighAccuracy": false,
+          "timeout": 20000,
+          "maximumAge": 0
+        }
+      }
+    ],
+    "returns": {
+      "latitude": -36.875,
+      "longitude": 174.75,
+      "accuracy": 12.5,
+      "altitude": 30.25,
+      "speed": null,
+      "heading": 90.0,
+      "timestamp": 1767225600000
+    }
+  },
+  {
+    "case": "geolocation.recent_position",
+    "answers": {
+      "Geolocation.GetCurrentPosition": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.GetCurrentPosition",
+        "parameters": {
+          "enableHighAccuracy": true,
+          "timeout": 5000,
+          "maximumAge": 60000
+        }
+      }
+    ],
+    "returns": {
+      "latitude": -36.875,
+      "longitude": 174.75,
+      "accuracy": 12.5,
+      "altitude": 30.25,
+      "speed": null,
+      "heading": 90.0,
+      "timestamp": 1767225600000
+    }
+  },
+  {
+    "case": "geolocation.permissions",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "prompt",
+        "coarseLocation": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "location": "prompt",
+      "coarse_location": "granted",
+      "is_granted": true
+    }
+  },
+  {
+    "case": "geolocation.request_permissions",
+    "answers": {
+      "Geolocation.RequestPermissions": {
+        "location": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.RequestPermissions",
+        "parameters": {
+          "permissions": [
+            "location",
+            "coarseLocation"
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "location": "denied",
+      "coarse_location": null,
+      "is_granted": false
+    }
+  },
+  {
+    "case": "haptics.impact",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Haptics.Impact",
+        "parameters": {
+          "style": "heavy"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "haptics.impact.soft",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Haptics.Impact",
+        "parameters": {
+          "style": "soft"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "haptics.feedback",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Haptics.Notification",
+        "parameters": {
+          "type": "warning"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "haptics.selection",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Haptics.Selection",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "haptics.vibrate",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Haptics.Vibrate",
+        "parameters": {
+          "duration": 200
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.start",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.Start",
+        "parameters": {
+          "id": "memo-1",
+          "event": "LaraNative\\Microphone\\Recorded",
+          "format": "m4a",
+          "maxDuration": 60
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.start.unlimited",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.Start",
+        "parameters": {
+          "id": "memo-2",
+          "event": "LaraNative\\Microphone\\Recorded",
+          "format": "m4a",
+          "maxDuration": null
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.stop",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.Stop",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.pause",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.Pause",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.resume",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.Resume",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "microphone.status",
+    "answers": {
+      "Microphone.GetStatus": {
+        "status": "recording"
+      }
+    },
+    "calls": [
+      {
+        "function": "Microphone.GetStatus",
+        "parameters": {}
+      }
+    ],
+    "returns": "recording"
+  },
+  {
+    "case": "microphone.status.unknown",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Microphone.GetStatus",
+        "parameters": {}
+      }
+    ],
+    "returns": "idle"
+  },
+  {
+    "case": "microphone.level",
+    "answers": {
+      "Microphone.GetLevel": {
+        "level": 0.5
+      }
+    },
+    "calls": [
+      {
+        "function": "Microphone.GetLevel",
+        "parameters": {}
+      }
+    ],
+    "returns": 0.5
+  },
+  {
+    "case": "network.status",
+    "answers": {
+      "Network.Status": {
+        "connected": true,
+        "type": "cellular",
+        "isExpensive": true
+      }
+    },
+    "calls": [
+      {
+        "function": "Network.Status",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "connected": true,
+      "kind": "cellular",
+      "is_expensive": true,
+      "is_constrained": false
+    }
+  },
+  {
+    "case": "network.status.empty",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Network.Status",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "connected": false,
+      "kind": "unknown",
+      "is_expensive": false,
+      "is_constrained": false
+    }
+  },
+  {
+    "case": "notifications.register_for_push",
+    "answers": {
+      "Notifications.RegisterForPush": {
+        "deviceToken": "token-1"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.RegisterForPush",
+        "parameters": {}
+      }
+    ],
+    "returns": "token-1"
+  },
+  {
+    "case": "notifications.register_for_push.no_token",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Notifications.RegisterForPush",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "unexpected",
+        "function": "Notifications.RegisterForPush"
+      }
+    }
+  },
+  {
+    "case": "notifications.can_push",
+    "answers": {
+      "Notifications.PushConfigured": {
+        "configured": true
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.PushConfigured",
+        "parameters": {}
+      }
+    ],
+    "returns": true
+  },
+  {
+    "case": "notifications.unregister_for_push",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Notifications.UnregisterForPush",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.show",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.Show",
+        "parameters": {
+          "id": 7,
+          "title": "Water the plants",
+          "body": "The ferns are thirsty",
+          "extra": {
+            "url": "/plants"
+          },
+          "schedule": {
+            "at": {
+              "date": "2030-01-01T00:00:00.250Z",
+              "allowWhileIdle": true
+            }
+          }
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.show.now",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.Show",
+        "parameters": {
+          "id": 8,
+          "title": "Saved",
+          "body": null
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.show.asks",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "prompt"
+      },
+      "Notifications.RequestPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.RequestPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.Show",
+        "parameters": {
+          "id": 9,
+          "title": "Hello",
+          "body": null
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.show.denied",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "denied"
+      },
+      "Notifications.RequestPermissions": {
+        "permissionState": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.RequestPermissions",
+        "parameters": {}
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Notifications.Show",
+        "code": "PERMISSION_DENIED",
+        "message": "the app may not show notifications: allow them in the app's settings"
+      }
+    }
+  },
+  {
+    "case": "notifications.cancel",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Notifications.Cancel",
+        "parameters": {
+          "notifications": [
+            1,
+            2
+          ]
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.pending",
+    "answers": {
+      "Notifications.Pending": [
+        {
+          "id": 7
+        },
+        {
+          "id": 8
+        }
+      ]
+    },
+    "calls": [
+      {
+        "function": "Notifications.Pending",
+        "parameters": {}
+      }
+    ],
+    "returns": [
+      {
+        "id": 7
+      },
+      {
+        "id": 8
+      }
+    ]
+  },
+  {
+    "case": "notifications.is_permitted",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      }
+    ],
+    "returns": true
+  },
+  {
+    "case": "notifications.request_permission",
+    "answers": {
+      "Notifications.RequestPermissions": {
+        "permissionState": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.RequestPermissions",
+        "parameters": {}
+      }
+    ],
+    "returns": false
+  },
+  {
+    "case": "scanner.scan",
+    "answers": {
+      "Scanner.CheckPermissions": {
+        "camera": "granted"
+      },
+      "Scanner.Scan": {
+        "content": "https://laranative.com",
+        "format": "QR_CODE"
+      }
+    },
+    "calls": [
+      {
+        "function": "Scanner.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Scanner.Scan",
+        "parameters": {
+          "windowed": false
+        }
+      }
+    ],
+    "returns": {
+      "content": "https://laranative.com",
+      "format": "QR_CODE"
+    }
+  },
+  {
+    "case": "scanner.scan.asks",
+    "answers": {
+      "Scanner.CheckPermissions": {
+        "camera": "prompt"
+      },
+      "Scanner.RequestPermissions": {
+        "camera": "granted"
+      },
+      "Scanner.Scan": {
+        "content": "4006381333931",
+        "format": "EAN_13"
+      }
+    },
+    "calls": [
+      {
+        "function": "Scanner.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Scanner.RequestPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Scanner.Scan",
+        "parameters": {
+          "windowed": false
+        }
+      }
+    ],
+    "returns": {
+      "content": "4006381333931",
+      "format": "EAN_13"
+    }
+  },
+  {
+    "case": "scanner.scan.denied",
+    "answers": {
+      "Scanner.CheckPermissions": {
+        "camera": "denied"
+      },
+      "Scanner.RequestPermissions": {
+        "camera": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Scanner.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Scanner.RequestPermissions",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "scanner.scan.cancelled",
+    "answers": {
+      "Scanner.CheckPermissions": {
+        "camera": "granted"
+      },
+      "Scanner.Scan": {
+        "error": {
+          "code": "SCAN",
+          "message": "Scan cancelled"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Scanner.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Scanner.Scan",
+        "parameters": {
+          "windowed": false
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "scanner.cancel",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Scanner.Cancel",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "secure_storage.set",
+    "answers": {},
+    "calls": [
+      {
+        "function": "SecureStorage.Set",
+        "parameters": {
+          "key": "vault-key",
+          "value": "s3cret"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "secure_storage.get",
+    "answers": {
+      "SecureStorage.Get": {
+        "value": "s3cret"
+      }
+    },
+    "calls": [
+      {
+        "function": "SecureStorage.Get",
+        "parameters": {
+          "key": "vault-key"
+        }
+      }
+    ],
+    "returns": "s3cret"
+  },
+  {
+    "case": "secure_storage.get.missing",
+    "answers": {
+      "SecureStorage.Get": {
+        "value": null
+      }
+    },
+    "calls": [
+      {
+        "function": "SecureStorage.Get",
+        "parameters": {
+          "key": "vault-key"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "secure_storage.delete",
+    "answers": {},
+    "calls": [
+      {
+        "function": "SecureStorage.Delete",
+        "parameters": {
+          "key": "vault-key"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "share.url",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Share.Url",
+        "parameters": {
+          "title": "Waypoint",
+          "text": "The lookout",
+          "url": "https://laranative.com/w/1"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "share.url.text",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Share.Url",
+        "parameters": {
+          "title": "Waypoint",
+          "text": "The lookout",
+          "url": ""
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "share.url.failed",
+    "answers": {
+      "Share.Url": {
+        "error": "nothing to share"
+      }
+    },
+    "calls": [
+      {
+        "function": "Share.Url",
+        "parameters": {
+          "title": "",
+          "text": "",
+          "url": ""
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Share.Url",
+        "code": "SHARE_FAILED",
+        "message": "nothing to share"
+      }
+    }
+  },
+  {
+    "case": "share.file",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Share.File",
+        "parameters": {
+          "title": "Photo",
+          "message": "From the lookout",
+          "filePath": "/data/p.jpg"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "share.file.failed",
+    "answers": {
+      "Share.File": {
+        "error": "no app can share it"
+      }
+    },
+    "calls": [
+      {
+        "function": "Share.File",
+        "parameters": {
+          "title": "Photo",
+          "message": "From the lookout",
+          "filePath": "/data/p.jpg"
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Share.File",
+        "code": "SHARE_FAILED",
+        "message": "no app can share it"
+      }
+    }
+  },
+  {
+    "case": "system.open_app_settings",
+    "answers": {},
+    "calls": [
+      {
+        "function": "System.OpenAppSettings",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "system.keep_awake",
+    "answers": {},
+    "calls": [
+      {
+        "function": "System.KeepAwake",
+        "parameters": {
+          "on": true
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "system.lock_orientation",
+    "answers": {},
+    "calls": [
+      {
+        "function": "System.Orientation",
+        "parameters": {
+          "orientation": "portrait"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "file.pick",
+    "answers": {
+      "File.Pick": {
+        "files": [
+          {
+            "path": "/data/cache/plan.pdf",
+            "name": "plan.pdf",
+            "mime_type": "application/pdf",
+            "size": 1200
+          }
+        ]
+      }
+    },
+    "calls": [
+      {
+        "function": "File.Pick",
+        "parameters": {
+          "types": [
+            "application/pdf"
+          ],
+          "multiple": true
+        }
+      }
+    ],
+    "returns": [
+      {
+        "path": "/data/cache/plan.pdf",
+        "name": "plan.pdf",
+        "mime_type": "application/pdf",
+        "size": 1200
+      }
+    ]
+  },
+  {
+    "case": "file.pick.none",
+    "answers": {},
+    "calls": [
+      {
+        "function": "File.Pick",
+        "parameters": {
+          "types": [],
+          "multiple": false
+        }
+      }
+    ],
+    "returns": 0
+  },
+  {
+    "case": "contacts.phone_number",
+    "answers": {
+      "Contacts.Pick": {
+        "contact": {
+          "name": "Ada",
+          "value": "+64 21 555 0100"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Contacts.Pick",
+        "parameters": {
+          "detail": "phone"
+        }
+      }
+    ],
+    "returns": {
+      "name": "Ada",
+      "value": "+64 21 555 0100"
+    }
+  },
+  {
+    "case": "contacts.email.none",
+    "answers": {
+      "Contacts.Pick": {
+        "contact": null
+      }
+    },
+    "calls": [
+      {
+        "function": "Contacts.Pick",
+        "parameters": {
+          "detail": "email"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "calendar.add",
+    "answers": {
+      "Calendar.Add": {
+        "outcome": "saved"
+      }
+    },
+    "calls": [
+      {
+        "function": "Calendar.Add",
+        "parameters": {
+          "title": "The finale",
+          "starts": 1765000000000,
+          "ends": 1765003600000,
+          "all_day": false,
+          "location": "The park",
+          "notes": "Bring water"
+        }
+      }
+    ],
+    "returns": "saved"
+  },
+  {
+    "case": "calendar.add.all_day",
+    "answers": {
+      "Calendar.Add": {
+        "outcome": "opened"
+      }
+    },
+    "calls": [
+      {
+        "function": "Calendar.Add",
+        "parameters": {
+          "title": "Quest day",
+          "starts": 1765000000000,
+          "ends": 1765086400000,
+          "all_day": true,
+          "location": null,
+          "notes": null
+        }
+      }
+    ],
+    "returns": "opened"
+  },
+  {
+    "case": "calendar.add.cancelled",
+    "answers": {
+      "Calendar.Add": {
+        "outcome": "cancelled"
+      }
+    },
+    "calls": [
+      {
+        "function": "Calendar.Add",
+        "parameters": {
+          "title": "Quest day",
+          "starts": 1765000000000,
+          "ends": 1765003600000,
+          "all_day": false,
+          "location": null,
+          "notes": null
+        }
+      }
+    ],
+    "returns": "cancelled"
+  },
+  {
+    "case": "calendar.add.no_outcome",
+    "answers": {
+      "Calendar.Add": {
+        "added": true
+      }
+    },
+    "calls": [
+      {
+        "function": "Calendar.Add",
+        "parameters": {
+          "title": "Quest day",
+          "starts": 1765000000000,
+          "ends": 1765003600000,
+          "all_day": false,
+          "location": null,
+          "notes": null
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "unexpected",
+        "function": "Calendar.Add"
+      }
+    }
+  },
+  {
+    "case": "notifications.set_badge",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Notifications.SetBadge",
+        "parameters": {
+          "count": 3
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "review.request",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Review.Request",
+        "parameters": {}
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "photos.save",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Photos.Save",
+        "parameters": {
+          "path": "/data/files/photo.jpg"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "purchases.products",
+    "answers": {
+      "Purchases.Products": {
+        "products": [
+          {
+            "id": "premium",
+            "title": "Premium",
+            "description": "Every quest",
+            "price": "$4.99"
+          }
+        ]
+      }
+    },
+    "calls": [
+      {
+        "function": "Purchases.Products",
+        "parameters": {
+          "ids": [
+            "premium",
+            "coins"
+          ]
+        }
+      }
+    ],
+    "returns": [
+      {
+        "id": "premium",
+        "title": "Premium",
+        "description": "Every quest",
+        "price": "$4.99"
+      }
+    ]
+  },
+  {
+    "case": "purchases.buy",
+    "answers": {
+      "Purchases.Buy": {
+        "purchase": {
+          "product": "premium",
+          "id": "GPA.1",
+          "token": "t0k3n",
+          "state": "purchased"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Purchases.Buy",
+        "parameters": {
+          "id": "premium"
+        }
+      }
+    ],
+    "returns": {
+      "product": "premium",
+      "id": "GPA.1",
+      "token": "t0k3n",
+      "purchased": true
+    }
+  },
+  {
+    "case": "purchases.buy.cancelled",
+    "answers": {
+      "Purchases.Buy": {
+        "purchase": null
+      }
+    },
+    "calls": [
+      {
+        "function": "Purchases.Buy",
+        "parameters": {
+          "id": "premium"
+        }
+      }
+    ],
+    "returns": false
+  },
+  {
+    "case": "purchases.finish",
+    "answers": {
+      "Purchases.Buy": {
+        "purchase": {
+          "product": "coins",
+          "id": "GPA.2",
+          "token": "c0ins",
+          "state": "purchased"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Purchases.Buy",
+        "parameters": {
+          "id": "coins"
+        }
+      },
+      {
+        "function": "Purchases.Finish",
+        "parameters": {
+          "id": "GPA.2",
+          "token": "c0ins",
+          "consumable": true
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "purchases.owned",
+    "answers": {
+      "Purchases.Owned": {
+        "purchases": [
+          {
+            "product": "premium",
+            "id": "GPA.1",
+            "token": "t0k3n",
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    "calls": [
+      {
+        "function": "Purchases.Owned",
+        "parameters": {}
+      }
+    ],
+    "returns": [
+      {
+        "product": "premium",
+        "purchased": false
+      }
+    ]
+  }
+]

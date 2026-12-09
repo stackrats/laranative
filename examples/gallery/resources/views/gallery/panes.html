@@ -1,0 +1,40 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Panes{% endblock %}
+
+{% block body %}
+    <tabs name="view">
+        <tab value="list" label="List" icon="list">
+            <section>
+                <item>The waterfall</item>
+                <item>The lookout</item>
+            </section>
+        </tab>
+        <tab value="map" label="Map" icon="map">
+            <card>
+                <text muted>A map would be here.</text>
+            </card>
+        </tab>
+    </tabs>
+    <disclosure title="What's this?">
+        <text muted>A disclosure: it opens and closes on the phone.</text>
+    </disclosure>
+    <disclosure title="Open to start with" subtitle="Two lines" open>
+        <text>This one starts open.</text>
+    </disclosure>
+    <pager name="page" height="160">
+        <card>
+            <text title>One</text>
+            <text muted>Swipe for the next page.</text>
+        </card>
+        <card>
+            <text title>Two</text>
+            <text muted>And another.</text>
+        </card>
+        <card>
+            <text title>Three</text>
+            <text muted>The last.</text>
+        </card>
+    </pager>
+    <button icon="send" full-width submit="/echo?back=/panes">Send</button>
+{% endblock %}

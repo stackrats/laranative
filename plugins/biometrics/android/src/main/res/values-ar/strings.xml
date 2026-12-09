@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Arabic: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_biometrics_title">تأكيد هويتك</string>
+</resources>

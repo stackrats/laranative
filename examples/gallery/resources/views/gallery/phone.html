@@ -1,0 +1,27 @@
+{% extends "layouts.screen" %}
+
+{% block title %}The phone{% endblock %}
+
+{% block body %}
+    <reload-on event="{{ changed }}" />
+    <text muted>The phone's own pickers and screens: the app sees only what you pick or add, so it asks for no permission.</text>
+    <section>
+        <item icon="note" subtitle="{{ file or 'Any kind, from the phone or a cloud drive' }}" submit="/phone/file">Pick a file</item>
+        <item icon="person" subtitle="{{ contact or 'From your contacts' }}" submit="/phone/contact">Pick a phone number</item>
+        <item icon="calendar" subtitle="Tomorrow at 10, at the park" submit="/phone/calendar">Add to the calendar</item>
+        {% if image %}
+        <item icon="image" subtitle="The image you picked" submit="/phone/photos">Save it to Photos</item>
+        {% endif %}
+    </section>
+    <section title="The store">
+        <item icon="star" subtitle="If the phone thinks it's a good time" submit="/phone/review">Ask for a rating</item>
+        <item icon="lock-open" subtitle="Gallery sells nothing: the store says so" submit="/phone/store">Look up the store's products</item>
+    </section>
+    <section title="A plugin of Gallery's own">
+        <item icon="bolt" subtitle="{{ battery }}">Battery saver</item>
+    </section>
+    <section title="The screen">
+        <toggle name="awake" checked="{{ awake }}" submit="/phone/awake">Keep the screen on</toggle>
+        <toggle name="upright" checked="{{ upright }}" submit="/phone/upright">Hold it upright</toggle>
+    </section>
+{% endblock %}

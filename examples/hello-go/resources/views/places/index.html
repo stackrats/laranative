@@ -1,0 +1,13 @@
+<screen title="Places" refreshable>
+    <search name="q" placeholder="Find a place" value="{{.Query}}"/>
+    {{if .Places}}
+    <section title="Nearby">
+        {{range .Places}}
+        <item key="place-{{.ID}}" icon="place" subtitle="{{.Distance}}"
+              detail="{{if .Visited}}Visited{{end}}">{{.Name}}</item>
+        {{end}}
+    </section>
+    {{else}}
+    <empty icon="search" message="Nothing nearby is called “{{.Query}}”.">No places</empty>
+    {{end}}
+</screen>

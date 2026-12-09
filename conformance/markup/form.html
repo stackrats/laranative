@@ -1,0 +1,15 @@
+<screen title="New waypoint" light message="">
+    <field name="name" label="Name" value="The lookout" placeholder="Where?" error="It's taken"/>
+    <field name="email" email/>
+    <field name="count" number/>
+    <field name="password" password/>
+    <field name="code" secret/>
+    <field name="note" multiline/>
+    <field name="site" url/>
+    <field name="tel" phone/>
+    <richtext name="story"
+              value='[{"insert": "Day one", "attributes": {"bold": true}}, {"insert": "\n", "attributes": {"header": 2}}]'
+              placeholder="What happened?" submit="/waypoints/1/story" method="put" error="Too long"/>
+    <richtext name="blank"/>
+    <button submit="/waypoints">Save</button>
+</screen>

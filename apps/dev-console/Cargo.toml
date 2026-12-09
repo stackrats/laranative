@@ -1,0 +1,40 @@
+[package]
+name = "laranative-dev-console"
+description = "The dev console `laranative dev` serves: a Laravel Rust app, with Vue pages through Inertia."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+# The Rust, the views, and the built pages `laranative` embeds; not the Vue sources' tooling.
+include = ["/src/**", "/resources/**", "/public/_laranative/build/**", "/tests/**", "/README.md"]
+
+[lib]
+name = "dev_console"
+
+# `cargo run -p laranative-dev-console`: the console on its own, with a stand-in dev server, for
+# working on its pages (with `npm run dev` for Vite's hot reload).
+[[bin]]
+name = "dev-console"
+path = "src/main.rs"
+
+[dependencies]
+futures-util = "0.3"
+include_dir = "0.7"
+laranative-dev-protocol.workspace = true
+# Only what a page needs: no database, as the console keeps nothing.
+laravel-rust = { version = "0.1.4", default-features = false, features = ["inertia", "minijinja"] }
+# The asset tags Laravel's `vite()` writes, for the console's own build directory under
+# /_laranative, which `vite()` can't be pointed at.
+laravel-vite-rust = "0.1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# A directory of its own for the console's files, as it runs: see `install`.
+tempfile = "3"
+tokio = { version = "1", features = ["sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -1,0 +1,35 @@
+[package]
+name = "notes-native"
+description = "The notes example as a phone app: the Laravel app runs inside it, with no server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+# Mobile builds load the app as a library; desktop builds run src/main.rs.
+[lib]
+name = "notes_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# The dev server for the LaraNative Dev app: `cargo run -p notes-native --bin dev --features dev`.
+[[bin]]
+name = "dev"
+required-features = ["dev"]
+
+[features]
+dev = ["laranative-runtime/dev"]
+
+[build-dependencies]
+# The phone app's build: Tauri's, and the web files and views it watches...
+laranative-build.workspace = true
+
+[dependencies]
+include_dir = "0.7"
+laranative-runtime = { workspace = true, features = ["tauri"] }
+notes = { path = ".." }
+tauri = { version = "2", features = [] }
+# Tauri's generate_context! names it, in an app whose plugins have settings (links)...
+serde_json = "1"
+# A direct dependency, so tauri-build links the plugin's Android library: Cargo passes `links`
+# metadata only to direct dependents...
+tauri-plugin-laranative.workspace = true

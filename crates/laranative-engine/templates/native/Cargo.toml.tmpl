@@ -1,0 +1,34 @@
+[package]
+name = "{{native_package}}"
+description = "{{product_name}} as a phone app: the Laravel app runs inside it, with no server."
+version = "{{version}}"
+edition = "2024"
+publish = false
+
+# Mobile builds load the app as a library; desktop builds run src/main.rs.
+[lib]
+name = "{{native_lib}}"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# The dev server for the LaraNative Dev app: `laranative dev`.
+[[bin]]
+name = "dev"
+required-features = ["dev"]
+
+[features]
+dev = ["laranative-runtime/dev"]
+{{native_only_feature}}
+[build-dependencies]
+# The phone app's build: Tauri's, and the web files and views it watches...
+{{build_dependency}}
+
+[dependencies]
+{{app_dependency}}
+include_dir = "0.7"
+{{runtime_dependency}}
+tauri = { version = "2", features = [] }
+# Tauri's generate_context! names it, in an app whose plugins have settings (links)...
+serde_json = "1"
+# A direct dependency, so tauri-build links the plugin's Android library: Cargo passes `links`
+# metadata only to direct dependents...
+{{plugin_dependency}}

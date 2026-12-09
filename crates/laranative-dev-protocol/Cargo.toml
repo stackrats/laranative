@@ -1,0 +1,20 @@
+[package]
+name = "laranative-dev-protocol"
+description = "The messages between the LaraNative dev server and the LaraNative Dev app on a phone."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["development-tools", "network-programming"]
+
+[dependencies]
+# The dev server proves it holds the connect link's token before a phone sends it through USB.
+hmac = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+url = "2"

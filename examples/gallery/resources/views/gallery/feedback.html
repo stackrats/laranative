@@ -1,0 +1,13 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Feedback{% endblock %}
+
+{% block body %}
+    {# Keyed, so the phone sees they're the same as last time, and moves them to their new values. #}
+    <progress key="bar" value="{{ done }}">{{ steps }} of 10</progress>
+    <progress key="ring" value="{{ done }}" circle tone="success"/>
+    <spinner>Under way, for as long as it takes</spinner>
+    <text key="count" title animated>{{ step }}</text>
+    <button full-width submit="/feedback/step">A step further</button>
+    <button plain full-width submit="/feedback/reset">Start again</button>
+{% endblock %}

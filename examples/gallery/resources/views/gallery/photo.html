@@ -1,0 +1,7 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Photo {{ photo }}{% endblock %}
+
+{% block body %}
+    <image src="/photos/{{ photo }}.png" aspect="1" corner="16" alt="Photo {{ photo }}"/>
+{% endblock %}

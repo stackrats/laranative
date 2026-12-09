@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        {# The phone's whole screen, under its status bar and around its notch... #}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#7c3aed">
+        <meta name="color-scheme" content="light">
+
+        {{ vite("resources/js/app.ts", "resources/js/pages/" ~ page.component ~ ".vue") }}
+        {{ inertia_head }}
+    </head>
+    <body class="antialiased">
+        {{ inertia }}
+    </body>
+</html>

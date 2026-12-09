@@ -1,0 +1,81 @@
+{# LaraNative Dev's home screen: connect to `laranative dev` on a laptop. It loads again each time
+   the connection moves on, as the shell says, until the laptop's app opens in its place. #}
+<screen accent="#f53003" refreshable message="{{ session('status') }}">
+    <reload-on event="LaraNative\Dev\ConnectionChanged"/>
+
+    {# The wordmark, as laranative.com has it: Lara in the brand's red #}
+    <row spacing="14">
+        <image src="/logo.png" height="56" corner="16" alt="LaraNative"/>
+        <column spacing="4">
+            <row spacing="0">
+                <text title bold tone="accent">Lara</text>
+                <text title bold>Native</text>
+            </row>
+            <badge tone="accent">Dev</badge>
+        </column>
+    </row>
+    <text muted>Your Laravel app on this phone, live from your laptop. Save a file and watch it change.</text>
+
+    {% if status.asking %}
+    <section title="Connect to {{ status.server }}?">
+        <text>The app on that computer will run on this phone, and can use its camera, location, microphone, photos, files and clipboard without asking again. Only connect to a dev server you started.</text>
+        {% if status.elsewhere %}
+        <text tone="danger">{{ status.server }} isn't on your local network, where your laptop would be. If you didn't start this dev server yourself, someone may be trying to get at this phone: don't connect.</text>
+        {% endif %}
+    </section>
+    <button icon="check" full-width submit="/approve">Connect</button>
+    <button plain full-width submit="/decline">Don't connect</button>
+    {% elif status.under_way %}
+    <section title="{{ status.title }}">
+        <progress key="connecting" value="{{ status.progress }}">{{ status.message }}</progress>
+    </section>
+    {% elif status.failed %}
+    <section title="{{ status.title }}">
+        <text tone="danger">{{ status.message }}</text>
+    </section>
+    {% if status.retry %}
+    <button icon="refresh" tonal full-width submit="/retry">Try again</button>
+    {% endif %}
+    {% if status.settings %}
+    <button icon="settings" plain full-width submit="/settings">Open app settings</button>
+    {% endif %}
+    {% endif %}
+
+    {% if camera %}
+    <section>
+        <text tone="danger">The camera is needed to scan. Allow it in Settings, or paste the link instead.</text>
+    </section>
+    <button icon="settings" plain full-width submit="/settings">Open app settings</button>
+    {% endif %}
+
+    <button icon="qr" full-width submit="/scan">Scan QR code</button>
+    <text caption muted center>Point the camera at the code laranative dev shows.</text>
+
+    {% if servers %}
+    <section title="Recent">
+        {% for server in servers %}
+        {# Keyed, so a server opened again moves to the top, and one forgotten slides away #}
+        <item key="server-{{ server.id }}" icon="wifi" subtitle="Opened {{ server.opened_at | for_humans }}"
+              submit="/servers/{{ server.id }}">
+            {{ server.address }}
+            <swipe>
+                <menu-item icon="delete" danger submit="/servers/{{ server.id }}" method="delete">Forget</menu-item>
+            </swipe>
+        </item>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <section title="How it works">
+        <item icon="bolt" subtitle="In your app's folder, on the laptop">Run laranative dev</item>
+        <item icon="qr" subtitle="The phone needs the same Wi-Fi as the laptop, or a USB cable">Scan the code it shows</item>
+        <item icon="refresh" subtitle="With the phone's camera, location and more, reloading as you save">Your app opens here</item>
+    </section>
+
+    <disclosure title="Paste a link instead">
+        <field name="link" url placeholder="https://laranative.com/connect#url=…"/>
+        <button tonal full-width submit="/connect">Connect</button>
+    </disclosure>
+
+    <text caption muted center>LaraNative Dev {{ version }}. Keep your code private: a dev server's code lets a phone run your app.</text>
+</screen>

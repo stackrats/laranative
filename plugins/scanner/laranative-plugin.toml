@@ -1,0 +1,21 @@
+# The scanner plugin, LaraNative's own: CameraX and ML Kit's barcode reader on Android, AVFoundation
+# on iOS.
+name = "scanner"
+summary = "QR codes and barcodes, read with the camera"
+functions = [
+    "Scanner.Scan",
+    "Scanner.Cancel",
+    "Scanner.CheckPermissions",
+    "Scanner.RequestPermissions",
+]
+
+[android]
+project = "android"
+permissions = ["android.permission.CAMERA"]
+
+[ios]
+package = "ios"
+product = "LaraNativeScanner"
+
+[ios.usage]
+NSCameraUsageDescription = "The camera reads QR codes and barcodes."

@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Quest's walk-throughs, with Maestro (examples/quest/.maestro), on an Android phone or emulator,
+# or an iPhone simulator on a Mac:
+#
+#   scripts/e2e                    on the one device adb sees
+#   scripts/e2e --device SERIAL    on that one, when several are connected
+#   scripts/e2e --build            build and install Quest on it first (Android)
+#   scripts/e2e --ios UDID --mac HOST
+#                                  on the simulator UDID on the Mac HOST, over SSH (E2E_SSH_OPTIONS
+#                                  adds ssh options). Quest's debug build for the simulator is
+#                                  installed there already, and Maestro with a JDK (MAC_JAVA_HOME).
+#   scripts/e2e --app ID           another build of Quest, such as com.laranative.quest.test
+#   scripts/e2e --flow NAME        just one walk-through: starter-quest or offline
+#
+# The offline walk-through joins a quest on the Quest server this starts on the computer, then
+# finishes it with the server out of reach (in airplane mode on Android; the simulator has none),
+# and checks nothing arrived; then brings the server within reach (`adb reverse`, or an SSH tunnel
+# to the Mac) and passes once the leaderboard has the result exactly once. Needs Maestro
+# (https://maestro.mobile.dev; scripts/e2e says how to install it) and a debug build: release
+# builds only reach servers over HTTPS.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+
+device=""
+app=com.laranative.quest
+build=false
+flow=""
+ios=""
+mac=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --device) device=$2; shift 2 ;;
+        --app) app=$2; shift 2 ;;
+        --build) build=true; shift ;;
+        --flow) flow=$2; shift 2 ;;  # starter-quest or offline
+        --ios) ios=$2; shift 2 ;;
+        --mac) mac=$2; shift 2 ;;
+        *) echo "Unknown option $1" >&2; exit 2 ;;
+    esac
+done
+
+step() { printf '\n\033[1;33m›\033[0m %s\n' "$*"; }
+fail() { printf '\n\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
+
+# The Mac, for the iPhone simulator: commands there, and the files the walk-throughs need...
+# shellcheck disable=SC2206
+ssh_options=(-o BatchMode=yes ${E2E_SSH_OPTIONS:-})
+on_mac() { ssh "${ssh_options[@]}" "$mac" "$@"; }
+if [[ -n "$ios" ]]; then
+    [[ -n "$mac" ]] || fail "--ios needs --mac HOST: the Mac the simulator runs on, over SSH."
+    $build && fail "--build is for Android: build Quest for the simulator on the Mac (laranative run ios)."
+    on_mac true || fail "SSH can't reach $mac."
+    on_mac "export DEVELOPER_DIR=\${DEVELOPER_DIR:-\$(ls -d \$HOME/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer 2>/dev/null | head -1)}; xcrun simctl bootstatus $ios -b >/dev/null && xcrun simctl get_app_container $ios $app >/dev/null" ||
+        fail "$app isn't installed on the simulator $ios, or it doesn't boot."
+    tar -C examples/quest -cf - .maestro | on_mac 'rm -rf ~/.laranative-e2e && mkdir -p ~/.laranative-e2e && tar -C ~/.laranative-e2e -xf -'
+    device=$ios
+    echo "  On the simulator $ios, on $mac"
+else
+    maestro=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
+    [[ -x "$maestro" ]] || fail "Maestro isn't installed: curl -fsSL https://get.maestro.mobile.dev | bash"
+    if [[ -z "${JAVA_HOME:-}" && -d /opt/android-studio/jbr ]]; then
+        export JAVA_HOME=/opt/android-studio/jbr
+    fi
+fi
+
+# The device: never a guess between several, as one may be someone's own phone...
+if [[ -n "$ios" ]]; then
+    :
+elif [[ -z "$device" ]]; then
+    mapfile -t devices < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+    case ${#devices[@]} in
+        0) fail "No Android device: start an emulator, or plug in a phone with USB debugging on." ;;
+        1) device=${devices[0]} ;;
+        *) fail "Several devices are connected (${devices[*]}): choose one with --device." ;;
+    esac
+fi
+if [[ -z "$ios" ]]; then
+    adb -s "$device" get-state >/dev/null 2>&1 || fail "adb can't reach $device."
+    echo "  On $device ($(adb -s "$device" shell getprop ro.product.model | tr -d '\r'))"
+fi
+
+if $build; then
+    step "Building and installing Quest"
+    scripts/capped cargo build --quiet -p laranative-cli
+    (cd examples/quest && "$root/scripts/capped" "$root/target/debug/laranative" run android --device "$device")
+fi
+if [[ -z "$ios" ]]; then
+    adb -s "$device" shell pm path "$app" >/dev/null 2>&1 || fail "$app isn't installed on $device: run with --build."
+fi
+
+# A Quest server of its own, on a free port, with a fresh database and its demo quest, WALK42...
+step "Starting a Quest server"
+scripts/capped cargo build --quiet -p quest
+quest=$root/target/debug/quest
+server_dir=$(mktemp -d)
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+server=""
+tunnel=""
+cleanup() {
+    [[ -n "$server" ]] && kill "$server" 2>/dev/null || true
+    [[ -n "$tunnel" ]] && kill "$tunnel" 2>/dev/null || true
+    if [[ -z "$ios" ]]; then
+        adb -s "$device" reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+        adb -s "$device" shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+    fi
+    rm -rf "$server_dir"
+}
+trap cleanup EXIT
+
+cp examples/quest/.env.example "$server_dir/.env.example"
+mkdir -p "$server_dir/storage/app"
+(cd "$server_dir" && "$quest" key:generate && "$quest" migrate --force && "$quest" db:seed --force) >"$server_dir/setup.log" 2>&1 ||
+    { cat "$server_dir/setup.log"; fail "The server's database couldn't be set up."; }
+(cd "$server_dir" && exec "$quest" serve --host 127.0.0.1 --port "$port") >"$server_dir/server.log" 2>&1 &
+server=$!
+for _ in $(seq 60); do
+    curl -fs "http://127.0.0.1:$port/up" >/dev/null 2>&1 && break
+    sleep 0.5
+done
+curl -fs "http://127.0.0.1:$port/up" >/dev/null || { cat "$server_dir/server.log"; fail "The server didn't start."; }
+echo "  http://127.0.0.1:$port"
+
+mkdir -p target/e2e
+walk() {
+    local name=$1
+    step "Walking through: $name"
+    if [[ -n "$ios" ]]; then
+        # shellcheck disable=SC2016
+        on_mac "export DEVELOPER_DIR=\${DEVELOPER_DIR:-\$(ls -d \$HOME/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer 2>/dev/null | head -1)}
+            export JAVA_HOME=\${MAC_JAVA_HOME:-\${JAVA_HOME:-\$(/usr/libexec/java_home 2>/dev/null || ls -d \$HOME/jdk*/Contents/Home 2>/dev/null | head -1)}}
+            cd ~/.laranative-e2e && \$HOME/.maestro/bin/maestro --device $device test .maestro/$name.yaml \
+                -e APP_ID=$app -e QUEST_SERVER=http://127.0.0.1:$port" || {
+            echo "  The server's log:"
+            tail -20 "$server_dir/server.log"
+            fail "$name failed: see the screenshots in ~/.maestro/tests/ on $mac."
+        }
+        return
+    fi
+    "$maestro" --device "$device" test "examples/quest/.maestro/$name.yaml" \
+        -e APP_ID="$app" -e QUEST_SERVER="http://127.0.0.1:$port" \
+        --format junit --output "$root/target/e2e/$name.xml" || {
+        echo "  The server's log:"
+        tail -20 "$server_dir/server.log"
+        fail "$name failed: see target/e2e/$name.xml, and the screenshots in ~/.maestro/tests/."
+    }
+}
+
+# The server, within the phone's reach: its own loopback, through adb or an SSH tunnel to the Mac
+# (the simulator shares the Mac's)...
+reach_server() {
+    if [[ -n "$ios" ]]; then
+        ssh "${ssh_options[@]}" -o ExitOnForwardFailure=yes -N -R "$port:127.0.0.1:$port" "$mac" &
+        tunnel=$!
+        sleep 2
+        kill -0 "$tunnel" 2>/dev/null || fail "The SSH tunnel to $mac didn't open."
+    else
+        adb -s "$device" reverse "tcp:$port" "tcp:$port" >/dev/null
+    fi
+}
+# ...and out of it.
+leave_server() {
+    if [[ -n "$ios" ]]; then
+        [[ -n "$tunnel" ]] && kill "$tunnel" 2>/dev/null || true
+        tunnel=""
+    else
+        adb -s "$device" reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+    fi
+}
+
+# How many results the leaderboard has for the walk...
+received() {
+    python3 - "$server_dir/storage/app/database.sqlite" <<'PY'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as database:
+    print(database.execute("select count(*) from results where quest_code = 'WALK42' and team = 'Sprouts'").fetchone()[0])
+PY
+}
+
+if [[ -z "$flow" || "$flow" == starter-quest ]]; then
+    walk starter-quest
+fi
+
+if [[ -z "$flow" || "$flow" == offline ]]; then
+    reach_server
+    walk join
+    leave_server
+    walk offline-finish
+    [[ $(received) == 0 ]] || fail "The leaderboard got the result while the phone was offline."
+    echo "  Nothing reached the leaderboard while offline"
+
+    reach_server
+    walk back-online
+
+    step "Checking the leaderboard got the result, once"
+    # The phone retries after 5 s, 15 s, then each minute...
+    for _ in $(seq 90); do
+        [[ $(received) != 0 ]] && break
+        sleep 1
+    done
+    sleep 5 # a second delivery would be a bug: give it time to show
+    count=$(received)
+    [[ $count == 1 ]] || fail "Expected the Sprouts' result on the leaderboard once, found it $count times."
+    echo "  The Sprouts' result arrived once"
+fi
+
+printf '\n\033[1;32m✓ Quest passed on %s\033[0m\n' "${ios:+the simulator }$device"

@@ -1,0 +1,34 @@
+/target
+/.research
+node_modules
+.gradle
+/crates/tauri-plugin-laranative/android/build
+/crates/tauri-plugin-laranative/android/.tauri
+/examples/notes/public/build
+/examples/notes/public/hot
+/examples/*/storage/*.key
+/examples/*/storage/laranative-dev*
+.kotlin
+/examples/*/native/gen/schemas
+/apps/dev-client/gen/schemas
+.DS_Store
+
+# Local configuration, signing material and dev sessions.
+.env
+.env.*
+!.env.example
+keystore.properties
+google-services.json
+*.jks
+*.keystore
+*.p8
+# ...but the push tests' own, made for them: they sign nothing real (their folders' READMEs say so).
+!/crates/laranative/tests/fixtures/push/apns-test-key.p8
+!/go/push/testdata/apns-test-key.p8
+*.p12
+*.pfx
+*.mobileprovision
+/examples/*/storage/laranative/
+/examples/*/storage/app/laranative-dev/
+/examples/*/storage/app/*.sqlite*
+/examples/quest/storage/app/runs/

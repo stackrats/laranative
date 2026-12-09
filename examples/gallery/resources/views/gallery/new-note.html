@@ -1,0 +1,11 @@
+{% extends "layouts.sheet" %}
+
+{% block title %}New note{% endblock %}
+
+{% block body %}
+    <section>
+        <field name="title" label="Title" placeholder="What to remember" value="{{ old('title') }}" error="{{ error('title') }}"/>
+    </section>
+    {# Its redirect leads back to the Notes under the sheet, which closes. #}
+    <button full-width submit="/navigation/notes">Add</button>
+{% endblock %}

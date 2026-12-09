@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Arabic: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">حسنًا</string>
+    <string name="laranative_cancel">إلغاء</string>
+    <string name="laranative_close">إغلاق</string>
+    <string name="laranative_back">رجوع</string>
+    <string name="laranative_search">بحث</string>
+    <string name="laranative_clear">محو</string>
+    <string name="laranative_more">المزيد</string>
+    <string name="laranative_actions">الإجراءات</string>
+    <string name="laranative_chosen">محدَّد</string>
+    <string name="laranative_decrement">إنقاص</string>
+    <string name="laranative_increment">زيادة</string>
+    <string name="laranative_choose">اختيار</string>
+    <string name="laranative_next">التالي</string>
+    <string name="laranative_open">فتح</string>
+    <string name="laranative_opened">مفتوح</string>
+    <string name="laranative_closed">مغلق</string>
+    <string name="laranative_page">الصفحة %1$d من %2$d</string>
+    <string name="laranative_bold">غامق</string>
+    <string name="laranative_italic">مائل</string>
+    <string name="laranative_underline">تسطير</string>
+    <string name="laranative_strikethrough">يتوسطه خط</string>
+    <string name="laranative_heading">عنوان</string>
+    <string name="laranative_bulleted_list">قائمة نقطية</string>
+    <string name="laranative_numbered_list">قائمة مرقّمة</string>
+    <string name="laranative_no_answer">لم يستجب التطبيق.</string>
+    <string name="laranative_failed">حدث خطأ ما.</string>
+    <string name="laranative_failed_status">حدث خطأ ما (%1$d).</string>
+    <string name="laranative_not_allowed">هذا غير مسموح به.</string>
+    <string name="laranative_not_here">لم يعد هذا متاحًا.</string>
+    <string name="laranative_expired">انتهت صلاحية الصفحة: حاول مرة أخرى.</string>
+    <string name="laranative_couldnt_open">تعذّر الفتح</string>
+    <string name="laranative_couldnt_open_app">تعذّر فتح التطبيق</string>
+    <string name="laranative_try_again">إعادة المحاولة</string>
+    <string name="laranative_camera_and_microphone">الكاميرا والميكروفون</string>
+    <string name="laranative_camera_open">الكاميرا مفتوحة</string>
+    <string name="laranative_recording">جارٍ التسجيل</string>
+</resources>

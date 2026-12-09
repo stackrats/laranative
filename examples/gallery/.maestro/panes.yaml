@@ -1,0 +1,77 @@
+# The panes screen: tabs, disclosures and pages, which change on the phone with no request, sent to
+# /echo, which shows the showing tab's value and page's number. The screen loads again with the
+# message, and what's showing stays as it was.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Panes, sent
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Panes'
+- extendedWaitUntil:
+      visible: 'The waterfall'
+      timeout: 15000
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent page: 0, view: "list"'
+      timeout: 15000
+# The other tab...
+- tapOn: 'Map'
+- extendedWaitUntil:
+      visible: 'A map would be here.'
+      timeout: 5000
+- assertNotVisible: 'The waterfall'
+# ...a disclosure opened, and the one open from the start closed...
+- assertNotVisible: 'A disclosure: it opens and closes on the phone.'
+- tapOn: "What's this?"
+- extendedWaitUntil:
+      visible: 'A disclosure: it opens and closes on the phone.'
+      timeout: 5000
+- tapOn: 'Open to start with'
+- extendedWaitUntil:
+      notVisible: 'This one starts open.'
+      timeout: 5000
+# ...and the next page, once the disclosure's closed (the pages move up as it closes). A test's
+# swipe stops dead before it lets go, so the pages see no fling, and its length is short of the
+# half a page that turns one without: a quick one, again if need be...
+- waitForAnimationToEnd
+- retry:
+      maxRetries: 3
+      commands:
+          - swipe:
+                from:
+                    id: 'page'
+                direction: LEFT
+                duration: 100
+          - extendedWaitUntil:
+                visible: 'And another.'
+                timeout: 3000
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent page: 1, view: "map"'
+      timeout: 15000
+# Loaded again, it's as it was.
+- assertVisible: 'A map would be here.'
+- assertVisible: 'A disclosure: it opens and closes on the phone.'
+- assertNotVisible: 'This one starts open.'
+- assertVisible: 'And another.'

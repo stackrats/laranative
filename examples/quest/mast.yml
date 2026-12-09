@@ -1,0 +1,3 @@
+commands:
+    Preview Quest on phone:
+        command: laranative dev --no-open

@@ -1,0 +1,26 @@
+{
+  "resources/js/app.ts": {
+    "file": "assets/app-DLH1sVrF.js",
+    "name": "app",
+    "src": "resources/js/app.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/pages/Console.vue"
+    ],
+    "css": [
+      "assets/app-mTGlIbrp.css"
+    ]
+  },
+  "resources/js/pages/Console.vue": {
+    "file": "assets/Console-CzN5-OBX.js",
+    "name": "Console",
+    "src": "resources/js/pages/Console.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "css": [
+      "assets/Console-C8F9HNMo.css"
+    ]
+  }
+}

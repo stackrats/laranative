@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='10 10 80 80'><rect x='10' y='10' width='80' height='80' rx='24' fill='%23f53003'/><path d='M30 28H43V57H70V70H36A6 6 0 0 1 30 64Z' fill='%23fff'/><circle cx='63.5' cy='34.5' r='8.6' fill='none' stroke='%23fff' stroke-width='3.6'/><circle cx='63.5' cy='34.5' r='3.4' fill='%23fff'/></svg>">
+
+        {{ console_vite("resources/js/app.ts", "resources/js/pages/" ~ page.component ~ ".vue") }}
+        {{ inertia_head }}
+    </head>
+    <body>
+        {{ inertia }}
+    </body>
+</html>

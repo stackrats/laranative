@@ -1,0 +1,25 @@
+[package]
+name = "laranative-build"
+description = "A LaraNative phone app's build script (Tauri's build, the web files and views it watches, its plugins, and a Laravel Go app built as a C library), and a LaraNative plugin's."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["development-tools::build-utils"]
+
+[features]
+default = ["app"]
+## An app's build script: Tauri's build, and its plugins' Swift linked on iOS. A plugin's build
+## script (`plugin`) leaves it out, so an app's server never builds Tauri.
+app = ["dep:tauri-build", "dep:tauri-utils"]
+
+[dependencies]
+laranative-catalog = { workspace = true, features = ["manifest"] }
+serde_json = "1"
+tauri-build = { version = "2", features = [], optional = true }
+# Swift packages, built and linked: plugins' on iOS.
+tauri-utils = { version = "2", features = ["build"], optional = true }

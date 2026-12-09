@@ -1,0 +1,31 @@
+[package]
+name = "quest"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Keep `app` as the library name when renaming the package.
+[lib]
+name = "app"
+
+[dependencies]
+getrandom = "0.4"
+laravel-rust = { version = "0.1", features = ["database-sqlite"] }
+mimalloc = "0.1"
+# The codes to hide, as PNG for the phone's native screens, which don't draw SVG...
+png = "0.18"
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+subtle = "2"
+url = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "time"] }
+tracing = "0.1"
+laranative = { path = "../../crates/laranative" }
+
+[features]
+default = ["server"]
+server = ["laravel-rust/database-postgres", "laravel-rust/redis", "laravel-rust/sqs"]

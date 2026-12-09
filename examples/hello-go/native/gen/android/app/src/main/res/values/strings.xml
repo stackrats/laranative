@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">"Hello Go"</string>
+    <string name="main_activity_title">"Hello Go"</string>
+</resources>

@@ -1,0 +1,64 @@
+# The choices screen: segments, radio buttons, chips (any number of them, then one at most), sent
+# to /echo, which shows the values as the app gets them. Choices are found by what they say.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Choices, sent
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Choices'
+- extendedWaitUntil:
+      visible: 'Plan'
+      timeout: 15000
+# The screen's own values: none of the single chips is on, which the app's middleware makes null...
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent mood: null, plan: "free", range: "week", tags: \["home"\]'
+      timeout: 15000
+- tapOn: 'Month'
+- tapOn: 'Pro'
+# Work on, Home off, Travel on: the list in the chips' order...
+- tapOn: 'Work'
+- tapOn: 'Home'
+- tapOn: 'Travel'
+# One at most: Calm in place of Busy...
+- tapOn: 'Busy'
+- tapOn: 'Calm'
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent mood: "calm", plan: "pro", range: "month", tags: \["work","travel"\]'
+      timeout: 15000
+# ...and off again, with none on.
+- tapOn: 'Calm'
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent mood: null, plan: "pro", range: "month", tags: \["work","travel"\]'
+      timeout: 15000

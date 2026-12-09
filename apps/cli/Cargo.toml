@@ -1,0 +1,31 @@
+[package]
+name = "laranative-cli"
+description = "LaraNative from the terminal: the same engine any LaraNative client drives."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "laranative"
+path = "src/main.rs"
+
+# `cargo binstall laranative-cli` installs the build .github/workflows/release.yml attaches to the
+# version's GitHub release, rather than compiling it.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/laranative-{ target }{ archive-suffix }"
+bin-dir = "laranative-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+ctrlc = { version = "3", features = ["termination"] }
+laranative-engine.workspace = true

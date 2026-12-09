@@ -1,0 +1,152 @@
+package com.laranative.plugin.scanner
+
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.FrameLayout
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
+import com.laranative.bridge.Reply
+import org.json.JSONObject
+
+/**
+ * A scan: the back camera, full screen over [activity], until a code is read, the owner cancels, or
+ * two minutes pass. It answers [reply] once, then tells [ended]. Made and used on the main thread.
+ */
+internal class Scan(private val activity: FragmentActivity, private val reply: Reply, private val ended: () -> Unit) {
+    private var dismiss: (() -> Unit)? = null
+
+    @androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
+    fun start() {
+        val main = ContextCompat.getMainExecutor(activity)
+        val scanner = BarcodeScanning.getClient()
+        val dialog = Dialog(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen)
+        val view = PreviewView(activity)
+        val analysis = ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+        val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+        val provider = ProcessCameraProvider.getInstance(activity)
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var finished = false
+        var camera: ProcessCameraProvider? = null
+        lateinit var timeout: Runnable
+
+        fun finish(code: Barcode? = null, error: String? = null) {
+            if (finished) return
+            finished = true
+            dismiss = null
+            ended()
+            handler.removeCallbacks(timeout)
+            analysis.clearAnalyzer()
+            camera?.unbind(preview, analysis)
+            scanner.close()
+            dialog.dismiss()
+            when {
+                error != null -> reply.fail("SCAN_FAILED", error)
+
+                code != null -> reply.answer(
+                    JSONObject().put("content", code.rawValue).put("format", format(code.format)),
+                )
+
+                else -> reply.fail("CANCELLED", "Scan cancelled")
+            }
+        }
+        dismiss = { finish() }
+        timeout = Runnable { finish() }
+        handler.postDelayed(timeout, 120_000)
+        dialog.setOnDismissListener { finish() }
+        val content = FrameLayout(activity).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(view, FrameLayout.LayoutParams(-1, -1))
+            addView(
+                Button(activity).apply {
+                    // In sentence case, as the phone's own camera says it, over the picture...
+                    text = activity.getString(com.laranative.bridge.R.string.laranative_cancel)
+                    isAllCaps = false
+                    textSize = 16f
+                    setTextColor(Color.WHITE)
+                    val density = resources.displayMetrics.density
+                    background = GradientDrawable().apply {
+                        cornerRadius = 24 * density
+                        setColor(Color.argb(160, 0, 0, 0))
+                    }
+                    val (across, down) = (28 * density).toInt() to (12 * density).toInt()
+                    setPadding(across, down, across, down)
+                    setOnClickListener { finish() }
+                },
+                FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                    bottomMargin = (48 * resources.displayMetrics.density).toInt()
+                },
+            )
+        }
+        dialog.setContentView(content)
+        dialog.show()
+        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+
+        analysis.setAnalyzer(main) { frame ->
+            val image = frame.image
+            if (image == null || finished) {
+                frame.close()
+            } else {
+                scanner.process(InputImage.fromMediaImage(image, frame.imageInfo.rotationDegrees))
+                    .addOnCompleteListener(main) { task ->
+                        frame.close()
+                        if (!finished) {
+                            if (!task.isSuccessful) {
+                                finish(
+                                    error =
+                                    task.exception?.message ?: "The scanner couldn't read the camera",
+                                )
+                            } else {
+                                task.result.firstOrNull { !it.rawValue.isNullOrBlank() }?.let { finish(it) }
+                            }
+                        }
+                    }
+            }
+        }
+        provider.addListener({
+            if (!finished) {
+                try {
+                    val availableCamera = provider.get()
+                    camera = availableCamera
+                    availableCamera.bindToLifecycle(activity, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                } catch (_: Exception) {
+                    finish(error = "The back camera couldn't start")
+                }
+            }
+        }, main)
+    }
+
+    fun cancel() {
+        dismiss?.invoke()
+    }
+
+    private fun format(value: Int) = when (value) {
+        Barcode.FORMAT_QR_CODE -> "QR_CODE"
+        Barcode.FORMAT_EAN_13 -> "EAN_13"
+        Barcode.FORMAT_EAN_8 -> "EAN_8"
+        Barcode.FORMAT_UPC_A -> "UPC_A"
+        Barcode.FORMAT_UPC_E -> "UPC_E"
+        Barcode.FORMAT_CODE_128 -> "CODE_128"
+        Barcode.FORMAT_CODE_39 -> "CODE_39"
+        Barcode.FORMAT_CODE_93 -> "CODE_93"
+        Barcode.FORMAT_CODABAR -> "CODABAR"
+        Barcode.FORMAT_DATA_MATRIX -> "DATA_MATRIX"
+        Barcode.FORMAT_ITF -> "ITF"
+        Barcode.FORMAT_PDF417 -> "PDF_417"
+        Barcode.FORMAT_AZTEC -> "AZTEC"
+        else -> "UNKNOWN"
+    }
+}

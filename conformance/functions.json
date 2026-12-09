@@ -1,0 +1,129 @@
+[
+  {
+    "case": "geolocation.distance",
+    "input": {
+      "from": [
+        -36.875,
+        174.75
+      ],
+      "to": [
+        -41.25,
+        174.75
+      ]
+    },
+    "returns": 486477.80406994454
+  },
+  {
+    "case": "geolocation.bearing",
+    "input": {
+      "from": [
+        -36.875,
+        174.75
+      ],
+      "to": [
+        -41.25,
+        174.75
+      ]
+    },
+    "returns": 180.0
+  },
+  {
+    "case": "geolocation.bearing.east",
+    "input": {
+      "from": [
+        0.0,
+        0.0
+      ],
+      "to": [
+        0.0,
+        1.0
+      ]
+    },
+    "returns": 90.0
+  },
+  {
+    "case": "links.asset_links",
+    "input": {
+      "android_package": "com.laranative.waypoint",
+      "android_fingerprints": " ab:cd:ef , 01:23:45 "
+    },
+    "returns": [
+      {
+        "relation": [
+          "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+          "namespace": "android_app",
+          "package_name": "com.laranative.waypoint",
+          "sha256_cert_fingerprints": [
+            "AB:CD:EF",
+            "01:23:45"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "case": "links.apple_app_site_association",
+    "input": {
+      "ios_app_ids": "TEAM.com.laranative.waypoint, OTHER.com.laranative.waypoint"
+    },
+    "returns": {
+      "applinks": {
+        "details": [
+          {
+            "appIDs": [
+              "TEAM.com.laranative.waypoint",
+              "OTHER.com.laranative.waypoint"
+            ],
+            "components": [
+              {
+                "/": "/*"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "links.apple_app_site_association.paths",
+    "input": {
+      "ios_app_ids": "TEAM.com.laranative.dev",
+      "ios_paths": " /connect, /connect/* "
+    },
+    "returns": {
+      "applinks": {
+        "details": [
+          {
+            "appIDs": [
+              "TEAM.com.laranative.dev"
+            ],
+            "components": [
+              {
+                "/": "/connect"
+              },
+              {
+                "/": "/connect/*"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "links.asset_links.unset",
+    "input": {
+      "android_package": "com.example"
+    },
+    "returns": null
+  },
+  {
+    "case": "links.apple_app_site_association.unset",
+    "input": {
+      "ios_app_ids": " "
+    },
+    "returns": null
+  }
+]

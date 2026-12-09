@@ -1,0 +1,59 @@
+[package]
+name = "laranative-dev-native"
+description = "LaraNative Dev: the phone app that runs a Laravel Rust app from your laptop. Scan the dev server's QR code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+# Mobile builds load the app as a library; desktop builds run src/main.rs.
+[lib]
+name = "laranative_dev_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+# Tauri's build, and a rebuild when the views LaraNative Dev's own app carries change.
+laranative-build.workspace = true
+
+[dependencies]
+# LaraNative Dev's own screens: a LaraNative app, which runs inside it.
+laranative-dev = { path = ".." }
+futures-util = "0.3"
+# A nonce for the dev server to prove itself with, before the token goes through USB.
+getrandom = "0.3"
+include_dir = "0.7"
+laranative-catalog.workspace = true
+laranative-dev-protocol.workspace = true
+laranative-runtime = { workspace = true, features = ["tauri"] }
+serde_json = "1"
+# `devtools` keeps the webview inspectable in release builds: the dev console previews it and
+# opens DevTools on it.
+tauri = { version = "2", features = ["devtools"] }
+# A direct dependency, so tauri-build links its Android library...
+tauri-plugin-laranative.workspace = true
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite = "0.30"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = "2"
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+# LaraNative Dev runs any app's native calls, so it has every plugin of LaraNative's own, but push:
+# an app's pushes are for the app, and never reach LaraNative Dev...
+laranative-plugin-biometrics.workspace = true
+laranative-plugin-geolocation.workspace = true
+laranative-plugin-haptics.workspace = true
+laranative-plugin-maps.workspace = true
+laranative-plugin-notifications.workspace = true
+laranative-plugin-photos.workspace = true
+laranative-plugin-purchases.workspace = true
+laranative-plugin-review.workspace = true
+laranative-plugin-scanner.workspace = true
+laranative-plugin-video.workspace = true
+tauri-plugin-deep-link = "2.6"
+
+[target.'cfg(target_os = "android")'.dependencies]
+paranoid-android = "0.2"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+tracing-oslog = "0.3"

@@ -1,0 +1,26 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Lists{% endblock %}
+
+{% block actions %}
+    <search name="q" placeholder="Find a waypoint" value="{{ q }}"/>
+{% endblock %}
+
+{% block body %}
+    {% if not q %}
+    <grid columns="3" spacing="4">
+        {% for photo in photos %}
+        <image src="/photos/{{ photo }}.png" aspect="1" corner="8" alt="Photo {{ photo }}" visit="/lists/photos/{{ photo }}"/>
+        {% endfor %}
+    </grid>
+    {% endif %}
+    {# The next page's rows join these as you scroll to the end. #}
+    <section key="waypoints" title="{{ found }} waypoints" more="{{ more }}">
+        {% for row in rows %}
+        <item key="{{ row }}" icon="place">{{ row }}</item>
+        {% endfor %}
+    </section>
+    {% if not rows %}
+    <empty icon="search" title="Nothing found" message="Nothing's called “{{ q }}”."/>
+    {% endif %}
+{% endblock %}

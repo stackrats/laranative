@@ -1,0 +1,33 @@
+name: Rust
+description: The Rust that rust-toolchain.toml pins, a cached build, and a build job per core.
+
+inputs:
+    cache:
+        description: The name of this job's build cache.
+        required: true
+    targets:
+        description: More Rust targets to install, separated by spaces.
+        default: ''
+
+runs:
+    using: composite
+    steps:
+        - name: Rust, as rust-toolchain.toml pins it
+          shell: bash
+          env:
+              TARGETS: ${{ inputs.targets }}
+          run: |
+              # rustup 1.28 installs the pinned toolchain when asked; older ones do on `rustup show`...
+              rustup toolchain install 2>/dev/null || rustup show
+              rustup component add rustfmt clippy
+              if [[ -n "$TARGETS" ]]; then rustup target add $TARGETS; fi
+              # .cargo/config.toml asks for 10 jobs, for a big workstation; a runner has fewer cores...
+              echo "CARGO_BUILD_JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-2}")" >> "$GITHUB_ENV"
+              rustc --version
+
+        # Only main saves the cache, so pull requests share its and don't crowd it out...
+        - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          with:
+              shared-key: ${{ inputs.cache }}
+              save-if: ${{ github.ref == 'refs/heads/main' }}
+              cache-on-failure: true

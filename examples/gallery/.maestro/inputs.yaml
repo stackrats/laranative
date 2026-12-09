@@ -1,0 +1,92 @@
+# The inputs screen: a picker, a checkbox, a slider and a stepper, sent to /echo, which shows the
+# values as the app gets them; then, on Android, the date and time pickers. Inputs are found by
+# their names (`id:`), choices by what they say.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Inputs, sent
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Inputs'
+- extendedWaitUntil:
+      visible:
+          id: 'size'
+      timeout: 15000
+# Nothing changed yet: the screen's own values (the app's middleware makes "" null, as Laravel's
+# does)...
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent at: "14:30", colour: null, day: "2026-12-08", distance: 25, guests: 2, size: "m", starts: null, terms: false'
+      timeout: 15000
+- tapOn:
+      id: 'size'
+- tapOn: 'Large'
+- tapOn:
+      id: 'colour'
+- tapOn: 'Teal'
+- tapOn:
+      id: 'terms'
+# Along to the right: where it stops, it says, and sends...
+# From the middle, where the thumb starts: iOS's slider moves only when its thumb's dragged...
+- swipe:
+      from:
+          id: 'distance'
+      direction: RIGHT
+- copyTextFrom:
+      text: '\d+ km'
+- evalScript: ${output.distance = maestro.copiedText.replace(' km', '')}
+- assertTrue: ${output.distance > 25}
+# The stepper's buttons: "Increment" on Android, "Guests, 2, Increment" (with its value) on iOS...
+- tapOn: '.*Increment'
+- tapOn: '.*Increment'
+- tapOn: '.*Decrement'
+# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - scrollUntilVisible:
+                element: 'Send'
+                centerElement: true
+- tapOn: 'Send'
+- extendedWaitUntil:
+      visible: 'Sent at: "14:30", colour: "teal", day: "2026-12-08", distance: ${output.distance}, guests: 3, size: "l", starts: null, terms: true'
+      timeout: 15000
+# The phone's own date and time pickers (Material's label each day with its date)...
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - tapOn:
+                id: 'day'
+          - tapOn: '.*December 15, 2026'
+          - tapOn: 'OK'
+          - tapOn:
+                id: 'starts'
+          - tapOn: '.*December 20, 2026'
+          - tapOn: 'Next'
+          - tapOn: 'OK'
+          # On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
+          - runFlow:
+                when:
+                    platform: iOS
+                commands:
+                    - scrollUntilVisible:
+                          element: 'Send'
+                          centerElement: true
+          - tapOn: 'Send'
+          - extendedWaitUntil:
+                visible: 'Sent at: "14:30", colour: "teal", day: "2026-12-15", distance: ${output.distance}, guests: 3, size: "l", starts: "2026-12-20T\d\d:\d\d", terms: true'
+                timeout: 15000

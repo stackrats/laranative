@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+
+@source '../js';
+@source '../views';
+
+/* The console's colours, light or dark as the computer is. The accent is LaraNative's. */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --color-page: #fafaf9;
+    --color-panel: #ffffff;
+    --color-sunk: #f5f5f4;
+    --color-hover: #f3f2f0;
+    --color-picked: #ebe8e4;
+    --color-line: #e2e0dd;
+    --color-ink: #1c1b19;
+    --color-dim: #6f6c66;
+    --color-accent: #f53003;
+    --color-ok: #1a7f37;
+    --color-warn: #9a6700;
+    --color-bad: #cf222e;
+    --color-info: #0969da;
+    --color-warn-tint: #fff8e1;
+    --color-warn-line: #f1dfa6;
+    --color-bad-tint: #ffebe9;
+    --color-bad-line: #f5c2c0;
+    --color-ok-line: #b7dfc2;
+}
+
+@layer base {
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --color-page: #111110;
+            --color-panel: #1b1b18;
+            --color-sunk: #151513;
+            --color-hover: #191916;
+            --color-picked: #22221e;
+            --color-line: #2c2c28;
+            --color-ink: #ededec;
+            --color-dim: #9a9a95;
+            --color-ok: #3fb950;
+            --color-warn: #d29922;
+            --color-bad: #f85149;
+            --color-info: #58a6ff;
+            --color-warn-tint: #2a1d10;
+            --color-warn-line: #3a2a14;
+            --color-bad-tint: #2a1414;
+            --color-bad-line: #3d1d1d;
+            --color-ok-line: #23432b;
+        }
+    }
+
+    html {
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    body {
+        margin: 0;
+        background: var(--color-page);
+        color: var(--color-ink);
+    }
+
+    a {
+        color: var(--color-info);
+    }
+
+    code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: var(--color-sunk);
+        border: 1px solid var(--color-line);
+        border-radius: 4px;
+        padding: 0 4px;
+        word-break: break-all;
+    }
+}
+
+@layer components {
+    .button {
+        border: 1px solid var(--color-line);
+        border-radius: 6px;
+        background: var(--color-sunk);
+        color: var(--color-ink);
+        padding: 5px 10px;
+        font: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .button:hover {
+        border-color: var(--color-dim);
+    }
+
+    .button:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .button.on {
+        border-color: var(--color-accent);
+    }
+
+    .button.small {
+        padding: 2px 8px;
+        font-size: 12px;
+    }
+
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 9px;
+        border: 1px solid var(--color-line);
+        border-radius: 99px;
+        color: var(--color-dim);
+        white-space: nowrap;
+    }
+
+    .pill::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .pill.plain::before {
+        display: none;
+    }
+
+    .pill.ok {
+        color: var(--color-ok);
+        border-color: var(--color-ok-line);
+    }
+
+    .pill.warn {
+        color: var(--color-warn);
+        border-color: var(--color-warn-line);
+    }
+
+    .pill.bad {
+        color: var(--color-bad);
+        border-color: var(--color-bad-line);
+    }
+
+    .qr :where(svg) {
+        width: 100%;
+        height: auto;
+        background: #fff;
+        border-radius: 8px;
+        padding: 8px;
+    }
+
+    .steps {
+        margin: 8px 0;
+        padding-left: 18px;
+        color: var(--color-dim);
+        list-style: decimal;
+    }
+
+    .steps li {
+        margin: 3px 0;
+    }
+
+    .steps b {
+        color: var(--color-ink);
+        font-weight: 500;
+    }
+}

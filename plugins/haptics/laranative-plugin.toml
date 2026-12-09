@@ -1,0 +1,12 @@
+# The haptics plugin, LaraNative's own: The vibrator on Android, UIKit's feedback generators on iOS.
+name = "haptics"
+summary = "Taps and buzzes, to confirm an action or flag a problem"
+functions = ["Haptics.Impact", "Haptics.Notification", "Haptics.Selection", "Haptics.Vibrate"]
+
+[android]
+project = "android"
+permissions = ["android.permission.VIBRATE"]
+
+[ios]
+package = "ios"
+product = "LaraNativeHaptics"

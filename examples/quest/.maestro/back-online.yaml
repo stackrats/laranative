@@ -1,0 +1,20 @@
+# Back online, the result waiting in the outbox goes to the leaderboard, and its place shows:
+# scripts/e2e checks the server got it exactly once.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+name: Back online, the result goes
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - setAirplaneMode: disabled
+- launchApp
+- extendedWaitUntil:
+      visible: 'Round the Block'
+      timeout: 60000
+- tapOn: 'Round the Block'
+- extendedWaitUntil:
+      visible: '.*1st.*'
+      timeout: 120000

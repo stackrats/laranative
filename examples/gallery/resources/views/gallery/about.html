@@ -1,0 +1,12 @@
+{% extends "layouts.screen" %}
+
+{% block title %}About{% endblock %}
+
+{% block body %}
+    <text muted>Gallery is a LaraNative app: a Laravel Rust app whose routes answer with native screens, drawn by Jetpack Compose on Android and SwiftUI on iOS.</text>
+    <text markdown>Text can be **Markdown**, with *emphasis*, `code`, and links: to [the lists](/lists), or to [laranative.com](https://laranative.com).</text>
+    <section>
+        <item icon="phone" subtitle="Files, contacts, the calendar, the screen" visit="/phone">The phone</item>
+        <item icon="list" visit="/" tab>Back to the components</item>
+    </section>
+{% endblock %}

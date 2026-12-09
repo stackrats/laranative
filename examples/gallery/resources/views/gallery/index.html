@@ -1,0 +1,17 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Gallery{% endblock %}
+
+{% block body %}
+    <text muted>Every part of a native screen, as your routes answer with them.</text>
+    <section>
+        <item subtitle="Fields for words, numbers and passwords, and rich text" icon="edit" visit="/text">Text</item>
+        <item subtitle="Pickers, a slider, a stepper, dates" icon="settings" visit="/inputs">Inputs</item>
+        <item subtitle="Radio buttons, chips, segments" icon="check" visit="/choices">Choices</item>
+        <item subtitle="Progress that moves" icon="refresh" visit="/feedback">Feedback</item>
+        <item subtitle="Tabs, disclosures, pages" icon="list" visit="/panes">Panes</item>
+        <item subtitle="Swipes, menus, rows that animate" icon="star" visit="/gestures">Gestures</item>
+        <item subtitle="Search, rows a page at a time, a grid" icon="search" visit="/lists">Lists</item>
+        <item subtitle="A map with pins, a video" icon="map" visit="/media">Media</item>
+    </section>
+{% endblock %}

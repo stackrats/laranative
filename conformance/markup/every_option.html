@@ -1,0 +1,56 @@
+<screen title="Everything" message="Saved" dark accent="#f53003" background="#111110">
+    <action icon="share" label="Share" open="https://laranative.com"/>
+    <floating icon="add" label="Add" visit="/new" push/>
+    <reload-on event="LaraNative\Network\Changed"/>
+    <reload-on event="LaraNative\Camera\PhotoTaken"/>
+
+    <text title center bold lines="2">Title</text>
+    <text headline tone="accent">Headline</text>
+    <text caption tone="danger">Caption</text>
+    <text tone="success">Success</text>
+    <text tone="warning">Warning</text>
+    <image src="/photos/1.jpg" height="180" aspect="1.5" contain corner="12" alt="The lookout"/>
+    <image src="https://example.com/me.png" circle/>
+    <icon name="star" size="24" tone="accent" label="Favourite"/>
+    <row spacing="8" top>
+        <text>Left</text>
+        <text>Right</text>
+    </row>
+    <column spacing="4" center padding="16">
+        <text>One</text>
+        <text>Two</text>
+    </column>
+    <card visit="/card">
+        <text>In a card</text>
+    </card>
+    <section footer="Footnote">
+        <item>Plain</item>
+    </section>
+    <section title="Items">
+        <item subtitle="Sub" detail="Detail" icon="map" chevron="false" danger reload>Everything</item>
+        <item chevron="true">
+            With an image
+            <image src="/thumbs/1.jpg" circle/>
+        </item>
+    </section>
+    <button icon="check" full-width submit="/save" method="put">Save</button>
+    <button tonal back>Tonal</button>
+    <button outlined reload>Outlined</button>
+    <button plain danger submit="/delete" method="delete" refresh-parent
+            confirm="Delete?" confirm-message="It's gone for good." confirm-button="Delete" destructive>Delete</button>
+    <button visit="/elsewhere" replace confirm="Leave?" confirm-button="Leave">Replace</button>
+    <toggle name="alerts" checked subtitle="Tell me" submit="/alerts">Alerts</toggle>
+    <toggle name="quiet">Quiet</toggle>
+    <spacer size="24"/>
+    <spacer/>
+    <divider/>
+    <badge>New</badge>
+    <badge muted>Old</badge>
+    <badge tone="default">Plain</badge>
+    <countdown until="1767225600" title bold center tone="accent" done="Time's up"/>
+    <stopwatch since="1767222000" caption muted/>
+    <empty title="Nothing here" icon="inbox" message="Drop one">
+        <button submit="/drop">Drop</button>
+    </empty>
+    <empty>Bare</empty>
+</screen>

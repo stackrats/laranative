@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Firebase delivers to LaraNative's own service, which works with a WebView or without
+             one, rather than to Tauri's notifications plugin's, which waits for one. Firebase only
+             starts it in an app with its project (google-services.json). -->
+        <service
+            android:name="com.laranative.plugin.push.PushMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="app.tauri.notification.TauriFirebaseMessagingService"
+            tools:node="remove" />
+    </application>
+</manifest>

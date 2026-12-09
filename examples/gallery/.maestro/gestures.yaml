@@ -1,0 +1,75 @@
+# The gestures screen: rows swiped and pressed and held for their actions, a row added from the
+# top bar, and a menu. Each action goes to the app, whose next screen moves, adds or takes away
+# the rows (which the phone animates).
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Gestures
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Gestures'
+- extendedWaitUntil:
+      visible: 'Delete me'
+      timeout: 15000
+# A full swipe from the right runs a row's first swipe action: Delete. (From the middle of the row,
+# which holds its title, rather than the title's; and slowly, as a test's swipe stops dead before it
+# lets go, so it's how far it goes that counts, not how fast.)
+- swipe:
+      from:
+          containsChild: 'Delete me'
+      direction: LEFT
+      duration: 1000
+# ...which on iOS, from a test, reveals the row's actions rather than running the first: it's
+# tapped there.
+- runFlow:
+      when:
+          platform: iOS
+          visible: 'Delete'
+      commands:
+          - tapOn: 'Delete'
+- extendedWaitUntil:
+      visible: 'Deleted.*'
+      timeout: 15000
+- extendedWaitUntil:
+      notVisible: 'Delete me'
+      timeout: 5000
+# ...and on Android, one from the left the second: Pin, which moves the row to the top.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - swipe:
+                from:
+                    containsChild: 'Swipe me left'
+                direction: RIGHT
+                duration: 1000
+          - extendedWaitUntil:
+                visible: 'Pinned'
+                timeout: 15000
+          - assertVisible:
+                text: 'Swipe me left'
+                above: 'Press and hold me'
+# Pressed and held, a row's menu...
+- longPressOn: 'Press and hold me'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+      notVisible: 'Press and hold me'
+      timeout: 15000
+# A row added from the top bar: numbered after the highest left, 1, so its key is a deleted row's
+# (which mustn't come back swiped, running its action again)...
+- tapOn: 'Add a row'
+- extendedWaitUntil:
+      visible: 'Row 2'
+      timeout: 15000
+# ...and the menu's Start again, which brings back the rows there were.
+- tapOn: 'More'
+- tapOn: 'Start again'
+- extendedWaitUntil:
+      visible: 'Delete me'
+      timeout: 15000
+- assertVisible: 'Press and hold me'
+- assertNotVisible: 'Row 2'

@@ -1,0 +1,25 @@
+[package]
+name = "laranative-catalog"
+description = "The native features and plugins a LaraNative app can include, what each needs on Android and iOS, and plugins' manifests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["development-tools"]
+
+[dependencies]
+# `manifest`: reading plugins' manifests, `laranative-plugin.toml`, for the tooling and build scripts.
+serde = { version = "1", features = ["derive"], optional = true }
+toml = { version = "1", optional = true }
+
+[features]
+default = []
+manifest = ["dep:serde", "dep:toml"]
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "1"

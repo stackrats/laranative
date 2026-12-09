@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Simplified Chinese: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">确定</string>
+    <string name="laranative_cancel">取消</string>
+    <string name="laranative_close">关闭</string>
+    <string name="laranative_back">返回</string>
+    <string name="laranative_search">搜索</string>
+    <string name="laranative_clear">清除</string>
+    <string name="laranative_more">更多</string>
+    <string name="laranative_actions">操作</string>
+    <string name="laranative_chosen">已选择</string>
+    <string name="laranative_decrement">减少</string>
+    <string name="laranative_increment">增加</string>
+    <string name="laranative_choose">选择</string>
+    <string name="laranative_next">下一步</string>
+    <string name="laranative_open">打开</string>
+    <string name="laranative_opened">已打开</string>
+    <string name="laranative_closed">已关闭</string>
+    <string name="laranative_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="laranative_bold">粗体</string>
+    <string name="laranative_italic">斜体</string>
+    <string name="laranative_underline">下划线</string>
+    <string name="laranative_strikethrough">删除线</string>
+    <string name="laranative_heading">标题</string>
+    <string name="laranative_bulleted_list">项目符号列表</string>
+    <string name="laranative_numbered_list">编号列表</string>
+    <string name="laranative_no_answer">应用没有响应。</string>
+    <string name="laranative_failed">出了点问题。</string>
+    <string name="laranative_failed_status">出了点问题（%1$d）。</string>
+    <string name="laranative_not_allowed">不允许执行此操作。</string>
+    <string name="laranative_not_here">内容已不存在。</string>
+    <string name="laranative_expired">页面已过期，请重试。</string>
+    <string name="laranative_couldnt_open">无法打开</string>
+    <string name="laranative_couldnt_open_app">无法打开应用</string>
+    <string name="laranative_try_again">重试</string>
+    <string name="laranative_camera_and_microphone">相机和麦克风</string>
+    <string name="laranative_camera_open">相机已打开</string>
+    <string name="laranative_recording">正在录音</string>
+</resources>

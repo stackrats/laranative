@@ -1,0 +1,5 @@
+# LF line endings in every checkout, Windows too: the laranative command embeds its templates and
+# the dev console as they're checked out...
+* text=auto eol=lf
+# ...but Windows batch files stay exactly as they are.
+*.bat -text

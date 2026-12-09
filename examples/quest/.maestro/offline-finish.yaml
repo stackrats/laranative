@@ -1,0 +1,27 @@
+# Finish the quest joined in join.yaml with the server out of reach: in airplane mode on Android;
+# on the iPhone simulator, which has none, the server just isn't reachable yet. The result waits
+# in the phone's outbox. scripts/e2e checks nothing arrived, then runs back-online.yaml.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+name: Finish offline
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+      visible: 'Round the Block'
+      timeout: 60000
+- tapOn: 'Round the Block'
+- extendedWaitUntil:
+      visible: 'Finish and send our result'
+      timeout: 15000
+- tapOn: 'Finish and send our result'
+- runFlow: confirm-its-you.yaml
+- extendedWaitUntil:
+      visible: '.*Waiting to send.*'
+      timeout: 15000
+- stopApp

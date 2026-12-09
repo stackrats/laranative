@@ -1,0 +1,20 @@
+{{template "layouts.app" .}}
+
+{{define "title"}}Account{{end}}
+
+{{define "body"}}
+    {{if .Name}}
+    <section>
+        <item icon="person" subtitle="{{.Server}}">{{.Name}}</item>
+    </section>
+    <text muted>Your tasks are kept in step with the server, on every phone you sign in on.</text>
+    <button outlined full-width submit="/account" method="delete">Sign out</button>
+    {{else}}
+    <text muted>{{if .Server}}Sign in to {{.Server}} to keep your tasks on all your phones.{{else}}The app has no server yet: set NATIVE_SERVER_URL in its .env.{{end}}</text>
+    <section>
+        <field name="email" label="Email" email value="{{old "email"}}" error="{{error "email"}}"/>
+        <field name="password" label="Password" password error="{{error "password"}}"/>
+    </section>
+    <button full-width submit="/account">Sign in</button>
+    {{end}}
+{{end}}

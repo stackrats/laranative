@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+@source not '../../native';
+
+@theme {
+    --font-sans:
+        ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Noto Color Emoji';
+    --color-ink: #1e1b2e;
+    --color-muted: #6b6880;
+    --color-paper: #fffaf2;
+    --color-grape: #7c3aed;
+    --color-grape-dark: #5b21b6;
+    --color-sun: #fbbf24;
+    --color-mint: #10b981;
+    --color-coral: #fb7185;
+    --color-sky: #38bdf8;
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background: var(--color-paper);
+        color: var(--color-ink);
+    }
+}
+
+/* What a printed answer key leaves out: the buttons, and the page's colour. */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        background: white;
+    }
+}

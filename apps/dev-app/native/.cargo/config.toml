@@ -1,0 +1,5 @@
+# Tauri's build script writes the Android project's TauriActivity.kt for one app package, and
+# doesn't rerun when the package changes. Two Tauri mobile apps sharing a target directory get
+# each other's cached output, so the dev client builds in its own.
+[build]
+target-dir = "../../../target/dev-app"

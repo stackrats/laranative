@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into LaraNative Dev's Info.plist by Tauri. It runs any app's native calls, so it has
+     what every native feature asks with, and it loads apps from a laptop over plain HTTP. -->
+<plist version="1.0">
+<dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>LaraNative Dev loads your app from your computer, on the same Wi-Fi.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Your app uses the camera for photos, videos and scanning codes.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Your app records sound with the microphone.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Your app adds photos and videos from your library.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Your app saves photos and videos to your library.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Your app uses where you are.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Your app confirms it's you with Face ID.</string>
+</dict>
+</plist>

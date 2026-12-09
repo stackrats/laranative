@@ -1,0 +1,12 @@
+{# Each of the gallery's screens: its colour, what the last request flashed, and the tab bar. #}
+<screen title="{% block title %}{% endblock %}" accent="#0d9488" message="{{ session('status') }}">
+    {% block tabs %}
+    <tab-bar>
+        <tab-item icon="list" url="/">Components</tab-item>
+        <tab-item icon="navigation" url="/navigation">Navigation</tab-item>
+        <tab-item icon="info" url="/about" badge="New">About</tab-item>
+    </tab-bar>
+    {% endblock %}
+    {% block actions %}{% endblock %}
+    {% block body %}{% endblock %}
+</screen>

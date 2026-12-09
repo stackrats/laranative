@@ -1,0 +1,32 @@
+# The feedback screen: progress that moves, and a number that rolls to its new value, as the
+# screen loads again a step further each time; then back to the start.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Feedback
+---
+- launchApp:
+      clearState: true
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'Feedback'
+- extendedWaitUntil:
+      visible: '0 of 10'
+      timeout: 15000
+- assertVisible: 'Under way, for as long as it takes'
+- repeat:
+      times: 3
+      commands:
+          - tapOn: 'A step further'
+          - waitForAnimationToEnd
+- extendedWaitUntil:
+      visible: '3 of 10'
+      timeout: 15000
+# The number, rolled to its new value, says it as one number...
+- assertVisible: '3'
+- tapOn: 'Start again'
+- extendedWaitUntil:
+      visible: '0 of 10'
+      timeout: 15000
+- assertVisible: '0'

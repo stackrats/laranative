@@ -1,0 +1,16 @@
+# Back to the screen before: Android's back, and the iPhone's back button, which says where it
+# goes. Run from the others, with the screen to go back to as BACK_TO.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - back
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn: ${BACK_TO || 'Back'}

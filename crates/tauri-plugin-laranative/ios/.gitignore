@@ -1,0 +1,6 @@
+/.build
+/.swiftpm
+/Packages
+Package.resolved
+xcuserdata/
+DerivedData/

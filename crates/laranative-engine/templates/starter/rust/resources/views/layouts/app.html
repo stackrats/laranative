@@ -1,0 +1,9 @@
+{# Every screen of the app: the tab bar, and what the last request flashed, such as "Signed in". #}
+<screen title="{% block title %}{% endblock %}" message="{{ session('status') }}">
+    <tab-bar>
+        <tab-item icon="list" url="/">Tasks</tab-item>
+        <tab-item icon="person" url="/account">Account</tab-item>
+    </tab-bar>
+    {% block actions %}{% endblock %}
+    {% block body %}{% endblock %}
+</screen>

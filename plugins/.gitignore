@@ -1,0 +1,2 @@
+# The plugin interface, which the app's build puts in each Swift package for it to build against.
+.laranative/

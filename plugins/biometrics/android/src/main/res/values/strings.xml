@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The biometrics plugin's own words, kept as LaraNative's are (the bridge's
+     res/values/strings.xml says how): an app replaces them with the same name in its own
+     res/values*/. -->
+<resources>
+    <!-- The prompt's title, when the app gives none -->
+    <string name="laranative_biometrics_title">Confirm your identity</string>
+</resources>

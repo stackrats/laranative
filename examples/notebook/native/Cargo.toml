@@ -1,0 +1,38 @@
+[package]
+name = "notebook-native"
+description = "Notebook as a phone app: the Laravel app runs inside it, with no server."
+version = "0.1.0"
+edition = "2024"
+publish = false
+metadata = { laranative = { plugins = ["sync"] } }
+
+# Mobile builds load the app as a library; desktop builds run src/main.rs.
+[lib]
+name = "notebook_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# The dev server for the LaraNative Dev app: `laranative dev`.
+[[bin]]
+name = "dev"
+required-features = ["dev"]
+
+[features]
+dev = ["laranative-runtime/dev"]
+# `--native-only`: no WebView: the views, for screen templates, and public's files without the frontend's build.
+native-only = []
+
+[build-dependencies]
+# The phone app's build: Tauri's, and the web files and views it watches...
+laranative-build = { path = "../../../crates/laranative-build" }
+
+[dependencies]
+# Not the app's `server` feature: phones need no other databases, Redis or SQS.
+notebook = { path = "..", default-features = false }
+include_dir = "0.7"
+laranative-runtime = { path = "../../../crates/laranative-runtime", features = ["tauri"] }
+tauri = { version = "2", features = [] }
+# Tauri's generate_context! names it, in an app whose plugins have settings (links)...
+serde_json = "1"
+# A direct dependency, so tauri-build links the plugin's Android library: Cargo passes `links`
+# metadata only to direct dependents...
+tauri-plugin-laranative = { path = "../../../crates/tauri-plugin-laranative" }

@@ -1,0 +1,50 @@
+# Join a quest on a server by its code, start it, and solve its riddle. scripts/e2e starts the
+# server (QUEST_SERVER), with its demo quest, WALK42. (A flow's own env would win over the -e
+# values, so it has none for the server.)
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+name: Join a quest on a server
+---
+- launchApp:
+      clearState: true
+      permissions:
+          all: allow
+- extendedWaitUntil:
+      visible: 'Starter Quest'
+      timeout: 60000
+- tapOn:
+      id: 'code'
+- inputText: 'walk42'
+# The keyboard away first: on iOS it covers the next field...
+- runFlow: hide-keyboard.yaml
+- tapOn:
+      id: 'server'
+- eraseText: 200
+- inputText: ${QUEST_SERVER}
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Join'
+- extendedWaitUntil:
+      visible: 'Round the Block'
+      timeout: 30000
+- tapOn:
+      id: 'team'
+- inputText: 'Sprouts'
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Start the quest'
+- extendedWaitUntil:
+      visible: 'Tick tock'
+      timeout: 15000
+- tapOn: 'Tick tock'
+- extendedWaitUntil:
+      visible: 'Check my answer'
+      timeout: 15000
+- tapOn:
+      id: 'answer'
+- inputText: 'a clock'
+- runFlow: hide-keyboard.yaml
+- tapOn: 'Check my answer'
+- extendedWaitUntil:
+      visible: 'Found it!.*'
+      timeout: 15000
+- stopApp

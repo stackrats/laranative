@@ -1,0 +1,22 @@
+[package]
+name = "laranative-plugin-battery-saver"
+description = "An example LaraNative plugin: whether the phone is saving its battery, and an event when that changes."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+# The app's build finds the plugin by it: its Android library and its Swift package.
+links = "laranative-plugin-battery-saver"
+# Its Android and Swift build output, and the plugin interface the app's build copies in, stay out.
+exclude = ["/android/build", "/android/.gradle", "/ios/.laranative", "/ios/.build", "/ios/.swiftpm"]
+
+[dependencies]
+# Its Rust API calls the plugin's function through LaraNative's, as LaraNative's own do.
+laranative = { path = "../../../crates/laranative", default-features = false }
+serde_json = "1"
+
+[build-dependencies]
+laranative-build = { path = "../../../crates/laranative-build", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

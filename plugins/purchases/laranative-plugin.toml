@@ -1,0 +1,12 @@
+# The purchases plugin, LaraNative's own: Google Play Billing on Android, StoreKit 2 on iOS.
+name = "purchases"
+summary = "In-app purchases and subscriptions: Google Play Billing, StoreKit"
+functions = ["Purchases.Products", "Purchases.Buy", "Purchases.Owned", "Purchases.Finish"]
+
+[android]
+project = "android"
+permissions = ["com.android.vending.BILLING"]
+
+[ios]
+package = "ios"
+product = "LaraNativePurchases"

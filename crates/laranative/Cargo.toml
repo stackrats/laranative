@@ -1,0 +1,42 @@
+[package]
+name = "laranative"
+description = "Native device features for Laravel Rust applications: alerts, toasts, device info, native events and native screens."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["api-bindings", "gui", "web-programming"]
+
+[features]
+default = ["laravel-rust"]
+## Native events as Laravel Rust events, and native screens as responses. Without it, what's
+## left (the bridge, the screen protocol) serves the runtime for any framework.
+laravel-rust = ["dep:laravel-rust", "dep:sha2", "dep:tokio"]
+## Documents several people edit, offline too, which merge (`laranative::sync`): Yrs, the Rust
+## port of Yjs, on the phone and the server.
+sync = ["laravel-rust", "dep:yrs", "dep:base64", "dep:similar", "dep:tokio"]
+## Sending push notifications from the app's server (`laranative::push::server`): Firebase Cloud
+## Messaging and APNs, which needs HTTP/2. For the server's build, not the phone's.
+push-server = ["laravel-rust", "dep:base64", "dep:reqwest", "dep:ring"]
+
+[dependencies]
+base64 = { version = "0.22", optional = true }
+laranative-catalog.workspace = true
+similar = { version = "2", optional = true }
+yrs = { version = "0.27", optional = true }
+laravel-rust = { workspace = true, optional = true }
+# HTTP/2, for APNs, in Laravel's HTTP client, which is reqwest...
+reqwest = { version = "0.13", default-features = false, features = ["http2"], optional = true }
+ring = { version = "0.17", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = { version = "0.10", optional = true }
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "time"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

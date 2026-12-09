@@ -1,0 +1,15 @@
+# The biometrics plugin, LaraNative's own: AndroidX's BiometricPrompt, LocalAuthentication on iOS.
+name = "biometrics"
+summary = "Face ID, fingerprints, or the device's PIN, to confirm it's the owner"
+functions = ["Biometrics.Status", "Biometrics.Prompt"]
+
+[android]
+project = "android"
+permissions = ["android.permission.USE_BIOMETRIC"]
+
+[ios]
+package = "ios"
+product = "LaraNativeBiometrics"
+
+[ios.usage]
+NSFaceIDUsageDescription = "Face ID confirms it's you."

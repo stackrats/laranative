@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notifications plugin's own words, kept as LaraNative's are (the bridge's
+     res/values/strings.xml says how): an app replaces them with the same name in its own
+     res/values*/. -->
+<resources>
+    <!-- The notification channel reminders come in, in the phone's settings -->
+    <string name="laranative_reminders">Reminders</string>
+</resources>

@@ -1,0 +1,18 @@
+// Every plugin's Android library, LaraNative's own (plugins/) and the example's (examples/plugins/),
+// in an app's Gradle build, as Tauri's build includes those an app depends on, so they all compile
+// together. Applied from the app's Gradle settings:
+//
+//   apply from: '/path/to/laranative/scripts/plugins.settings.gradle'
+//
+// scripts/check applies it to LaraNative Dev's Android project while it compiles the Kotlin.
+def repository = buildscript.sourceFile.canonicalFile.parentFile.parentFile
+['plugins', 'examples/plugins'].each { folder ->
+    new File(repository, folder).eachDir { plugin ->
+        def library = new File(plugin, 'android')
+        def name = ":laranative-plugin-${plugin.name}"
+        if (new File(library, 'build.gradle.kts').isFile() && findProject(name) == null) {
+            include(name)
+            project(name).projectDir = library
+        }
+    }
+}

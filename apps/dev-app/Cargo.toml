@@ -1,0 +1,24 @@
+[package]
+name = "laranative-dev"
+description = "LaraNative Dev's own screens: a LaraNative app, which connects the phone to `laranative dev` on a laptop."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+# Keep `app` as the library name, as every Laravel Rust app's is.
+[lib]
+name = "app"
+
+[dependencies]
+laranative.workspace = true
+laranative-dev-protocol.workspace = true
+laravel-rust.workspace = true
+mimalloc = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync"] }

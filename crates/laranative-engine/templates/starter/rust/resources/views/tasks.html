@@ -1,0 +1,38 @@
+{% extends "layouts.app" %}
+
+{% block title %}Tasks{% endblock %}
+
+{% block actions %}
+    {# Others' changes, as they arrive from the server, show at once. #}
+    <reload-on event="LaraNative\Tables\Changed"/>
+    <floating icon="add" label="New task" submit="/tasks"
+              prompt="New task" prompt-name="title" prompt-placeholder="What to do" prompt-button="Add"/>
+{% endblock %}
+
+{% block body %}
+    {% if signed_in_as %}
+    <text caption muted>On every phone signed in as {{ signed_in_as }}.</text>
+    {% else %}
+    <card>
+        <text muted>Sign in to keep your tasks on all your phones.</text>
+        <button tonal visit="/account" tab>Sign in</button>
+    </card>
+    {% endif %}
+
+    {% if tasks %}
+    <section>
+        {% for task in tasks %}
+        {# Keyed by its uuid: a new task slides in, and a deleted one out. Tap to tick it done. #}
+        <item key="{{ task.uuid }}" icon="{{ 'check-circle' if task.done else 'list' }}"
+              detail="{{ 'Done' if task.done }}" submit="/tasks/{{ task.uuid }}/done">
+            {{ task.title }}
+            <swipe>
+                <menu-item icon="delete" danger submit="/tasks/{{ task.uuid }}" method="delete">Delete</menu-item>
+            </swipe>
+        </item>
+        {% endfor %}
+    </section>
+    {% else %}
+    <empty icon="check" message="Tap + to add one.">Nothing to do</empty>
+    {% endif %}
+{% endblock %}

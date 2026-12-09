@@ -1,0 +1,89 @@
+<screen title="Controls">
+    <select name="size" label="Size" value="m" placeholder="Choose one" error="Pick one" submit="/size">
+        <choice value="s">Small</choice>
+        <choice value="m" subtitle="Most pick this" icon="star">Medium</choice>
+    </select>
+    <select name="bare">
+        <choice value="a">A</choice>
+    </select>
+    <segmented name="range" value="month" reload>
+        <choice value="week">Week</choice>
+        <choice value="month">Month</choice>
+    </segmented>
+    <segmented name="plain">
+        <choice value="a">A</choice>
+    </segmented>
+    <checkbox name="terms" checked subtitle="To the terms" submit="/terms">I agree</checkbox>
+    <checkbox name="news">News</checkbox>
+    <radio name="plan" value="pro" error="Choose a plan" submit="/plan">
+        <choice value="free" subtitle="For now">Free</choice>
+        <choice value="pro">Pro</choice>
+    </radio>
+    <radio name="blank">
+        <choice value="x">X</choice>
+    </radio>
+    <slider name="distance" min="0" max="50" value="5" step="1" label="Distance" unit="km" submit="/distance"/>
+    <slider name="volume" min="0" max="1"/>
+    <stepper name="guests" value="2" min="1" max="8" step="1" submit="/guests">Guests</stepper>
+    <stepper name="count">Count</stepper>
+    <date name="on" label="On" value="2026-12-08" min="2026-01-01" max="2027-12-31" error="Too late" submit="/on"/>
+    <date name="at" time value="14:30"/>
+    <date name="when" date-time/>
+    <chips name="tags" selected="red" reload>
+        <choice value="red" icon="star">Red</choice>
+        <choice value="blue">Blue</choice>
+    </chips>
+    <chips name="one" single>
+        <choice value="a">A</choice>
+    </chips>
+    <progress value="0.4" tone="accent">Uploading</progress>
+    <progress value="1.5" circle/>
+    <spinner>Loading</spinner>
+    <disclosure title="More" subtitle="Details" open>
+        <text>Hidden</text>
+    </disclosure>
+    <disclosure title="Less">
+        <text>Also hidden</text>
+    </disclosure>
+    <tabs name="view" value="map" submit="/view">
+        <tab value="list" label="List" icon="list">
+            <text>A list</text>
+        </tab>
+        <tab value="map" label="Map">
+            <text>A map</text>
+        </tab>
+    </tabs>
+    <tabs>
+        <tab value="only" label="Only">
+            <text>One</text>
+        </tab>
+    </tabs>
+    <pager name="page" value="1" height="180">
+        <text>One</text>
+        <text>Two</text>
+    </pager>
+    <pager>
+        <text>Only</text>
+    </pager>
+    <menu label="More" icon="more">
+        <menu-item icon="edit" visit="/rename">Rename</menu-item>
+        <menu-item danger submit="/delete" method="delete">Delete</menu-item>
+    </menu>
+    <menu>
+        <menu-item open="https://laranative.com">Share</menu-item>
+    </menu>
+    <section>
+        <item key="note-1">
+            A note
+            <menu>
+                <menu-item icon="pin" submit="/notes/1/pin">Pin</menu-item>
+            </menu>
+            <swipe>
+                <menu-item icon="delete" danger submit="/notes/1" method="delete">Delete</menu-item>
+                <menu-item icon="check" submit="/notes/1/done">Done</menu-item>
+            </swipe>
+        </item>
+        <item key="note-2">Another</item>
+    </section>
+    <text key="score" title animated>42</text>
+</screen>

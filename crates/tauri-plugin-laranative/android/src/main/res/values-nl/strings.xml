@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Dutch: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">OK</string>
+    <string name="laranative_cancel">Annuleren</string>
+    <string name="laranative_close">Sluiten</string>
+    <string name="laranative_back">Terug</string>
+    <string name="laranative_search">Zoeken</string>
+    <string name="laranative_clear">Wissen</string>
+    <string name="laranative_more">Meer</string>
+    <string name="laranative_actions">Acties</string>
+    <string name="laranative_chosen">Geselecteerd</string>
+    <string name="laranative_decrement">Verlagen</string>
+    <string name="laranative_increment">Verhogen</string>
+    <string name="laranative_choose">Kiezen</string>
+    <string name="laranative_next">Volgende</string>
+    <string name="laranative_open">Openen</string>
+    <string name="laranative_opened">Geopend</string>
+    <string name="laranative_closed">Gesloten</string>
+    <string name="laranative_page">Pagina %1$d van %2$d</string>
+    <string name="laranative_bold">Vet</string>
+    <string name="laranative_italic">Cursief</string>
+    <string name="laranative_underline">Onderstreept</string>
+    <string name="laranative_strikethrough">Doorgehaald</string>
+    <string name="laranative_heading">Kop</string>
+    <string name="laranative_bulleted_list">Lijst met opsommingstekens</string>
+    <string name="laranative_numbered_list">Genummerde lijst</string>
+    <string name="laranative_no_answer">De app reageerde niet.</string>
+    <string name="laranative_failed">Er is iets misgegaan.</string>
+    <string name="laranative_failed_status">Er is iets misgegaan (%1$d).</string>
+    <string name="laranative_not_allowed">Dat is niet toegestaan.</string>
+    <string name="laranative_not_here">Dat is er niet meer.</string>
+    <string name="laranative_expired">De pagina is verlopen: probeer het opnieuw.</string>
+    <string name="laranative_couldnt_open">Kan niet worden geopend</string>
+    <string name="laranative_couldnt_open_app">Kan de app niet openen</string>
+    <string name="laranative_try_again">Opnieuw proberen</string>
+    <string name="laranative_camera_and_microphone">Camera en microfoon</string>
+    <string name="laranative_camera_open">De camera is geopend</string>
+    <string name="laranative_recording">Bezig met opnemen</string>
+</resources>

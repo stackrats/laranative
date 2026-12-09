@@ -1,0 +1,109 @@
+# Changelog
+
+What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
+version (0.2) can change how apps are written, and says how to update in its notes.
+
+## 0.1.0, unreleased
+
+The first release.
+
+### Native screens
+
+- Routes answer with screens that the phone draws with Jetpack Compose on Android and SwiftUI on
+  iOS. Write them as builders, in Rust or Go, or as templates in `resources/views`, with loops,
+  conditions, layouts and includes: MiniJinja in Rust, Go's templates in Go. All three produce the same screen JSON, which the conformance
+  suite checks.
+- Lists, sections, items, grids, cards, images, Markdown text, maps and video.
+- Navigation: a tab bar whose tabs keep their own screens, sheets with stacks of their own, push,
+  replace and back, and placeholders while a screen loads.
+- Search, lists that load more as they scroll, pull to refresh, swipe actions and menus.
+- Forms with every kind of field, validation errors, and `old()` input. Prompts, confirmations,
+  and messages with an action, such as Undo.
+- LaraNative's own words (default buttons, what the screen reader says for its controls, its
+  messages) in the phone's language: English, Spanish, French, German, Portuguese (Brazil),
+  Italian, Dutch, Japanese, Simplified Chinese, Korean and Arabic, which an app can change or add
+  to. In Arabic the screens are mirrored, right to left. Taps on native screens send the phone's
+  languages as `Accept-Language`, so an app translates its own screens as it would a website.
+
+### Native features
+
+- Built into every app: dialogs, the device's details, audio, the microphone, the camera and photo
+  library, sharing, picking contacts, adding calendar events, files and file picking, the browser,
+  the clipboard, the network's status, secure storage, keeping the screen on, the screen's
+  orientation, and background work.
+- Plugins, added with `laranative plugin add` and only in apps that use them: the QR and barcode
+  scanner, biometrics, location, maps, video, store reviews, in-app purchases, saving to Photos,
+  haptics, notifications and badges, and push.
+- Anyone can write a plugin the same way: a crate with a manifest (`laranative-plugin.toml`), an
+  Android library and a Swift package, which `laranative plugin add` takes from a folder or from
+  crates.io, and `laranative plugin remove` takes out again. `examples/plugins/battery-saver` is
+  one, with a Rust API and a Go API.
+- Adding or removing plugins changes every file it needs to, or none: it works everything out
+  first, a crate from crates.io included, and writes the files together, so a plugin that isn't
+  one, or a project it can't change, leaves the app as it was. Removing a plugin takes away what
+  came only with it, such as the notifications push brought, and removing push takes LaraNative's
+  Firebase wiring out of the Android build, while the app keeps its `google-services.json`.
+- Each function, event and part of native screens has one owner. `laranative plugin add` refuses
+  a plugin that claims one of LaraNative's or another plugin's, and the registries on both phones
+  keep the first, LaraNative's own and then plugins in order of their names, and log both owners.
+  Installing a plugin trusts its build script and native code: `SECURITY.md` says what that means.
+- On iOS, each plugin's Swift package builds from a copy in the build's own output, so a plugin's
+  folder can be read-only, or in Cargo's shared cache, and two builds don't write over each other.
+- Every native call goes through the one registry, the system's pickers and screens too, and
+  answers when it's done. The scanner plugin ends a scan by itself, and the push plugin says when
+  the app has no Firebase project, before asking to show notifications.
+- Adding to the calendar says what became of the event: saved or cancelled on iOS, and opened on
+  Android, whose calendars don't say whether it was saved. It used to say `true` for all three.
+
+### Data
+
+- Each app has its own SQLite database, with Laravel's migrations, models and queries.
+- `laranative::account` signs a phone in to your server and keeps the token in its Keychain or
+  Keystore. The server keeps only each token's hash.
+- `laranative::tables` keeps tables in step with your server's MySQL or Postgres: row by row, the
+  newer edit wins, even when the phone's clock is wrong, and it syncs by itself when the phone
+  comes back online.
+  - The server checks and writes a phone's row in one statement, so two phones sending the same
+    row at once leave the newer edit; the phone keeps what comes the same way.
+  - The server answers in pages, 500 rows each unless `Table::page_size` (in Go, `PageSize`) says
+    otherwise, in the order of `synced_at` and `uuid`. The phone asks until it has them all, and an
+    interrupted sync starts again where it stopped. The phone finds its own changes with the index
+    on `updated_at`, which a synced table's migration adds (`table.index("updated_at")`).
+  - The exchange's second version adds `after` and `more`. A phone of the first version sends no
+    `after` and gets every row at once, as before; a server of the first ignores it, and the phone
+    takes its answer as the last page.
+- A table kept in step is the signed-in account's. Signing out, or in as someone else or to
+  another server, forgets it (its rows, where it's up to, what was waiting, its watching, and a
+  sync in flight), so nothing of one account's reaches the next. Edits waiting to go have a last
+  try at the server first; what still can't go is dropped. `tables::forget` (in Go, `Forget`) does
+  the same for one table. `Account` keeps the email it signed in with.
+- `laranative::push::server` sends push notifications from your server, to Android phones through
+  Firebase and to iPhones through APNs. It keeps each user's phones' tokens, forgets the ones the
+  services say are gone, and works as a Laravel notification channel. In Go, it's `push`.
+  - Each push token is kept with the sign-in it was shared with, and forgotten as that signs out:
+    `account::revoke_token` does it with the `push-server` feature, as
+    `push::server::forget_tokens_from` does; in Go, the sign-out route calls
+    `push.ForgetTokensFrom`. The phone unregisters from push as it signs out. `migrate` adds the
+    new `session` column to a table an earlier version made.
+
+### Tools
+
+- `laranative new`, `dev`, `run android|ios` (with `--native-only` and `--watch`), `plugin add`
+  and `doctor`.
+- `laranative new --starter`, a starter kit to build on, in Laravel Rust or Laravel Go (`--go`): Tasks
+  and Account tabs on native screens, signing in to the app's own server, tasks kept in step with
+  it, and tests of each.
+- `NATIVE_*` settings in `.env` are built into the phone app, as its own settings, such as
+  `NATIVE_SERVER_URL`: nothing else in `.env` goes with it.
+- `laranative build android` and `build ios` for the stores, `icon` for every size of the app's
+  icon from one image, `version` to move the version and build number on, and a splash screen
+  colour in `.env`.
+- The dev console, which shows your app's screens, logs and requests, and mirrors an Android phone's
+  screen, or on a Mac an iOS simulator's, view only.
+- LaraNative Dev, an app for your phone that previews your app while you work on it, over Wi-Fi or
+  USB.
+
+### Laravel Go
+
+- LaraNative for Go, at `laranative.com/go`: screen builders and templates, native features, `account` and
+  `tables`, with the same names and screen JSON as the Rust crate.

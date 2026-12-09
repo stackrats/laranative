@@ -1,0 +1,23 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Text{% endblock %}
+
+{% block body %}
+    <section title="About you">
+        <field name="name" label="Name" placeholder="Ada Lovelace"/>
+        <field name="email" label="Email" email placeholder="ada@example.com"/>
+        <field name="phone" label="Phone" phone placeholder="021 123 4567"/>
+        <field name="website" label="Website" url placeholder="https://example.com"/>
+        <field name="age" label="Age" number placeholder="36"/>
+    </section>
+    <section title="Kept hidden">
+        <field name="password" label="Password" password/>
+        <field name="token" label="API token" secret/>
+    </section>
+    <section title="Longer">
+        <field name="note" label="Note" multiline placeholder="As many lines as you like"/>
+    </section>
+    <text headline>A story, in rich text</text>
+    <richtext name="story" placeholder="Bold, italic, headings and lists: select some text."/>
+    <button icon="send" full-width submit="/echo?back=/text">Send</button>
+{% endblock %}

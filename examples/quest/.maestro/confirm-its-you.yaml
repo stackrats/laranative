@@ -1,0 +1,20 @@
+# Finishing asks whoever holds the phone to confirm it's them. An emulator with nothing set up has
+# nothing to check; the iPhone simulator asks for its passcode, which any will do. It's the
+# system's question, not the app's, so it can't be looked for: it's answered, if it's there. Run
+# from the others.
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.quest'}
+---
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          # The question slides in a moment after the tap...
+          - waitForAnimationToEnd:
+                timeout: 4000
+          - inputText:
+                text: '1234'
+                optional: true
+          - pressKey: Enter
+          - waitForAnimationToEnd

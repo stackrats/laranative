@@ -1,0 +1,38 @@
+[package]
+name = "hello-go-native"
+description = "Hello Go as a phone app: the Laravel Go app runs inside it, as a library, with no server."
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Mobile builds load the app as a library; desktop builds run src/main.rs.
+[lib]
+name = "hello_go_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# The dev server for the LaraNative Dev app: `laranative dev`.
+[[bin]]
+name = "dev"
+required-features = ["dev"]
+
+[features]
+dev = ["laranative-runtime/dev"]
+
+[build-dependencies]
+# The phone app's build: Tauri's, the web files and views it watches, and the Laravel Go app
+# (../phone) for the platform Cargo builds for...
+laranative-build.workspace = true
+
+[dependencies]
+include_dir = "0.7"
+# The shell, with Laravel Go and without Laravel Rust...
+laranative-runtime = { path = "../../../crates/laranative-runtime", default-features = false, features = [
+    "tauri",
+    "library",
+] }
+tauri = { version = "2", features = [] }
+# Tauri's generate_context! names it, in an app whose plugins have settings (links)...
+serde_json = "1"
+# A direct dependency, so tauri-build links the plugin's Android library: Cargo passes `links`
+# metadata only to direct dependents...
+tauri-plugin-laranative = { path = "../../../crates/tauri-plugin-laranative" }

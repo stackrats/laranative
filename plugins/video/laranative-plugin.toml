@@ -1,0 +1,10 @@
+# The video plugin, LaraNative's own: Media3's ExoPlayer on Android. iOS plays videos with AVKit, in
+# every app, so it has no Swift package.
+name = "video"
+summary = "Videos in native screens: AVKit on iOS, Media3's ExoPlayer on Android"
+functions = []
+# The part of native screens it draws: their `video` nodes.
+components = ["video"]
+
+[android]
+project = "android"

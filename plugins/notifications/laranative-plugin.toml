@@ -1,0 +1,21 @@
+# The notifications plugin, LaraNative's own: AlarmManager on Android, UNUserNotificationCenter on
+# iOS.
+name = "notifications"
+summary = "Notifications now or scheduled, even with the app closed"
+functions = [
+    "Notifications.Show",
+    "Notifications.Cancel",
+    "Notifications.Pending",
+    "Notifications.CheckPermissions",
+    "Notifications.RequestPermissions",
+    "Notifications.SetBadge",
+]
+events = ["LaraNative\\Notifications\\NotificationTapped"]
+
+[android]
+project = "android"
+permissions = ["android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM"]
+
+[ios]
+package = "ios"
+product = "LaraNativeNotifications"

@@ -1,0 +1,19 @@
+[package]
+name = "laranative-plugin-review"
+description = "LaraNative's review plugin: the phone's own request for a rating. Its Kotlin and Swift, which an app that includes it links."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["api-bindings"]
+# The app's build finds the plugin by it: its Android library and its Swift package.
+links = "laranative-plugin-review"
+# Its Android and Swift build output, and the plugin interface the app's build copies in, stay out.
+exclude = ["/android/build", "/android/.gradle", "/ios/.laranative", "/ios/.build", "/ios/.swiftpm"]
+
+[build-dependencies]
+laranative-build = { version = "0.1.0", path = "../../crates/laranative-build", default-features = false }

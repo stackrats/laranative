@@ -1,0 +1,1120 @@
+[
+  {
+    "case": "places",
+    "screen": {
+      "title": "Places",
+      "actions": [
+        {
+          "icon": "add",
+          "label": "Drop a waypoint",
+          "on": {
+            "type": "submit",
+            "url": "/waypoints"
+          }
+        }
+      ],
+      "body": [
+        {
+          "text": "Where you've been.",
+          "tone": "muted",
+          "type": "text"
+        },
+        {
+          "children": [
+            {
+              "title": "The waterfall",
+              "subtitle": "1.2 km north",
+              "on": {
+                "type": "visit",
+                "url": "/waypoints/1"
+              },
+              "type": "item"
+            },
+            {
+              "title": "The lookout",
+              "subtitle": "3 km east",
+              "on": {
+                "type": "visit",
+                "url": "/waypoints/2"
+              },
+              "type": "item"
+            }
+          ],
+          "title": "Nearby",
+          "type": "section"
+        }
+      ],
+      "refreshable": true,
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "every_option",
+    "screen": {
+      "title": "Everything",
+      "actions": [
+        {
+          "icon": "share",
+          "label": "Share",
+          "on": {
+            "type": "open",
+            "url": "https://laranative.com"
+          }
+        }
+      ],
+      "body": [
+        {
+          "text": "Title",
+          "style": "title",
+          "align": "center",
+          "bold": true,
+          "lines": 2,
+          "type": "text"
+        },
+        {
+          "text": "Headline",
+          "style": "headline",
+          "tone": "accent",
+          "type": "text"
+        },
+        {
+          "text": "Caption",
+          "style": "caption",
+          "tone": "danger",
+          "type": "text"
+        },
+        {
+          "text": "Success",
+          "tone": "success",
+          "type": "text"
+        },
+        {
+          "text": "Warning",
+          "tone": "warning",
+          "type": "text"
+        },
+        {
+          "src": "/photos/1.jpg",
+          "height": 180.0,
+          "aspect": 1.5,
+          "fit": "contain",
+          "corner": 12.0,
+          "alt": "The lookout",
+          "type": "image"
+        },
+        {
+          "src": "https://example.com/me.png",
+          "circle": true,
+          "type": "image"
+        },
+        {
+          "name": "star",
+          "size": 24.0,
+          "tone": "accent",
+          "label": "Favourite",
+          "type": "icon"
+        },
+        {
+          "children": [
+            {
+              "text": "Left",
+              "type": "text"
+            },
+            {
+              "text": "Right",
+              "type": "text"
+            }
+          ],
+          "spacing": 8.0,
+          "align": "top",
+          "type": "row"
+        },
+        {
+          "children": [
+            {
+              "text": "One",
+              "type": "text"
+            },
+            {
+              "text": "Two",
+              "type": "text"
+            }
+          ],
+          "spacing": 4.0,
+          "align": "center",
+          "padding": 16.0,
+          "type": "column"
+        },
+        {
+          "children": [
+            {
+              "text": "In a card",
+              "type": "text"
+            }
+          ],
+          "on": {
+            "type": "visit",
+            "url": "/card"
+          },
+          "type": "card"
+        },
+        {
+          "children": [
+            {
+              "title": "Plain",
+              "type": "item"
+            }
+          ],
+          "footer": "Footnote",
+          "type": "section"
+        },
+        {
+          "children": [
+            {
+              "title": "Everything",
+              "subtitle": "Sub",
+              "detail": "Detail",
+              "leading": {
+                "name": "map",
+                "type": "icon"
+              },
+              "chevron": false,
+              "tone": "danger",
+              "on": {
+                "type": "reload"
+              },
+              "type": "item"
+            },
+            {
+              "title": "With an image",
+              "leading": {
+                "src": "/thumbs/1.jpg",
+                "circle": true,
+                "type": "image"
+              },
+              "chevron": true,
+              "type": "item"
+            }
+          ],
+          "title": "Items",
+          "type": "section"
+        },
+        {
+          "label": "Save",
+          "on": {
+            "type": "submit",
+            "url": "/save",
+            "method": "PUT"
+          },
+          "icon": "check",
+          "full": true,
+          "type": "button"
+        },
+        {
+          "label": "Tonal",
+          "on": {
+            "type": "back"
+          },
+          "style": "tonal",
+          "type": "button"
+        },
+        {
+          "label": "Outlined",
+          "on": {
+            "type": "reload"
+          },
+          "style": "outlined",
+          "type": "button"
+        },
+        {
+          "label": "Delete",
+          "on": {
+            "type": "submit",
+            "url": "/delete",
+            "method": "DELETE",
+            "refresh_parent": true,
+            "confirm": {
+              "title": "Delete?",
+              "message": "It's gone for good.",
+              "button": "Delete",
+              "destructive": true
+            }
+          },
+          "style": "text",
+          "tone": "danger",
+          "type": "button"
+        },
+        {
+          "label": "Replace",
+          "on": {
+            "type": "visit",
+            "url": "/elsewhere",
+            "replace": true,
+            "confirm": {
+              "title": "Leave?",
+              "button": "Leave"
+            }
+          },
+          "type": "button"
+        },
+        {
+          "name": "alerts",
+          "label": "Alerts",
+          "value": true,
+          "subtitle": "Tell me",
+          "on": {
+            "type": "submit",
+            "url": "/alerts"
+          },
+          "type": "toggle"
+        },
+        {
+          "name": "quiet",
+          "label": "Quiet",
+          "value": false,
+          "type": "toggle"
+        },
+        {
+          "size": 24.0,
+          "type": "spacer"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "text": "New",
+          "tone": "accent",
+          "type": "badge"
+        },
+        {
+          "text": "Old",
+          "tone": "muted",
+          "type": "badge"
+        },
+        {
+          "text": "Plain",
+          "type": "badge"
+        },
+        {
+          "until": 1767225600,
+          "done": "Time's up",
+          "style": "title",
+          "tone": "accent",
+          "align": "center",
+          "bold": true,
+          "type": "clock"
+        },
+        {
+          "since": 1767222000,
+          "style": "caption",
+          "tone": "muted",
+          "type": "clock"
+        },
+        {
+          "title": "Nothing here",
+          "icon": "inbox",
+          "message": "Drop one",
+          "button": {
+            "label": "Drop",
+            "on": {
+              "type": "submit",
+              "url": "/drop"
+            },
+            "type": "button"
+          },
+          "type": "empty"
+        },
+        {
+          "title": "Bare",
+          "type": "empty"
+        }
+      ],
+      "floating": {
+        "icon": "add",
+        "label": "Add",
+        "on": {
+          "type": "visit",
+          "url": "/new",
+          "push": true
+        }
+      },
+      "scheme": "dark",
+      "accent": "#f53003",
+      "background": "#111110",
+      "reload_on": [
+        "LaraNative\\Network\\Changed",
+        "LaraNative\\Camera\\PhotoTaken"
+      ],
+      "message": "Saved",
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "form",
+    "screen": {
+      "title": "New waypoint",
+      "body": [
+        {
+          "name": "name",
+          "label": "Name",
+          "value": "The lookout",
+          "placeholder": "Where?",
+          "error": "It's taken",
+          "type": "field"
+        },
+        {
+          "name": "email",
+          "input": "email",
+          "type": "field"
+        },
+        {
+          "name": "count",
+          "input": "number",
+          "type": "field"
+        },
+        {
+          "name": "password",
+          "input": "password",
+          "type": "field"
+        },
+        {
+          "name": "code",
+          "input": "secret",
+          "type": "field"
+        },
+        {
+          "name": "note",
+          "input": "multiline",
+          "type": "field"
+        },
+        {
+          "name": "site",
+          "input": "url",
+          "type": "field"
+        },
+        {
+          "name": "tel",
+          "input": "phone",
+          "type": "field"
+        },
+        {
+          "name": "story",
+          "value": [
+            {
+              "insert": "Day one",
+              "attributes": {
+                "bold": true
+              }
+            },
+            {
+              "insert": "\n",
+              "attributes": {
+                "header": 2
+              }
+            }
+          ],
+          "placeholder": "What happened?",
+          "save": {
+            "type": "submit",
+            "url": "/waypoints/1/story",
+            "method": "PUT"
+          },
+          "error": "Too long",
+          "type": "richtext"
+        },
+        {
+          "name": "blank",
+          "type": "richtext"
+        },
+        {
+          "label": "Save",
+          "on": {
+            "type": "submit",
+            "url": "/waypoints"
+          },
+          "type": "button"
+        }
+      ],
+      "scheme": "light",
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "controls",
+    "screen": {
+      "title": "Controls",
+      "body": [
+        {
+          "name": "size",
+          "options": [
+            {
+              "value": "s",
+              "label": "Small"
+            },
+            {
+              "value": "m",
+              "label": "Medium",
+              "subtitle": "Most pick this",
+              "icon": "star"
+            }
+          ],
+          "label": "Size",
+          "value": "m",
+          "placeholder": "Choose one",
+          "error": "Pick one",
+          "on": {
+            "type": "submit",
+            "url": "/size"
+          },
+          "type": "select"
+        },
+        {
+          "name": "bare",
+          "options": [
+            {
+              "value": "a",
+              "label": "A"
+            }
+          ],
+          "type": "select"
+        },
+        {
+          "name": "range",
+          "options": [
+            {
+              "value": "week",
+              "label": "Week"
+            },
+            {
+              "value": "month",
+              "label": "Month"
+            }
+          ],
+          "value": "month",
+          "on": {
+            "type": "reload"
+          },
+          "type": "segmented"
+        },
+        {
+          "name": "plain",
+          "options": [
+            {
+              "value": "a",
+              "label": "A"
+            }
+          ],
+          "type": "segmented"
+        },
+        {
+          "name": "terms",
+          "label": "I agree",
+          "value": true,
+          "subtitle": "To the terms",
+          "on": {
+            "type": "submit",
+            "url": "/terms"
+          },
+          "type": "checkbox"
+        },
+        {
+          "name": "news",
+          "label": "News",
+          "value": false,
+          "type": "checkbox"
+        },
+        {
+          "name": "plan",
+          "options": [
+            {
+              "value": "free",
+              "label": "Free",
+              "subtitle": "For now"
+            },
+            {
+              "value": "pro",
+              "label": "Pro"
+            }
+          ],
+          "value": "pro",
+          "error": "Choose a plan",
+          "on": {
+            "type": "submit",
+            "url": "/plan"
+          },
+          "type": "radio"
+        },
+        {
+          "name": "blank",
+          "options": [
+            {
+              "value": "x",
+              "label": "X"
+            }
+          ],
+          "type": "radio"
+        },
+        {
+          "name": "distance",
+          "min": 0.0,
+          "max": 50.0,
+          "value": 5.0,
+          "step": 1.0,
+          "label": "Distance",
+          "unit": "km",
+          "on": {
+            "type": "submit",
+            "url": "/distance"
+          },
+          "type": "slider"
+        },
+        {
+          "name": "volume",
+          "min": 0.0,
+          "max": 1.0,
+          "value": 0.0,
+          "type": "slider"
+        },
+        {
+          "name": "guests",
+          "label": "Guests",
+          "value": 2,
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "on": {
+            "type": "submit",
+            "url": "/guests"
+          },
+          "type": "stepper"
+        },
+        {
+          "name": "count",
+          "label": "Count",
+          "value": 0,
+          "type": "stepper"
+        },
+        {
+          "name": "on",
+          "mode": "date",
+          "label": "On",
+          "value": "2026-12-08",
+          "min": "2026-01-01",
+          "max": "2027-12-31",
+          "error": "Too late",
+          "on": {
+            "type": "submit",
+            "url": "/on"
+          },
+          "type": "date"
+        },
+        {
+          "name": "at",
+          "mode": "time",
+          "value": "14:30",
+          "type": "date"
+        },
+        {
+          "name": "when",
+          "mode": "datetime",
+          "type": "date"
+        },
+        {
+          "name": "tags",
+          "options": [
+            {
+              "value": "red",
+              "label": "Red",
+              "icon": "star"
+            },
+            {
+              "value": "blue",
+              "label": "Blue"
+            }
+          ],
+          "value": [
+            "red"
+          ],
+          "on": {
+            "type": "reload"
+          },
+          "type": "chips"
+        },
+        {
+          "name": "one",
+          "options": [
+            {
+              "value": "a",
+              "label": "A"
+            }
+          ],
+          "value": [],
+          "single": true,
+          "type": "chips"
+        },
+        {
+          "value": 0.4,
+          "label": "Uploading",
+          "tone": "accent",
+          "type": "progress"
+        },
+        {
+          "value": 1.0,
+          "style": "circle",
+          "type": "progress"
+        },
+        {
+          "label": "Loading",
+          "style": "circle",
+          "type": "progress"
+        },
+        {
+          "title": "More",
+          "children": [
+            {
+              "text": "Hidden",
+              "type": "text"
+            }
+          ],
+          "subtitle": "Details",
+          "open": true,
+          "type": "disclosure"
+        },
+        {
+          "title": "Less",
+          "children": [
+            {
+              "text": "Also hidden",
+              "type": "text"
+            }
+          ],
+          "type": "disclosure"
+        },
+        {
+          "tabs": [
+            {
+              "value": "list",
+              "label": "List",
+              "children": [
+                {
+                  "text": "A list",
+                  "type": "text"
+                }
+              ],
+              "icon": "list"
+            },
+            {
+              "value": "map",
+              "label": "Map",
+              "children": [
+                {
+                  "text": "A map",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "name": "view",
+          "value": "map",
+          "on": {
+            "type": "submit",
+            "url": "/view"
+          },
+          "type": "tabs"
+        },
+        {
+          "tabs": [
+            {
+              "value": "only",
+              "label": "Only",
+              "children": [
+                {
+                  "text": "One",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "tabs"
+        },
+        {
+          "pages": [
+            {
+              "text": "One",
+              "type": "text"
+            },
+            {
+              "text": "Two",
+              "type": "text"
+            }
+          ],
+          "name": "page",
+          "value": 1,
+          "height": 180.0,
+          "type": "pager"
+        },
+        {
+          "pages": [
+            {
+              "text": "Only",
+              "type": "text"
+            }
+          ],
+          "type": "pager"
+        },
+        {
+          "items": [
+            {
+              "label": "Rename",
+              "on": {
+                "type": "visit",
+                "url": "/rename"
+              },
+              "icon": "edit"
+            },
+            {
+              "label": "Delete",
+              "on": {
+                "type": "submit",
+                "url": "/delete",
+                "method": "DELETE"
+              },
+              "tone": "danger"
+            }
+          ],
+          "label": "More",
+          "icon": "more",
+          "type": "menu"
+        },
+        {
+          "items": [
+            {
+              "label": "Share",
+              "on": {
+                "type": "open",
+                "url": "https://laranative.com"
+              }
+            }
+          ],
+          "label": "",
+          "type": "menu"
+        },
+        {
+          "children": [
+            {
+              "title": "A note",
+              "menu": [
+                {
+                  "label": "Pin",
+                  "on": {
+                    "type": "submit",
+                    "url": "/notes/1/pin"
+                  },
+                  "icon": "pin"
+                }
+              ],
+              "swipe": [
+                {
+                  "label": "Delete",
+                  "on": {
+                    "type": "submit",
+                    "url": "/notes/1",
+                    "method": "DELETE"
+                  },
+                  "icon": "delete",
+                  "tone": "danger"
+                },
+                {
+                  "label": "Done",
+                  "on": {
+                    "type": "submit",
+                    "url": "/notes/1/done"
+                  },
+                  "icon": "check"
+                }
+              ],
+              "type": "item",
+              "key": "note-1"
+            },
+            {
+              "title": "Another",
+              "type": "item",
+              "key": "note-2"
+            }
+          ],
+          "type": "section"
+        },
+        {
+          "text": "42",
+          "style": "title",
+          "animate": true,
+          "type": "text",
+          "key": "score"
+        }
+      ],
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "navigation",
+    "screen": {
+      "title": "Quests",
+      "actions": [
+        {
+          "icon": "add",
+          "label": "New quest",
+          "on": {
+            "type": "visit",
+            "url": "/quests/new",
+            "sheet": true
+          }
+        }
+      ],
+      "body": [
+        {
+          "label": "See the leaderboard",
+          "on": {
+            "type": "visit",
+            "url": "/leaderboard",
+            "tab": true
+          },
+          "type": "button"
+        },
+        {
+          "label": "Edit",
+          "on": {
+            "type": "visit",
+            "url": "/quests/1/edit",
+            "sheet": true,
+            "confirm": {
+              "title": "Edit it?",
+              "button": "Edit"
+            }
+          },
+          "type": "button"
+        },
+        {
+          "label": "Settings",
+          "on": {
+            "type": "visit",
+            "url": "/settings",
+            "tab": true
+          },
+          "type": "button"
+        }
+      ],
+      "tab_bar": [
+        {
+          "icon": "map",
+          "label": "Quests",
+          "url": "/",
+          "selected": true
+        },
+        {
+          "icon": "star",
+          "label": "Leaderboard",
+          "url": "/leaderboard",
+          "badge": "2"
+        },
+        {
+          "icon": "settings",
+          "label": "Settings",
+          "url": "/settings"
+        }
+      ],
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "lists",
+    "screen": {
+      "title": "Photos",
+      "body": [
+        {
+          "children": [
+            {
+              "title": "The falls",
+              "type": "item"
+            },
+            {
+              "title": "The lookout",
+              "type": "item"
+            }
+          ],
+          "title": "Recent",
+          "more": "/photos?page=2",
+          "type": "section",
+          "key": "recent"
+        },
+        {
+          "children": [
+            {
+              "title": "The last",
+              "type": "item"
+            }
+          ],
+          "type": "section"
+        },
+        {
+          "children": [
+            {
+              "src": "/photos/1.jpg",
+              "alt": "The falls",
+              "on": {
+                "type": "visit",
+                "url": "/photos/1"
+              },
+              "type": "image"
+            },
+            {
+              "src": "/photos/2.jpg",
+              "aspect": 1.0,
+              "type": "image"
+            },
+            {
+              "text": "Three across",
+              "type": "text"
+            }
+          ],
+          "columns": 3,
+          "spacing": 4.0,
+          "type": "grid"
+        },
+        {
+          "children": [
+            {
+              "text": "Two across",
+              "type": "text"
+            }
+          ],
+          "columns": 2,
+          "type": "grid"
+        },
+        {
+          "children": [
+            {
+              "text": "One",
+              "type": "text"
+            }
+          ],
+          "columns": 1,
+          "type": "grid"
+        }
+      ],
+      "search": {
+        "name": "q",
+        "placeholder": "Find a photo",
+        "value": "falls"
+      },
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "asking",
+    "screen": {
+      "title": "Notes",
+      "body": [
+        {
+          "text": "Read the **terms** and [the guide](/guide), or `ask`.",
+          "tone": "muted",
+          "markdown": true,
+          "type": "text"
+        },
+        {
+          "title": "Groceries",
+          "on": {
+            "type": "submit",
+            "url": "/notes/1/rename",
+            "prompt": {
+              "title": "Rename the note",
+              "name": "title",
+              "message": "Its new name",
+              "placeholder": "Title",
+              "value": "Groceries",
+              "button": "Rename"
+            }
+          },
+          "type": "item"
+        },
+        {
+          "label": "Add",
+          "on": {
+            "type": "submit",
+            "url": "/notes",
+            "prompt": {
+              "title": "New note",
+              "name": "title"
+            }
+          },
+          "type": "button"
+        }
+      ],
+      "message": "Deleted “Groceries”",
+      "message_action": {
+        "label": "Undo",
+        "on": {
+          "type": "submit",
+          "url": "/notes/1/restore"
+        }
+      },
+      "laranative": "screen"
+    }
+  },
+  {
+    "case": "media",
+    "screen": {
+      "title": "Places",
+      "body": [
+        {
+          "latitude": -36.8485,
+          "longitude": 174.7633,
+          "zoom": 13.0,
+          "height": 300.0,
+          "pins": [
+            {
+              "latitude": -36.85,
+              "longitude": 174.76,
+              "title": "The lookout",
+              "subtitle": "3 km",
+              "on": {
+                "type": "visit",
+                "url": "/places/1"
+              }
+            },
+            {
+              "latitude": -36.86,
+              "longitude": 174.77
+            }
+          ],
+          "type": "map"
+        },
+        {
+          "pins": [
+            {
+              "latitude": -36.85,
+              "longitude": 174.76,
+              "title": "Alone"
+            }
+          ],
+          "type": "map"
+        },
+        {
+          "src": "https://laranative.com/intro.mp4",
+          "aspect": 1.5,
+          "autoplay": true,
+          "muted": true,
+          "loop": true,
+          "type": "video"
+        },
+        {
+          "src": "/data/recorded.mp4",
+          "type": "video"
+        }
+      ],
+      "laranative": "screen"
+    }
+  }
+]

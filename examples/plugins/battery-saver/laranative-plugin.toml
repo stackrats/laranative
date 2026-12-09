@@ -1,0 +1,16 @@
+# A LaraNative plugin of someone else's, as an example: whether the phone is saving its battery
+# (Battery Saver on Android, Low Power Mode on iOS), and an event when that changes. Its crate is
+# `laranative-plugin-battery-saver`, named after it.
+name = "battery-saver"
+summary = "Whether the phone is saving its battery, and an event when that changes"
+functions = ["BatterySaver.Status"]
+events = ["BatterySaver\\Changed"]
+
+[android]
+# The Android library, a Gradle project here, which registers BatterySaverPlugin.
+project = "android"
+
+[ios]
+# The Swift package here, whose library exports `laranative_plugin_battery_saver`.
+package = "ios"
+product = "BatterySaver"

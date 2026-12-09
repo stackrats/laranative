@@ -1,0 +1,199 @@
+[
+  {
+    "case": "camera.media.photo",
+    "event": {
+      "name": "LaraNative\\Camera\\PhotoTaken",
+      "payload": {
+        "path": "/data/p.jpg",
+        "mimeType": "image/jpeg",
+        "id": "photo-1",
+        "takenAt": "2026-12-07T09:00:00Z",
+        "latitude": -36.875,
+        "longitude": 174.75
+      }
+    },
+    "returns": [
+      {
+        "path": "/data/p.jpg",
+        "mime_type": "image/jpeg",
+        "id": "photo-1",
+        "taken_at": "2026-12-07T09:00:00Z",
+        "latitude": -36.875,
+        "longitude": 174.75
+      }
+    ]
+  },
+  {
+    "case": "camera.media.files",
+    "event": {
+      "name": "LaraNative\\Camera\\MediaSelected",
+      "payload": {
+        "id": "pick-1",
+        "files": [
+          {
+            "path": "/data/a.jpg",
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": ""
+          },
+          {
+            "path": "/data/b.mp4",
+            "mimeType": "video/mp4",
+            "id": "own"
+          }
+        ]
+      }
+    },
+    "returns": [
+      {
+        "path": "/data/a.jpg",
+        "mime_type": "image/jpeg",
+        "id": "pick-1",
+        "taken_at": null,
+        "latitude": null,
+        "longitude": null
+      },
+      {
+        "path": "/data/b.mp4",
+        "mime_type": "video/mp4",
+        "id": "own",
+        "taken_at": null,
+        "latitude": null,
+        "longitude": null
+      }
+    ]
+  },
+  {
+    "case": "camera.media.empty",
+    "event": {
+      "name": "LaraNative\\Camera\\PhotoTaken",
+      "payload": {
+        "id": "photo-2"
+      }
+    },
+    "returns": []
+  },
+  {
+    "case": "dialog.button_pressed",
+    "event": {
+      "name": "LaraNative\\Dialog\\ButtonPressed",
+      "payload": {
+        "index": 1,
+        "label": "Delete",
+        "id": "delete-7"
+      }
+    },
+    "returns": {
+      "is": true,
+      "index": 1,
+      "id": "delete-7"
+    }
+  },
+  {
+    "case": "notifications.tapped",
+    "event": {
+      "name": "LaraNative\\Notifications\\NotificationTapped",
+      "payload": {
+        "id": 7,
+        "data": {
+          "url": "/plants"
+        }
+      }
+    },
+    "returns": {
+      "id": 7,
+      "data": {
+        "url": "/plants"
+      }
+    }
+  },
+  {
+    "case": "notifications.tapped.no_id",
+    "event": {
+      "name": "LaraNative\\Notifications\\NotificationTapped",
+      "payload": {
+        "id": -1
+      }
+    },
+    "returns": {
+      "id": null,
+      "data": null
+    }
+  },
+  {
+    "case": "notifications.tapped.other_event",
+    "event": {
+      "name": "LaraNative\\Notifications\\PushReceived",
+      "payload": {
+        "id": 7
+      }
+    },
+    "returns": null
+  },
+  {
+    "case": "notifications.push",
+    "event": {
+      "name": "LaraNative\\Notifications\\PushReceived",
+      "payload": {
+        "title": "Hi",
+        "body": "There",
+        "data": {
+          "a": 1
+        }
+      }
+    },
+    "returns": {
+      "title": "Hi",
+      "body": "There",
+      "data": {
+        "a": 1
+      }
+    }
+  },
+  {
+    "case": "notifications.push.other_event",
+    "event": {
+      "name": "LaraNative\\Notifications\\NotificationTapped",
+      "payload": {}
+    },
+    "returns": null
+  },
+  {
+    "case": "network.came_online",
+    "event": {
+      "name": "LaraNative\\Network\\Changed",
+      "payload": {
+        "connected": true,
+        "type": "wifi"
+      }
+    },
+    "returns": true
+  },
+  {
+    "case": "network.came_online.offline",
+    "event": {
+      "name": "LaraNative\\Network\\Changed",
+      "payload": {
+        "connected": false
+      }
+    },
+    "returns": false
+  },
+  {
+    "case": "background.is_run",
+    "event": {
+      "name": "LaraNative\\Background\\Run",
+      "payload": {}
+    },
+    "returns": true
+  },
+  {
+    "case": "background.is_run.other_event",
+    "event": {
+      "name": "LaraNative\\Network\\Changed",
+      "payload": {}
+    },
+    "returns": false
+  }
+]

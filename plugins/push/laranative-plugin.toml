@@ -1,0 +1,24 @@
+# The push plugin, LaraNative's own: Firebase Cloud Messaging on Android, APNs on iOS.
+name = "push"
+summary = "Notifications from your server: Firebase Cloud Messaging on Android, APNs on iOS"
+functions = [
+    "Notifications.RegisterForPush",
+    "Notifications.UnregisterForPush",
+    "Notifications.PushConfigured",
+]
+events = ["LaraNative\\Push\\TokenGenerated", "LaraNative\\Notifications\\PushReceived"]
+requires = ["notifications"]
+
+[android]
+project = "android"
+permissions = ["android.permission.POST_NOTIFICATIONS"]
+
+[ios]
+package = "ios"
+product = "LaraNativePush"
+# APNs's: a development build gets development pushes, and Xcode signs an App Store build for
+# production.
+entitlements = """
+    <key>aps-environment</key>
+    <string>development</string>
+"""

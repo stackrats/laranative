@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LaraNative's words in Spanish: values/strings.xml says where each shows. -->
+<resources>
+    <string name="laranative_ok">Aceptar</string>
+    <string name="laranative_cancel">Cancelar</string>
+    <string name="laranative_close">Cerrar</string>
+    <string name="laranative_back">Atrás</string>
+    <string name="laranative_search">Buscar</string>
+    <string name="laranative_clear">Borrar</string>
+    <string name="laranative_more">Más</string>
+    <string name="laranative_actions">Acciones</string>
+    <string name="laranative_chosen">Seleccionado</string>
+    <string name="laranative_decrement">Disminuir</string>
+    <string name="laranative_increment">Aumentar</string>
+    <string name="laranative_choose">Elegir</string>
+    <string name="laranative_next">Siguiente</string>
+    <string name="laranative_open">Abrir</string>
+    <string name="laranative_opened">Abierto</string>
+    <string name="laranative_closed">Cerrado</string>
+    <string name="laranative_page">Página %1$d de %2$d</string>
+    <string name="laranative_bold">Negrita</string>
+    <string name="laranative_italic">Cursiva</string>
+    <string name="laranative_underline">Subrayado</string>
+    <string name="laranative_strikethrough">Tachado</string>
+    <string name="laranative_heading">Encabezado</string>
+    <string name="laranative_bulleted_list">Lista con viñetas</string>
+    <string name="laranative_numbered_list">Lista numerada</string>
+    <string name="laranative_no_answer">La app no respondió.</string>
+    <string name="laranative_failed">Algo salió mal.</string>
+    <string name="laranative_failed_status">Algo salió mal (%1$d).</string>
+    <string name="laranative_not_allowed">No está permitido.</string>
+    <string name="laranative_not_here">Ya no está disponible.</string>
+    <string name="laranative_expired">La página caducó: vuelve a intentarlo.</string>
+    <string name="laranative_couldnt_open">No se pudo abrir</string>
+    <string name="laranative_couldnt_open_app">No se pudo abrir la app</string>
+    <string name="laranative_try_again">Reintentar</string>
+    <string name="laranative_camera_and_microphone">Cámara y micrófono</string>
+    <string name="laranative_camera_open">La cámara está abierta</string>
+    <string name="laranative_recording">Grabando</string>
+</resources>
