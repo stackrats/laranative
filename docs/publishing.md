@@ -1,11 +1,10 @@
 # Publishing LaraNative
 
-Nothing is published yet. This is what publishing takes, in order, for when it's time. Each step
-is public and can't be undone (a crate can be yanked, not deleted), so each is done by hand.
+Publish each distribution by hand.
 
 | What | Where | How |
 | --- | --- | --- |
-| The crates | crates.io | `cargo publish --workspace` |
+| The crates | crates.io | Publish the workspace, then `laranative-cli` |
 | The `laranative` command | GitHub releases, for `cargo binstall` | A `v0.1.0` tag; the Release workflow drafts it |
 | LaraNative for Go | `laranative.com/go` | A `go/v0.1.0` tag, and laranative.com deployed |
 | LaraNative Dev | Google Play, the App Store | `laranative dev-app build --store`, and the Mac |
@@ -33,18 +32,23 @@ is public and can't be undone (a crate can be yanked, not deleted), so each is d
 ## The crates
 
 ```sh
-cargo publish --workspace --dry-run     # packages each crate as crates.io would see it, and builds it from that
-cargo login                             # a token from crates.io, for the account that owns `laranative`
-cargo publish --workspace               # in dependency order
+cargo publish --workspace --locked --dry-run
+cargo login
+cargo publish --workspace --locked --exclude laranative-cli
+cargo publish --locked -p laranative-cli
 ```
 
-Cargo works out the order. Nine crates go up: `laranative`, `laranative-runtime`,
+Cargo works out the dependency order. Publish the CLI after the other crates so new apps can fetch
+the runtime and plugins right away. If crates.io rate-limits the publish, wait until the time in the
+response and add an `--exclude` for each crate already published at the release version.
+
+Nine crates go up: `laranative`, `laranative-runtime`,
 `tauri-plugin-laranative`, `laranative-build`, `laranative-dev-protocol`, `laranative-catalog`,
 `laranative-dev-console` (the dev console, which the engine serves, its built pages included),
 `laranative-engine` and `laranative-cli`; and LaraNative's own plugins, a crate each from
 `plugins/` (`laranative-plugin-scanner` and the rest), each carrying its manifest, Android library
 and Swift package, which `laranative plugin add` adds to apps at the bridge's version. The
-examples and LaraNative Dev aren't published (`publish = false`). The dry run passed on 7 December 2026.
+examples and LaraNative Dev have `publish = false`.
 
 Once they're up, `laranative install` writes the version (`laranative-runtime = "0.1"`) rather than
 a path to a checkout, and `laranative new` works anywhere.

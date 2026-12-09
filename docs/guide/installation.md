@@ -17,30 +17,28 @@ An app on native screens alone needs no Node.js.
 
 ## The laranative command
 
-Once LaraNative 0.1 is published, the command is one install, `cargo install laranative-cli` (or `cargo binstall laranative-cli`, for one already built), and LaraNative Dev comes from Google Play and the App Store. Until then, both come from a checkout of its repository. In the checkout:
+Install the `laranative` command from crates.io and check your setup.
 
 ```sh
-cargo install --path apps/cli   # the laranative command
-laranative doctor               # checks your setup and says what's missing
+cargo install --locked laranative-cli
+laranative doctor
 ```
 
 `laranative doctor` checks Rust and its Android targets, the Tauri CLI, the JDK, the Android SDK and NDK, Node.js, and the phones and emulators connected. For anything missing, it says how to fix it. It finds the SDK, the NDK and a JDK (Android Studio's own counts) where they're usually installed, so `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` don't need to be set.
 
 For an app with no web pages, `laranative doctor --native-only` leaves Node.js out.
 
-Apps that this command makes use the LaraNative crates from the same checkout, so keep it where it is.
-
 ## LaraNative Dev, for your phone
 
-LaraNative Dev is an app for your phone that runs your app from your computer while you work on it. Build it once, from the checkout:
+LaraNative Dev is an app for your phone that runs your app from your computer while you work on it. Build it once, from a checkout of the repository.
 
 ```sh
-laranative dev-app build
+cargo run --locked -p laranative-cli -- dev-app build
 ```
 
-It's built for phones (arm64) and kept in `~/.laranative/dev-client/`, where `laranative dev` offers it to them. For phones and the Android emulator both, give each target: `laranative dev-app build --target aarch64 --target x86_64`.
+It's built for phones (arm64) and kept in `~/.laranative/dev-client/`, where `laranative dev` offers it to them. For phones and the Android emulator both, give the build command both targets with `--target aarch64 --target x86_64`.
 
-You can also leave it until the first time you run `laranative dev --build-client`, which builds it before it shows the code to install it. [Dev mode](dev-mode.md) says how it gets onto the phone.
+With a CLI built from the checkout, you can also run `laranative dev --build-client` to build it before showing the install code. [Dev mode](dev-mode.md) says how it gets onto the phone.
 
 LaraNative Dev is for Android phones for now. iPhones can't install it until it's on TestFlight; the iPhone simulator can run it, built from the checkout ([The iPhone simulator](dev-mode.md#the-iphone-simulator)).
 

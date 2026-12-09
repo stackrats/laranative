@@ -28,7 +28,7 @@ You need Rust and Android Studio. `laranative doctor` checks the rest and says h
 missing.
 
 ```sh
-cargo install laranative-cli    # the laranative command
+cargo install --locked laranative-cli
 laranative doctor
 laranative new my-app           # --starter for tabs, sign-in and a synced table; --go for Laravel Go
 cd my-app
@@ -39,13 +39,11 @@ The dev console opens in your browser. Open LaraNative Dev on your phone and sca
 app opens on the phone, and reloads as you save. `laranative run android` (or `run ios`, on a Mac)
 installs it as an app of its own.
 
-LaraNative 0.1 isn't published yet. Until it is, install the command from a checkout of this
-repository, and build LaraNative Dev from it, which `laranative dev` then offers your phone under
-**Get the app**:
+Build LaraNative Dev from a checkout of this repository. `laranative dev` then offers it to your
+phone under **Get the app**.
 
 ```sh
-cargo install --path apps/cli
-laranative dev-app build
+cargo run --locked -p laranative-cli -- dev-app build
 ```
 
 [Installation](https://laranative.com/docs/installation) and

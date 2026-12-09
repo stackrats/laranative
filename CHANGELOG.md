@@ -3,7 +3,7 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
-## 0.1.0, unreleased
+## 0.1.0
 
 The first release.
 
