@@ -39,7 +39,7 @@ readme = "README.md"
 keywords = ["laravel", "mobile", "android", "ios", "native"]
 
 [workspace.dependencies]
-laravel-rust = { version = "0.1.4", default-features = false, features = ["inertia", "minijinja", "database-sqlite"] }
+laravel-rust = { version = "0.2.0", default-features = false, features = ["inertia", "minijinja", "database-sqlite"] }
 # Laravel Rust's own core, the same crate laravel-rust re-exports, for what it doesn't re-export yet:
 # starting ticks outside its server.
 laravel-core = { package = "laravel-rust-core", version = "0.1.4", default-features = false }
