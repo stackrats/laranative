@@ -51,7 +51,7 @@ run `laranative dev`.
 ## Getting started
 
 ```sh
-cargo install --path apps/cli          # the `laranative` command (from this checkout, for now)
+cargo install --locked --path apps/cli # the `laranative` command from this checkout (or `cargo install --locked laranative-cli`)
 
 laranative new my-app --identifier com.example.myapp   # the official skeleton, on SQLite, with LaraNative installed, starting on a native screen
 laranative new my-app --starter --identifier com.example.myapp   # ...with the starter kit: Tasks and Account tabs, synced with the app's server
@@ -73,7 +73,7 @@ laranative build android --native-only # produce release APK and AAB from the sa
 
 laranative logs android                # the app's log on the phone: its logs, its webview's console, crashes; follows restarts
 
-laranative links add https://example.com   # links to the app's website open the app (App Links, Universal Links): docs/links.md
+laranative links add https://example.com   # links to the app's website open the app (App Links, Universal Links): docs/guide/links.md
 
 laranative icon icon.png --background "#1b1b18" # the app's icon, every size, from one square image
 laranative version patch               # 1.2.0 becomes 1.2.1 in .env, and the build number goes up with it
@@ -1539,7 +1539,7 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
 - **Two Tauri mobile apps can't share a target directory.** Tauri's build script writes
   `TauriActivity.kt` for one app's package and doesn't rerun when the package changes, so the
   second app's Android build fails to find it. `apps/dev-app/native/.cargo/config.toml` gives
-  LaraNative Dev its own (`target/dev-client`).
+  LaraNative Dev its own (`target/dev-app`).
 - **Moving the project** leaves absolute paths in cached build-script output (Tauri plugins'
   permission files, `CARGO_MANIFEST_DIR`). After a move, `cargo clean` the affected packages, or
   everything.

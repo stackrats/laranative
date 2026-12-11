@@ -16,6 +16,10 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
             DispatchQueue.main.async { call.answer(self.permissions(self.locationManager())) }
         }
         plugin.function("Geolocation.RequestPermissions") { call in
+            guard hasUsageDescription("NSLocationWhenInUseUsageDescription") else {
+                call.fail(FunctionError.notInstalled("Location", plugin: "geolocation"))
+                return
+            }
             DispatchQueue.main.async {
                 let manager = self.locationManager()
                 if manager.authorizationStatus == .notDetermined {
@@ -27,6 +31,10 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
             }
         }
         plugin.function("Geolocation.GetCurrentPosition") { call in
+            guard hasUsageDescription("NSLocationWhenInUseUsageDescription") else {
+                call.fail(FunctionError.notInstalled("Location", plugin: "geolocation"))
+                return
+            }
             DispatchQueue.main.async { self.locate(call, self.locationManager()) }
         }
     }
@@ -60,7 +68,8 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
             call.answer(position(last))
             return
         }
-        let timeout = call.number("timeout") ?? 20_000
+        let rawTimeout = call.number("timeout") ?? 20_000
+        let timeout = min(max(rawTimeout.isFinite ? rawTimeout : 20_000, 250), 60_000)
         let deadline = Date().addingTimeInterval(timeout / 1_000)
         locating.append((call, deadline))
         manager.desiredAccuracy =

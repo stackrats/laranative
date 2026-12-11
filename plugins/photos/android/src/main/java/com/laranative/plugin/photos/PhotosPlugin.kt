@@ -44,7 +44,7 @@ class PhotosPlugin : NativePlugin {
         }
 
         val resolver = context.contentResolver
-        val app = context.applicationInfo.loadLabel(context.packageManager).toString()
+        val app = sanitizeFolderName(context.applicationInfo.loadLabel(context.packageManager).toString())
         val folder = if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
         val collection = if (video) {
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -67,5 +67,15 @@ class PhotosPlugin : NativePlugin {
             resolver.delete(saved, null, null)
             throw error
         }
+    }
+
+    private fun sanitizeFolderName(label: String): String {
+        val cleaned = label
+            .replace(Regex("[\\p{Cntrl}/\\\\]+"), " ")
+            .replace("..", "")
+            .trim()
+            .trim('.')
+            .trim()
+        return cleaned.ifEmpty { "App" }
     }
 }

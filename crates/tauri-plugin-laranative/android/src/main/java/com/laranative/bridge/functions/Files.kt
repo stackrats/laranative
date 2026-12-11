@@ -5,6 +5,7 @@ import android.webkit.MimeTypeMap
 import com.laranative.bridge.required
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * `File.Move` and `File.Copy`: files moved and copied by native code, in the app's storage. Each
@@ -66,8 +67,29 @@ internal fun cacheFolder(context: Context, kind: String): File =
 internal fun newCacheFolder(context: Context, kind: String): File =
     File(cacheFolder(context, kind), "${System.currentTimeMillis()}-${(0..99999).random()}").apply { mkdirs() }
 
+private val fileCounter = AtomicLong()
+
 /** A name for a new file, `photo-…jpg`, which no other file of the app's has had. */
-internal fun newName(kind: String, extension: String) = "$kind-${System.currentTimeMillis()}.$extension"
+internal fun newName(kind: String, extension: String) =
+    "$kind-${System.currentTimeMillis()}-${fileCounter.incrementAndGet()}.$extension"
+
+/**
+ * A file inside [folder] named from an untrusted [displayName] (such as a content provider's
+ * `DISPLAY_NAME`), stripped of path separators and traversal segments, and verified to resolve
+ * inside [folder].
+ */
+internal fun safeFileIn(folder: File, displayName: String, fallback: String): File {
+    val cleaned = displayName
+        .replace(Regex("[/\\\\\\p{Cntrl}]"), "_")
+        .trim()
+        .let { if (it == "." || it == "..") "" else it.replace("..", "_") }
+        .trim()
+        .ifEmpty { fallback }
+    val root = folder.canonicalFile
+    val resolved = File(root, cleaned).canonicalFile
+    check(resolved.parentFile == root) { "Resolved path escapes target folder" }
+    return resolved
+}
 
 /** The MIME type of [file], by its extension. */
 internal fun mimeType(file: File): String =

@@ -3,6 +3,7 @@
 package file
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -28,7 +29,11 @@ func checked(ctx context.Context, function, from, to string) error {
 		Success *bool   `json:"success"`
 		Error   *string `json:"error"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return &laranative.UnexpectedError{Function: function, Details: err.Error()}
+		}
+	}
 	if result.Success != nil && !*result.Success {
 		message := "it failed"
 		if result.Error != nil {
@@ -72,6 +77,10 @@ func (p Picker) Pick(ctx context.Context) ([]Picked, error) {
 	var result struct {
 		Files []Picked `json:"files"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return nil, &laranative.UnexpectedError{Function: "File.Pick", Details: err.Error()}
+		}
+	}
 	return result.Files, nil
 }

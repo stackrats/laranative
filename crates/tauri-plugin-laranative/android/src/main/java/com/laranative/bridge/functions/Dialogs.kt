@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.snackbar.Snackbar
 import com.laranative.bridge.EventSink
+import com.laranative.bridge.NativeError
 import com.laranative.bridge.R
 import com.laranative.bridge.required
 import com.laranative.bridge.string
@@ -40,6 +41,9 @@ internal class Dialogs(private val activity: Activity) {
         }
 
         onMain {
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw NativeError("UNAVAILABLE", "The app's screen isn't available for an alert")
+            }
             val alert = AlertDialog.Builder(activity).setCancelable(false)
             if (buttons.size <= PLACES.size) {
                 if (title.isNotEmpty()) alert.setTitle(title)
@@ -57,9 +61,13 @@ internal class Dialogs(private val activity: Activity) {
                 alert.setCustomTitle(heading(title, message))
                 alert.setItems(buttons.toTypedArray()) { _, index -> pressed(index) }
             }
-            val shown = alert.show()
-            // The labels as the app wrote them, where Material's theme would capitalise them.
-            PLACES.forEach { shown.getButton(it)?.isAllCaps = false }
+            try {
+                val shown = alert.show()
+                // The labels as the app wrote them, where Material's theme would capitalise them.
+                PLACES.forEach { shown.getButton(it)?.isAllCaps = false }
+            } catch (error: Exception) {
+                throw NativeError("UNAVAILABLE", "The alert couldn't be shown: ${error.message}")
+            }
         }
         return JSONObject()
     }
@@ -68,7 +76,18 @@ internal class Dialogs(private val activity: Activity) {
     fun toast(parameters: JSONObject): JSONObject {
         val message = parameters.required("message")
         val length = if (parameters.string("duration") == "long") Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
-        onMain { Snackbar.make(activity.findViewById<View>(android.R.id.content), message, length).show() }
+        onMain {
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw NativeError("UNAVAILABLE", "The app's screen isn't available for a toast")
+            }
+            val root = activity.findViewById<View>(android.R.id.content)
+                ?: throw NativeError("UNAVAILABLE", "The app's screen isn't available for a toast")
+            try {
+                Snackbar.make(root, message, length).show()
+            } catch (error: Exception) {
+                throw NativeError("UNAVAILABLE", "The toast couldn't be shown: ${error.message}")
+            }
+        }
         return JSONObject()
     }
 

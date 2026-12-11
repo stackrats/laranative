@@ -158,12 +158,13 @@ pub(crate) fn host_page(screen: &Value, path: &str, for_browsers: bool) -> Respo
             let text = |key: &str| escape(tab.get(key).and_then(Value::as_str).unwrap_or(""));
             let badge = tab.get("badge").and_then(Value::as_str).map(|badge| format!(" <b>{}</b>", escape(badge)));
             let current = if showing == Some(index) { " aria-current=\"page\"" } else { "" };
-            tab_bar.push_str(&format!(
-                "<a href=\"{}\"{current}>{}{}</a>",
-                text("url"),
-                text("label"),
-                badge.unwrap_or_default()
-            ));
+            let label = text("label");
+            let badge = badge.unwrap_or_default();
+            if let Some(href) = tab.get("url").and_then(Value::as_str).and_then(safe_url).map(escape) {
+                tab_bar.push_str(&format!("<a href=\"{href}\"{current}>{label}{badge}</a>"));
+            } else {
+                tab_bar.push_str(&format!("<span{current}>{label}{badge}</span>"));
+            }
         }
         tab_bar.push_str("</nav>");
     }
@@ -313,7 +314,7 @@ fn rich_text(delta: Option<&Value>, html: &mut String) {
 /// `node`, as HTML, onto `html`.
 fn preview(node: &Value, html: &mut String) {
     let text = |key: &str| node.get(key).and_then(Value::as_str).map(escape).unwrap_or_default();
-    let tone = node.get("tone").and_then(Value::as_str).unwrap_or("");
+    let tone = safe_token(node.get("tone"));
     let children = |html: &mut String| {
         for child in node.get("children").and_then(Value::as_array).into_iter().flatten() {
             preview(child, html);
@@ -322,7 +323,7 @@ fn preview(node: &Value, html: &mut String) {
 
     match node.get("type").and_then(Value::as_str).unwrap_or("") {
         "text" => {
-            let style = node.get("style").and_then(Value::as_str).unwrap_or("");
+            let style = safe_token(node.get("style"));
             let words = if node.get("markdown") == Some(&Value::Bool(true)) {
                 markdown(node.get("text").and_then(Value::as_str).unwrap_or(""))
             } else {
@@ -338,7 +339,7 @@ fn preview(node: &Value, html: &mut String) {
         }
         // A clock, as it reads now: the phone keeps it ticking...
         "clock" => {
-            let style = node.get("style").and_then(Value::as_str).unwrap_or("");
+            let style = safe_token(node.get("style"));
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or_default());
@@ -444,8 +445,7 @@ fn preview(node: &Value, html: &mut String) {
                 html.push_str(&format!("<p class=\"footer\">{footer}</p>"));
             }
             // Its next rows, a page at a time, as a paginator's links are...
-            let more = text("more");
-            if !more.is_empty() {
+            if let Some(more) = node.get("more").and_then(Value::as_str).and_then(safe_url).map(escape) {
                 html.push_str(&format!("<p class=\"footer\"><a href=\"{more}\">More</a></p>"));
             }
         }
@@ -483,7 +483,7 @@ fn preview(node: &Value, html: &mut String) {
             }
         }
         "button" => {
-            let style = node.get("style").and_then(Value::as_str).unwrap_or("");
+            let style = safe_token(node.get("style"));
             let full = if node.get("full").and_then(Value::as_bool) == Some(true) { "full" } else { "" };
             html.push_str(&control(node.get("on"), &text("label"), &format!("button {style} {tone} {full}")));
         }
@@ -714,7 +714,7 @@ fn preview_control(node: &Value, html: &mut String) {
 fn menu_items(items: Option<&Value>, html: &mut String) {
     for item in items.and_then(Value::as_array).into_iter().flatten() {
         let label = item.get("label").and_then(Value::as_str).map(escape).unwrap_or_default();
-        let tone = item.get("tone").and_then(Value::as_str).unwrap_or("");
+        let tone = safe_token(item.get("tone"));
         html.push_str(&control(item.get("on"), &label, &format!("tool {tone}")));
     }
 }
@@ -732,7 +732,11 @@ fn markdown(source: &str) -> String {
             && let Some((url, after)) = after.split_once(')')
             && !label.contains('[')
         {
-            html.push_str(&format!("<a href=\"{}\">{}</a>", escape(url), markdown(label)));
+            if let Some(href) = safe_url(url) {
+                html.push_str(&format!("<a href=\"{}\">{}</a>", escape(href), markdown(label)));
+            } else {
+                html.push_str(&markdown(label));
+            }
             rest = after;
             continue;
         }
@@ -772,23 +776,55 @@ fn markdown(source: &str) -> String {
 
 /// `inner`, as a link or a button that does what `action` says, in a browser.
 fn control(action: Option<&Value>, inner: &str, class: &str) -> String {
-    let url = |action: &Value| action.get("url").and_then(Value::as_str).map(escape).unwrap_or_default();
+    let class = escape(class);
+    let url = |action: &Value| action.get("url").and_then(Value::as_str).and_then(safe_url).map(escape);
     match action {
-        Some(action) if action.get("type").and_then(Value::as_str) == Some("visit") => {
-            format!("<a class=\"{class}\" href=\"{}\">{inner}</a>", url(action))
-        }
-        Some(action) if action.get("type").and_then(Value::as_str) == Some("open") => {
-            format!("<a class=\"{class}\" href=\"{}\" target=\"_blank\" rel=\"noopener\">{inner}</a>", url(action))
-        }
-        Some(action) if action.get("type").and_then(Value::as_str) == Some("submit") => {
-            let method = action.get("method").and_then(Value::as_str).map(escape).unwrap_or_else(|| "POST".to_owned());
-            format!(
-                "<button class=\"{class}\" formaction=\"{}\" name=\"_method\" value=\"{method}\">{inner}</button>",
-                url(action)
-            )
-        }
+        Some(action) if action.get("type").and_then(Value::as_str) == Some("visit") => match url(action) {
+            Some(href) => format!("<a class=\"{class}\" href=\"{href}\">{inner}</a>"),
+            None => format!("<div class=\"{class}\">{inner}</div>"),
+        },
+        Some(action) if action.get("type").and_then(Value::as_str) == Some("open") => match url(action) {
+            Some(href) => {
+                format!("<a class=\"{class}\" href=\"{href}\" target=\"_blank\" rel=\"noopener\">{inner}</a>")
+            }
+            None => format!("<div class=\"{class}\">{inner}</div>"),
+        },
+        Some(action) if action.get("type").and_then(Value::as_str) == Some("submit") => match url(action) {
+            Some(target) => {
+                let method =
+                    action.get("method").and_then(Value::as_str).map(escape).unwrap_or_else(|| "POST".to_owned());
+                format!(
+                    "<button class=\"{class}\" formaction=\"{target}\" name=\"_method\" value=\"{method}\">{inner}</button>"
+                )
+            }
+            None => format!("<div class=\"{class}\">{inner}</div>"),
+        },
         _ => format!("<div class=\"{class}\">{inner}</div>"),
     }
+}
+
+/// `url`, when a browser may safely follow it: a path on this site (not protocol-relative or
+/// containing backslashes), or an `http:`, `https:` or `mailto:` URL. Refuses `javascript:`,
+/// `data:`, `vbscript:`, etc.
+fn safe_url(url: &str) -> Option<&str> {
+    let url = url.trim();
+    if url.is_empty() || url.bytes().any(|byte| byte.is_ascii_control()) {
+        return None;
+    }
+    if url.starts_with('/') {
+        return (!url.starts_with("//") && !url.starts_with("/\\") && !url.contains('\\')).then_some(url);
+    }
+    let lower = url.to_ascii_lowercase();
+    (lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("mailto:")).then_some(url)
+}
+
+/// A single CSS class token from a screen's JSON (`style`, `tone`): plain ASCII letters, digits,
+/// `-` and `_`, or empty if it contains anything else.
+fn safe_token(value: Option<&Value>) -> &str {
+    value
+        .and_then(Value::as_str)
+        .filter(|token| token.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
+        .unwrap_or("")
 }
 
 fn escape(text: &str) -> String {
@@ -1071,7 +1107,11 @@ fn resolve(browser: &Browser, target: &str, from: &str) -> Option<String> {
         let base = from.split('?').next().unwrap_or("/");
         return Some(format!("{base}?{query}"));
     }
-    if target.starts_with("http://") || target.starts_with("https://") || target.starts_with("//") {
+    if target.starts_with("http://")
+        || target.starts_with("https://")
+        || target.starts_with("//")
+        || target.starts_with("/\\")
+    {
         return browser.app_path(target);
     }
     if target.starts_with('/') {
@@ -1374,5 +1414,63 @@ mod tests {
         // ...and none for the phone's own app, which draws its own.
         let html = String::from_utf8_lossy(&host_page(&screen, "/", false).into_body()).into_owned();
         assert!(!html.contains("class=\"tabbar\""), "{html}");
+    }
+
+    #[test]
+    fn browser_preview_blocks_unsafe_urls_and_class_injection() {
+        // Unsafe URL schemes and protocol-relative links are refused in markdown, actions, tabs and section.more...
+        assert_eq!(markdown("Click [here](javascript:alert)"), "Click here");
+        assert!(!markdown("Click [here](javascript:alert(1))").contains("<a"));
+        assert_eq!(markdown("Click [here](  JaVaScRiPt:alert)"), "Click here");
+        assert!(!markdown("Click [here](data:text/html,<script>alert(1)</script>)").contains("<a"));
+        assert_eq!(markdown("Click [here](vbscript:msgbox)"), "Click here");
+        assert_eq!(markdown("Click [here](//evil.example/x)"), "Click here");
+        assert_eq!(markdown("Click [here](/\\evil.example/x)"), "Click here");
+        assert_eq!(
+            markdown("Read [docs](https://example.com) or [mail](mailto:hi@example.com)"),
+            r#"Read <a href="https://example.com">docs</a> or <a href="mailto:hi@example.com">mail</a>"#
+        );
+
+        let screen = json!({
+            "title": "Test",
+            "tab_bar": [
+                { "label": "Bad", "url": "javascript:alert(1)" },
+                { "label": "Good", "url": "/good" },
+            ],
+            "body": [
+                { "type": "text", "text": "Hi", "style": "title\" onclick=\"alert(1)", "tone": "danger\" onmouseover=\"x" },
+                { "type": "clock", "since": 0, "style": "x\" onload=\"1", "tone": "y\" onfocus=\"1" },
+                { "type": "badge", "text": "New", "tone": "accent\" onclick=\"1" },
+                {
+                    "type": "section",
+                    "more": "javascript:alert(1)",
+                    "children": [
+                        {
+                            "type": "item",
+                            "title": "Row",
+                            "tone": "muted\" onclick=\"1",
+                            "on": { "type": "visit", "url": "javascript:alert(1)" },
+                            "menu": [{ "label": "Run", "tone": "danger\" onclick=\"1", "on": { "type": "submit", "url": "javascript:alert(1)" } }],
+                        },
+                        {
+                            "type": "button",
+                            "label": "Go",
+                            "style": "tonal\" onclick=\"1",
+                            "tone": "danger\" onclick=\"1",
+                            "on": { "type": "open", "url": "data:text/html,evil" },
+                        },
+                    ],
+                },
+            ],
+        });
+        let html = String::from_utf8_lossy(&host_page(&screen, "/", true).into_body()).into_owned();
+        let (_, body) = html.split_once("<body>").unwrap();
+        assert!(!body.contains("javascript:"), "{body}");
+        assert!(!body.contains("data:text/html"), "{body}");
+        assert!(!body.contains("onclick="), "{body}");
+        assert!(!body.contains("onmouseover="), "{body}");
+        assert!(!body.contains("onload="), "{body}");
+        assert!(!body.contains("onfocus="), "{body}");
+        assert!(body.contains(r#"<a href="/good">Good</a>"#), "{body}");
     }
 }

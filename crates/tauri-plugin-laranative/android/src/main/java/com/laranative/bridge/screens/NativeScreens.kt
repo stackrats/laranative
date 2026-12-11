@@ -23,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.laranative.bridge.EventSink
 import com.laranative.bridge.R
+import com.laranative.bridge.functions.isSafeExternalUrl
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -1009,8 +1010,13 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
     }
 
     private fun openExternally(url: String) {
+        val uri = Uri.parse(url)
+        if (!isSafeExternalUrl(uri)) {
+            Log.w(TAG, "Refused to open URL with disallowed scheme: ${uri.scheme}")
+            return
+        }
         try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (error: Exception) {
             Log.e(TAG, "Couldn't open $url", error)
         }

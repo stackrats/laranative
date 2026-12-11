@@ -21,13 +21,13 @@ runs:
               rustup toolchain install 2>/dev/null || rustup show
               rustup component add rustfmt clippy
               if [[ -n "$TARGETS" ]]; then rustup target add $TARGETS; fi
-              # .cargo/config.toml asks for 10 jobs, for a big workstation; a runner has fewer cores...
+              # Match build concurrency to the runner's available cores...
               echo "CARGO_BUILD_JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-2}")" >> "$GITHUB_ENV"
               rustc --version
 
-        # Only main saves the cache, so pull requests share its and don't crowd it out...
+        # Save on main and version tags, so pull requests share the cache and don't crowd it out...
         - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
           with:
               shared-key: ${{ inputs.cache }}
-              save-if: ${{ github.ref == 'refs/heads/main' }}
+              save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
               cache-on-failure: true

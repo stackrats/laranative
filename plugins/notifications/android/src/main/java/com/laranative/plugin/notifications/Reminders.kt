@@ -12,8 +12,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.laranative.bridge.EventSink
+import com.laranative.bridge.NativeError
 import org.json.JSONObject
-import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 private const val FIRE = "com.laranative.bridge.REMINDER"
@@ -34,30 +36,63 @@ class Reminders(private val context: Context) {
 
     fun show(notification: JSONObject) {
         val id = notification.getInt("id")
-        val date = notification.optJSONObject("schedule")?.optJSONObject("at")?.getString("date")
-        val at = date?.let { Instant.parse(it).toEpochMilli() }
+        val scheduleAt = notification.optJSONObject("schedule")?.optJSONObject("at")
+        val at = if (scheduleAt != null && !scheduleAt.isNull("date")) {
+            val raw = scheduleAt.optString("date")
+            try {
+                OffsetDateTime.parse(raw).toInstant().toEpochMilli()
+            } catch (_: DateTimeParseException) {
+                throw NativeError.invalid("schedule.at.date isn't a valid ISO-8601 date: $raw")
+            }
+        } else {
+            null
+        }
         val record = notification.toString()
         if (at != null && at > System.currentTimeMillis()) {
-            val intent = Intent(context, ReminderReceiver::class.java).setAction(FIRE).putExtra("id", id)
-            val pending = PendingIntent.getBroadcast(
-                context,
-                id,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
             prefs.edit().putString("pending.$id", record).apply()
-            if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
-                try {
-                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-                    return
-                } catch (_: SecurityException) {
-                    // The setting may have changed since the permission check.
-                }
-            }
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            scheduleAlarm(id, at)
         } else {
             cancel(id)
             publish(notification)
+        }
+    }
+
+    private fun scheduleAlarm(id: Int, at: Long) {
+        val intent = Intent(context, ReminderReceiver::class.java).setAction(FIRE).putExtra("id", id)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            id,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            try {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+                return
+            } catch (_: SecurityException) {
+                // The setting may have changed since the permission check.
+            }
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+    }
+
+    /** Re-register pending scheduled alarms after device reboot or app update. */
+    fun rescheduleAll() {
+        val now = System.currentTimeMillis()
+        val entries = prefs.all.filterKeys { it.startsWith("pending.") }
+        for ((key, value) in entries) {
+            val record = runCatching { JSONObject(value.toString()) }.getOrNull() ?: continue
+            val id = runCatching { record.getInt("id") }.getOrNull() ?: continue
+            val raw = record.optJSONObject("schedule")?.optJSONObject("at")?.optString("date").orEmpty()
+            val at = runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull()
+            if (at == null) {
+                prefs.edit().remove(key).apply()
+            } else if (at > now) {
+                scheduleAlarm(id, at)
+            } else {
+                prefs.edit().remove(key).apply()
+                publish(record)
+            }
         }
     }
 
@@ -131,8 +166,9 @@ class Reminders(private val context: Context) {
         )
         val title = notification.getString("title")
         val body = notification.optString("body")
+        val smallIcon = context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
         val message = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(smallIcon)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -148,6 +184,17 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == FIRE && intent.hasExtra("id")) {
             Reminders(context).delivered(intent.getIntExtra("id", 0))
+        }
+    }
+}
+
+/** Reschedules pending reminders after device reboot or app replacement. */
+class ReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            Reminders(context.applicationContext).rescheduleAll()
         }
     }
 }

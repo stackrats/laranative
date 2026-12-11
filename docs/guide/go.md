@@ -28,7 +28,7 @@ For an existing Laravel Go app, `laranative install --identifier com.example.mya
 - **Templates are Go templates**, `html/template`'s, rather than MiniJinja: `{{range}}`, `{{if}}` and `{{template}}`, with Laravel Go's helpers. [Templates](#templates)
 - **No shared documents.** `sync` is Laravel Rust's alone for now.
 - **No screen assertions** in Go's tests yet: they check a screen's response with Laravel Go's own client. [Testing](testing.md#in-laravel-go)
-- **Push is in the notifications package**, rather than one of its own.
+- **Client-side push registration is in `laranative.com/go/notifications`** (`RegisterForPush`, `CanPush`, `UnregisterForPush`, `PushOf`), while **server-side push** (`ShareToken`, `KeepTokenFrom`, `ForgetTokensFrom`, `Send`, `Migrate`, `Channel`) is in `laranative.com/go/push`.
 - **Kept tables need a listener**: add `tables.Listener()` to the app's listeners. [Syncing tables](tables.md#in-laravel-go)
 - **No `laranative:*` commands** in the app's console: use the `laranative` command.
 
@@ -153,7 +153,8 @@ var All = []laravel.Listener{
 | `laranative.com/go/biometrics` | `GetStatus`, `NewPrompt(reason).Title(..).Authenticate(ctx)` |
 | `laranative.com/go/geolocation` | `CurrentPosition`, `Locate`, `RecentPosition`, `GetPermissions`, `RequestPermissions`, `Distance`, `Bearing` |
 | `laranative.com/go/haptics` | `Impact`, `Feedback`, `Selection`, `Vibrate` |
-| `laranative.com/go/notifications` | `NewNotification(id, title).Body(..).After(..).Show(ctx)`, `Cancel`, `Pending`, `SetBadge`, `TapOf(event)`, and push: `RegisterForPush`, `CanPush`, `UnregisterForPush`, `PushOf(event)` |
+| `laranative.com/go/notifications` | `NewNotification(id, title).Body(..).After(..).Show(ctx)`, `Cancel`, `Pending`, `SetBadge`, `TapOf(event)`, and client-side push registration: `RegisterForPush`, `CanPush`, `UnregisterForPush`, `PushOf(event)` |
+| `laranative.com/go/push` | Server-side push (FCM and APNs): `ShareToken`, `KeepTokenFrom`, `ForgetTokensFrom`, `ForgetUser`, `NewMessage`, `Send`, `Migrate`, `Channel` |
 | `laranative.com/go/photos` | `Save` |
 | `laranative.com/go/review` | `Request` |
 | `laranative.com/go/purchases` | `Products`, `Buy`, `Owned`, `Finish` |

@@ -2,6 +2,7 @@
 package share
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -32,7 +33,11 @@ func shared(function string, answer json.RawMessage) error {
 	var result struct {
 		Error *string `json:"error"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return &laranative.UnexpectedError{Function: function, Details: err.Error()}
+		}
+	}
 	if result.Error != nil {
 		return &laranative.Error{Function: function, Code: "SHARE_FAILED", Message: *result.Error}
 	}

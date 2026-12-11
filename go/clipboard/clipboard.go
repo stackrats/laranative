@@ -2,6 +2,7 @@
 package clipboard
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -23,6 +24,10 @@ func Read(ctx context.Context) (string, error) {
 	var read struct {
 		Text string `json:"text"`
 	}
-	_ = json.Unmarshal(answer, &read)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &read); err != nil {
+			return "", &laranative.UnexpectedError{Function: "Clipboard.ReadText", Details: err.Error()}
+		}
+	}
 	return read.Text, nil
 }

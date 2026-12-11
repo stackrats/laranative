@@ -2,6 +2,7 @@ package com.laranative.bridge.functions
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.BatteryManager
@@ -62,11 +63,20 @@ internal class Device(context: Context) {
     /** `Device.ToggleFlashlight`: the flashlight on, or off again: whether it's `on` now. */
     fun toggleFlashlight(): JSONObject {
         val cameras = context.getSystemService(CameraManager::class.java)
-        val camera = cameras?.cameraIdList?.firstOrNull { id ->
-            cameras.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            ?: throw NativeError("UNAVAILABLE", "This phone has no flashlight")
+        val camera = try {
+            cameras.cameraIdList.firstOrNull { id ->
+                cameras.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+        } catch (error: CameraAccessException) {
+            throw NativeError("UNAVAILABLE", "The flashlight isn't available: ${error.message}")
         } ?: throw NativeError("UNAVAILABLE", "This phone has no flashlight")
         synchronized(Device) {
-            cameras.setTorchMode(camera, !flashlight)
+            try {
+                cameras.setTorchMode(camera, !flashlight)
+            } catch (error: CameraAccessException) {
+                throw NativeError("UNAVAILABLE", "The flashlight couldn't be toggled: ${error.message}")
+            }
             flashlight = !flashlight
             return JSONObject().put("on", flashlight)
         }

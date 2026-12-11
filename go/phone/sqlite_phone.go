@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"fmt"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -38,7 +39,11 @@ func (phoneSQLite) Schemes() []string {
 }
 
 func (phoneSQLite) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
-	rest := strings.TrimPrefix(cfg.URL[len("sqlite:"):], "//")
+	rest, ok := strings.CutPrefix(cfg.URL, "sqlite:")
+	if !ok {
+		return nil, nil, fmt.Errorf("phone sqlite: expected a sqlite: URL, got %q", cfg.URL)
+	}
+	rest = strings.TrimPrefix(rest, "//")
 	path, _, _ := strings.Cut(rest, "?")
 	memory := path == ":memory:"
 	if !memory && !filepath.IsAbs(path) && cfg.BasePath != "" {

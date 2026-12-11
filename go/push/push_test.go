@@ -3,10 +3,14 @@ package push
 import (
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"math/big"
 	"os"
 	"reflect"
@@ -118,6 +122,18 @@ func TestKeysThatArentSaySo(t *testing.T) {
 	}
 	if _, err := NewSender().APNs(fixture(t, "firebase-test-service-account.json"), "k", "t", "a"); err == nil {
 		t.Fatal("a service account isn't an APNs key")
+	}
+	p384, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(p384)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p384PEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	if _, err := NewSender().APNs(p384PEM, "k", "t", "a"); err == nil {
+		t.Fatal("a P-384 ECDSA key must be rejected for APNs (ES256 requires P-256)")
 	}
 	plain := NewSender()
 	if sandboxed := plain.Sandbox(); !sandboxed.sandbox || plain.sandbox {

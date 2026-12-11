@@ -135,13 +135,17 @@ async fn screenshot(adb: &PathBuf, serial: &str) -> Option<Vec<u8>> {
 
 /// The device's screen, in pixels: its override, if it has one, else its own.
 async fn screen_size(adb: &PathBuf, serial: &str) -> Option<(u32, u32)> {
-    let output = tokio::process::Command::new(adb)
-        .args(["-s", serial, "shell", "wm", "size"])
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output()
-        .await
-        .ok()?;
+    let output = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio::process::Command::new(adb)
+            .args(["-s", serial, "shell", "wm", "size"])
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await
+    .ok()?
+    .ok()?;
     parse_size(&String::from_utf8_lossy(&output.stdout))
 }
 
@@ -188,15 +192,18 @@ async fn act(adb: &PathBuf, serial: &str, message: &str) {
         Input::Key(code) => vec!["keyevent".into(), code.to_string()],
     };
     // A device that's gone takes nothing: the video stops, and the console says so...
-    let _ = tokio::process::Command::new(adb)
-        .args(["-s", serial, "shell", "input"])
-        .args(&args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .status()
-        .await;
+    let _ = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio::process::Command::new(adb)
+            .args(["-s", serial, "shell", "input"])
+            .args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .status(),
+    )
+    .await;
 }
 
 /// `text` for `input text`, through the device's shell: spaces as `%s`, which `input` reads as
@@ -243,7 +250,11 @@ async fn watch_simulator<E>(
 /// Take the simulator's screen and send it on, for as long as `sink` takes it and the simulator
 /// is booted.
 async fn frames(simctl: &Path, udid: &str, booted: impl Fn() -> bool, sink: &mut (impl Sink<Message> + Unpin)) {
-    let file = Screenshot::new();
+    let Ok(file) = Screenshot::new() else {
+        let _ =
+            sink.send(text(&json!({ "error": "Couldn't create a temporary folder for simulator screenshots." }))).await;
+        return;
+    };
     let mut size = None;
     let mut last = None;
     let mut every = FRAME_EVERY;
@@ -332,13 +343,20 @@ struct Screenshot {
 }
 
 impl Screenshot {
-    fn new() -> Self {
+    fn new() -> std::io::Result<Self> {
         let mut random = [0u8; 8];
-        let _ = getrandom::fill(&mut random);
+        getrandom::fill(&mut random)
+            .map_err(|error| std::io::Error::other(format!("couldn't generate a screenshot path: {error}")))?;
         let dir = std::env::temp_dir().join(format!("laranative-screen-{:016x}", u64::from_ne_bytes(random)));
-        // Without it, the screenshots fail, and the console says so...
-        let _ = std::fs::create_dir_all(&dir);
-        Self { file: dir.join("screen.jpg"), dir }
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+
+            builder.mode(0o700);
+        }
+        builder.create(&dir)?;
+        Ok(Self { file: dir.join("screen.jpg"), dir })
     }
 }
 

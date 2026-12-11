@@ -10,7 +10,7 @@ node_modules
 /examples/*/storage/laranative-dev*
 .kotlin
 /examples/*/native/gen/schemas
-/apps/dev-client/gen/schemas
+/apps/dev-app/native/gen/schemas
 .DS_Store
 
 # Local configuration, signing material and dev sessions.

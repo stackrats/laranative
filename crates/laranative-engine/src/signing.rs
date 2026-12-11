@@ -18,6 +18,14 @@ const MARKER: &str = "laranative:signing";
 
 /// Where the app's upload key lives: `~/.laranative/keys/<app id>/`.
 pub fn key_dir(identifier: &str) -> Option<PathBuf> {
+    if identifier.is_empty()
+        || identifier == "."
+        || identifier == ".."
+        || identifier.contains(['/', '\\', '\0'])
+        || identifier.contains("..")
+    {
+        return None;
+    }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
     Some(PathBuf::from(home).join(".laranative/keys").join(identifier))
 }
@@ -90,8 +98,8 @@ pub fn create(project: &Project, toolchain: &Toolchain, reporter: &dyn Reporter)
     let (keystore, contents) = create_key(&identifier, &name, toolchain, &project.dir, reporter)?;
 
     let path = properties(project);
-    std::fs::write(&path, &contents).map_err(|source| Error::Write { path: path.clone(), source })?;
-    private(&path, 0o600)?;
+    laranative_dev_protocol::write_private(&path, &contents)
+        .map_err(|source| Error::Write { path: path.clone(), source })?;
     reporter.report(Event::Created { path });
     patch_gradle(project, reporter)?;
     Ok(keystore)
@@ -143,7 +151,15 @@ pub(crate) fn create_key(
         })?;
 
     reporter.report(Event::Step { title: format!("Creating the upload key in {}", dir.display()) });
-    std::fs::create_dir_all(&dir).map_err(|source| Error::Write { path: dir.clone(), source })?;
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+
+        builder.mode(0o700);
+    }
+    builder.create(&dir).map_err(|source| Error::Write { path: dir.clone(), source })?;
     private(&dir, 0o700)?;
     let password = password()?;
     let name = name.replace([',', '=', '"', '\\'], " ");
@@ -180,7 +196,8 @@ pub(crate) fn create_key(
     let contents =
         format!("password={password}\nkeyAlias=upload\nstoreFile={}\n", keystore.to_string_lossy().replace('\\', "/"));
     let path = dir.join("keystore.properties");
-    std::fs::write(&path, &contents).map_err(|source| Error::Write { path: path.clone(), source })?;
+    laranative_dev_protocol::write_private(&path, &contents)
+        .map_err(|source| Error::Write { path: path.clone(), source })?;
     reporter.report(Event::Created { path });
 
     reporter.report(Event::Warning {
@@ -293,5 +310,15 @@ mod tests {
         let password = password().unwrap();
         assert_eq!(password.len(), 24);
         assert!(password.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+    }
+
+    #[test]
+    fn key_dir_rejects_path_traversal() {
+        for bad in ["", ".", "..", "../other", "a/b", "a\\b", "com..example"] {
+            assert_eq!(key_dir(bad), None, "{bad:?}");
+        }
+        if std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).is_some() {
+            assert!(key_dir("com.example.demo").is_some_and(|dir| dir.ends_with(".laranative/keys/com.example.demo")));
+        }
     }
 }

@@ -3,3 +3,14 @@
 # that takes nothing, so R8 keeps both, and the interface's name.
 -keepnames class com.laranative.bridge.NativePlugin
 -keep class * implements com.laranative.bridge.NativePlugin { public <init>(); }
+
+# Background work (BackgroundWork): JNI calls BackgroundRust.run and BackgroundRust.call by exact
+# class and method name, and loads the app's library by invoking the generated Rust object's static
+# initialiser via Class.forName.
+-keep class com.laranative.bridge.BackgroundRust {
+    public static java.lang.String run(java.lang.String);
+    public static java.lang.String call(java.lang.String, java.lang.String);
+}
+-keep class **.Rust {
+    static <clinit>();
+}

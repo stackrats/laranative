@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sync"
 )
@@ -18,23 +19,64 @@ const (
 	streamEnd  = 2
 )
 
+// emitStreamError sends a plain-text HTTP/1.1 error response using the streaming protocol:
+// status and headers as streamHead (without Content-Length), body chunk as streamPart, then streamEnd.
+func emitStreamError(emit func(kind int, data []byte), status int, message string) {
+	var head bytes.Buffer
+	fmt.Fprintf(&head, "HTTP/1.1 %d %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n", status, http.StatusText(status))
+	emit(streamHead, head.Bytes())
+	if len(message) > 0 {
+		emit(streamPart, []byte(message))
+	}
+	emit(streamEnd, nil)
+}
+
 // handleStream answers one HTTP/1.1 request, as handle does, sending the response as it comes to
 // emit: its head, as soon as the handler flushes or finishes, then each part of the body the
 // handler flushes, then the end. For responses that stream, such as server-sent events, which
 // the shell sends on to the webview as they come. It returns when the handler does, or once the
 // shell cancels the stream.
 func handleStream(raw []byte, id uint64, emit func(kind int, data []byte)) {
+	var headSent, ended bool
+	send := func(kind int, data []byte) {
+		if ended {
+			return
+		}
+		if kind == streamHead {
+			headSent = true
+		} else if kind == streamEnd {
+			ended = true
+		}
+		emit(kind, data)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in handleStream", "panic", r)
+			if !headSent {
+				emitStreamError(send, http.StatusInternalServerError, fmt.Sprintf("panic: %v", r))
+			} else if !ended {
+				send(streamEnd, nil)
+			}
+		}
+	}()
+
 	request, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(raw)))
 	if err != nil {
-		emit(streamHead, respond(http.StatusBadRequest, "The request couldn't be read: "+err.Error()))
-		emit(streamEnd, nil)
+		emitStreamError(send, http.StatusBadRequest, "The request couldn't be read: "+err.Error())
 		return
 	}
 	select {
 	case <-running:
 	default:
-		emit(streamHead, respond(http.StatusServiceUnavailable, "The application is still starting."))
-		emit(streamEnd, nil)
+		emitStreamError(send, http.StatusServiceUnavailable, "The application is still starting.")
+		return
+	}
+	if app == nil {
+		msg := "The application failed to start."
+		if startErr != nil {
+			msg = "The application failed to start: " + startErr.Error()
+		}
+		emitStreamError(send, http.StatusInternalServerError, msg)
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -44,10 +86,10 @@ func handleStream(raw []byte, id uint64, emit func(kind int, data []byte)) {
 
 	request = request.WithContext(ctx)
 	request.RemoteAddr = "127.0.0.1:0"
-	writer := &streamWriter{header: http.Header{}, emit: emit}
+	writer := &streamWriter{header: http.Header{}, emit: send}
 	app.ServeHTTP(writer, request)
 	writer.Flush()
-	emit(streamEnd, nil)
+	send(streamEnd, nil)
 }
 
 // cancelStream ends the stream id: the webview stopped reading it.

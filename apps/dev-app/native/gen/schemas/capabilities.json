@@ -1,1 +1,0 @@
-{"default":{"identifier":"default","description":"The connect screen: scan a dev server's code. Pages from the dev server get no IPC.","local":true,"windows":["main"],"permissions":["core:default","deep-link:default"],"platforms":["android","iOS"]}}

@@ -3,6 +3,7 @@
 package microphone
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -44,7 +45,11 @@ func Status(ctx context.Context) (string, error) {
 	var result struct {
 		Status *string `json:"status"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return "", &laranative.UnexpectedError{Function: "Microphone.GetStatus", Details: err.Error()}
+		}
+	}
 	if result.Status == nil {
 		return "idle", nil
 	}
@@ -60,7 +65,11 @@ func Level(ctx context.Context) (float64, error) {
 	var result struct {
 		Level float64 `json:"level"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return 0, &laranative.UnexpectedError{Function: "Microphone.GetLevel", Details: err.Error()}
+		}
+	}
 	return result.Level, nil
 }
 

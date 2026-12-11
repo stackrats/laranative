@@ -27,6 +27,9 @@ let package = Package(
                 .byName(name: "Tauri"),
                 .byName(name: "LaraNative"),
             ],
-            path: "Sources")
+            path: "Sources",
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
+            ])
     ]
 )

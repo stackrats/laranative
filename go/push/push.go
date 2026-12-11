@@ -39,6 +39,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -332,6 +333,9 @@ func (s *Sender) APNs(p8 []byte, keyID, teamID, topic string) (*Sender, error) {
 	key, ok := parsed.(*ecdsa.PrivateKey)
 	if err != nil || !ok {
 		return nil, errors.New("push: APNS_KEY isn't an APNs key (.p8)")
+	}
+	if key.Curve != elliptic.P256() {
+		return nil, errors.New("push: APNS_KEY must use the P-256 curve (.p8)")
 	}
 	copied := *s
 	copied.apns = &apns{

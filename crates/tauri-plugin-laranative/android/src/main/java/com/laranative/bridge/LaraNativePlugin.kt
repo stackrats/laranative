@@ -257,7 +257,7 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
 
     @Command
     fun listen(invoke: Invoke) {
-        EventSink.channel = invoke.parseArgs(ListenArgs::class.java).channel
+        EventSink.attach(invoke.parseArgs(ListenArgs::class.java).channel)
         NetworkWatcher.start(activity)
         activity.runOnUiThread {
             // What plugins kept for when Rust listens, such as the notification tap that opened the app...

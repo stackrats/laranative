@@ -14,7 +14,9 @@ extension Functions {
                 do {
                     let player = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
                     Self.player?.stop()
-                    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.playback, mode: .spokenAudio)
+                    try session.setActive(true)
                     guard player.play() else {
                         call.fail(FunctionError("PLAYBACK_FAILED", "The recording couldn’t be played"))
                         return

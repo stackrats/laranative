@@ -227,7 +227,7 @@ pub(crate) async fn usb_proof(link: &ConnectLink, nonce: &str) -> Option<String>
 }
 
 pub(crate) async fn build_status(link: &ConnectLink) -> Option<Value> {
-    if link.url.scheme() != "http" {
+    if link.url.scheme() != "http" || link.token.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return None;
     }
     tokio::time::timeout(Duration::from_secs(2), async {
@@ -315,6 +315,9 @@ fn safe_name(name: &str) -> String {
 }
 
 async fn connect(url: &Url) -> Result<tokio::net::TcpStream, String> {
+    if url.scheme() != "http" {
+        return Err("plain file transfers only support http:// dev servers".to_owned());
+    }
     let address = (url.host_str().unwrap_or_default().to_owned(), url.port_or_known_default().unwrap_or(80));
     tokio::time::timeout(Duration::from_secs(10), tokio::net::TcpStream::connect(address))
         .await
@@ -626,6 +629,13 @@ pub(crate) mod tests {
             assert_eq!(path.parent(), Some(cache.join("laranative-dev").as_path()), "{name}");
         }
         assert_eq!(safe_name("photo 1.jpg"), "photo-1.jpg");
+    }
+
+    #[tokio::test]
+    async fn plain_transfers_refuse_https_urls() {
+        let url = Url::parse("https://127.0.0.1:443/_native/dev/files").unwrap();
+        let error = connect(&url).await.unwrap_err();
+        assert!(error.contains("http://"), "{error}");
     }
 
     #[test]

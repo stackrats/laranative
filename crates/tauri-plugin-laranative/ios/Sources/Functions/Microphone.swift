@@ -107,8 +107,15 @@ private final class Recording: NSObject, AVAudioRecorderDelegate {
     private let id: String?
     private let event: String
     private var timer: Timer?
+    private var interruptionObserver: NSObjectProtocol?
     private(set) var paused = false
     private var finished = false
+
+    deinit {
+        if let observer = interruptionObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
 
     private init(recorder: AVAudioRecorder, id: String?, event: String) {
         self.recorder = recorder
@@ -138,6 +145,29 @@ private final class Recording: NSObject, AVAudioRecorderDelegate {
             throw FunctionError("UNAVAILABLE", "The microphone didn't start recording")
         }
         current = recording
+        recording.interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: session,
+            queue: .main
+        ) { [weak recording] notification in
+            guard let recording,
+                let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                let type = AVAudioSession.InterruptionType(rawValue: rawType)
+            else { return }
+            switch type {
+            case .began:
+                recording.pause()
+            case .ended:
+                let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
+                if options.contains(.shouldResume) {
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    recording.resume()
+                }
+            @unknown default:
+                break
+            }
+        }
         // It stops by itself at its limit, which time paused doesn't count towards...
         if let limit {
             recording.timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak recording] _ in
@@ -170,6 +200,10 @@ private final class Recording: NSObject, AVAudioRecorderDelegate {
         guard !finished else { return }
         finished = true
         timer?.invalidate()
+        if let observer = interruptionObserver {
+            NotificationCenter.default.removeObserver(observer)
+            interruptionObserver = nil
+        }
         recorder.stop()
         if Recording.current === self { Recording.current = nil }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

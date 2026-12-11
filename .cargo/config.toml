@@ -1,3 +1,0 @@
-[build]
-# Leave headroom for the rest of the machine; laravel-rust is a large compile.
-jobs = 10

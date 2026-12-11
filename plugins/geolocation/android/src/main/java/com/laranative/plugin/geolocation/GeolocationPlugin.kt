@@ -58,6 +58,10 @@ class GeolocationPlugin : NativePlugin {
             return
         }
         val manager = context.getSystemService(LocationManager::class.java)
+        if (manager == null) {
+            reply.fail("POSITION_UNAVAILABLE", "Location services aren't available on this device")
+            return
+        }
         val fine = plugin.granted(FINE)
         val providers = buildList {
             if (fine && args.optBoolean("enableHighAccuracy", true)) add(LocationManager.GPS_PROVIDER)

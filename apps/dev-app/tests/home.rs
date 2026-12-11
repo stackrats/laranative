@@ -70,6 +70,7 @@ async fn home_offers_a_scan_a_pasted_link_and_how_it_works(app: Application) -> 
             .has("image")
             .taps("Scan QR code", "/scan")
             .taps("Connect", "/connect")
+            .taps("Privacy policy", "https://laranative.com/privacy")
             .sees("Run laranative dev")
             .sees("LaraNative Dev 9.8.7")
             .doesnt_see("Recent");

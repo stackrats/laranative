@@ -167,7 +167,16 @@ fi
 # ...and the application interface's tests build abi/example/minimal.c with the system's C compiler.
 step "Rust tests, with the runtime suite against Laravel Rust${go:+ and Laravel Go}"
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+settings=""
+cleanup() {
+    rm -f "$log"
+    if [[ -n "$settings" && -f "$settings.check" ]]; then
+        mv -f "$settings.check" "$settings"
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if ! scripts/capped cargo test --workspace --features "$features" --quiet >"$log" 2>&1; then
     grep -E -A20 '^(failures:|error)|ran out of|panicked' "$log" | head -80
     exit 1
@@ -192,7 +201,7 @@ if ! $quick; then
         fi
         # Every plugin's library joins the build while it compiles (scripts/plugins.settings.gradle),
         # LaraNative Dev's own or not...
-        settings="$android_project/tauri.settings.gradle"
+        settings="$PWD/$android_project/tauri.settings.gradle"
         cp "$settings" "$settings.check"
         echo "apply from: '$PWD/scripts/plugins.settings.gradle'" >>"$settings"
         tasks=(:tauri-plugin-laranative:compileDebugKotlin)
@@ -201,7 +210,7 @@ if ! $quick; then
         done
         compiled=true
         (cd "$android_project" && ANDROID_HOME="$sdk" "$OLDPWD/scripts/capped" ./gradlew --quiet "${tasks[@]}") || compiled=false
-        mv "$settings.check" "$settings"
+        mv -f "$settings.check" "$settings"
         $compiled
     fi
 fi

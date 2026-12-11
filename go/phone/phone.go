@@ -47,9 +47,11 @@ import (
 )
 
 var (
-	options func() laravel.Options
-	app     *laravel.App
-	running = make(chan struct{})
+	options   func() laravel.Options
+	app       *laravel.App
+	running   = make(chan struct{})
+	startOnce sync.Once
+	startErr  error
 	// suitePackages is what a build for LaraNative's runtime suite adds to the application.
 	suitePackages []laravel.Package
 )
@@ -75,6 +77,20 @@ type setup struct {
 }
 
 func start(raw string) error {
+	startOnce.Do(func() {
+		defer close(running)
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("panic while starting the application", "panic", r)
+				startErr = fmt.Errorf("panic while starting the application: %v", r)
+			}
+		}()
+		startErr = boot(raw)
+	})
+	return startErr
+}
+
+func boot(raw string) error {
 	if options == nil {
 		return errors.New("the phone build's main package didn't call phone.Use(bootstrap.Options)")
 	}
@@ -126,7 +142,6 @@ func start(raw string) error {
 	}
 
 	app = started
-	close(running)
 	if o.Env.String("QUEUE_CONNECTION", "") == "database" {
 		go work()
 	}
@@ -169,6 +184,9 @@ func appKey(basePath string) (string, error) {
 	if saved, err := os.ReadFile(path); err == nil && strings.TrimSpace(string(saved)) != "" {
 		return strings.TrimSpace(string(saved)), nil
 	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return "", fmt.Errorf("couldn't create %s for the application's key: %w", filepath.Dir(path), err)
+	}
 	key := crypt.GenerateKey(crypt.AES256CBC)
 	if err := os.WriteFile(path, []byte(key), 0o600); err != nil {
 		return "", fmt.Errorf("couldn't keep the application's key in %s: %w", path, err)
@@ -180,8 +198,22 @@ func appKey(basePath string) (string, error) {
 // phone has no other process to run one in. It works the queue until it's empty, then looks again
 // after queueIdle, as Laravel Rust's runtime does.
 func work() {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in queue worker", "panic", r)
+		}
+	}()
 	for {
-		if err := app.Call(context.Background(), console.New(nil, io.Discard, io.Discard), "queue:work", "--stop-when-empty"); err != nil {
+		err := func() (err error) {
+			defer func() {
+				if r := recover(); r != nil {
+					slog.Error("panic while working queue", "panic", r)
+					err = fmt.Errorf("panic: %v", r)
+				}
+			}()
+			return app.Call(context.Background(), console.New(nil, io.Discard, io.Discard), "queue:work", "--stop-when-empty")
+		}()
+		if err != nil {
 			slog.Error("the queue worker failed; trying again in half a minute", "error", err)
 			time.Sleep(30 * time.Second)
 			continue
@@ -203,6 +235,9 @@ const backgroundWait = time.Minute
 // that job still runs, so the queue's sizes say when it's done.
 func workQueue() {
 	<-running
+	if app == nil {
+		return
+	}
 	deadline := time.Now().Add(backgroundWait)
 	for {
 		if err := app.Call(context.Background(), console.New(nil, io.Discard, io.Discard), "queue:work", "--stop-when-empty"); err != nil {
@@ -238,9 +273,19 @@ func jobsLeft() (int64, bool) {
 // tick runs the application's ticks meant for its server, as serve would: the phone app serves
 // the application's requests.
 func tick() {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in tick scheduler", "panic", r)
+		}
+	}()
 	host := laravel.Host{Kind: laravel.HostServer}
 	for _, t := range app.Ticks() {
 		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					slog.Error("panic in tick", "tick", t.Name, "panic", r)
+				}
+			}()
 			wait := t.Every
 			if t.Immediately {
 				wait = 0
@@ -248,12 +293,19 @@ func tick() {
 			for {
 				time.Sleep(wait)
 				wait = t.Every
-				if t.When != nil && !t.When(host) {
-					continue
-				}
-				if err := t.Run(app.Context(context.Background())); err != nil {
-					slog.Error("a tick failed", "tick", t.Name, "error", err)
-				}
+				func() {
+					defer func() {
+						if r := recover(); r != nil {
+							slog.Error("a tick panicked", "tick", t.Name, "panic", r)
+						}
+					}()
+					if t.When != nil && !t.When(host) {
+						return
+					}
+					if err := t.Run(app.Context(context.Background())); err != nil {
+						slog.Error("a tick failed", "tick", t.Name, "error", err)
+					}
+				}()
 			}
 		}()
 	}
@@ -262,10 +314,22 @@ func tick() {
 // scheduleEachMinute runs the tasks due, as `schedule:run` from cron would: as the app starts, then
 // at the start of each minute while it runs.
 func scheduleEachMinute() {
-	for {
-		if err := app.Call(context.Background(), console.New(nil, io.Discard, io.Discard), "schedule:run"); err != nil {
-			slog.Error("a scheduled task failed", "error", err)
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in minute scheduler", "panic", r)
 		}
+	}()
+	for {
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					slog.Error("a scheduled task panicked", "panic", r)
+				}
+			}()
+			if err := app.Call(context.Background(), console.New(nil, io.Discard, io.Discard), "schedule:run"); err != nil {
+				slog.Error("a scheduled task failed", "error", err)
+			}
+		}()
 		now := time.Now()
 		time.Sleep(now.Truncate(time.Minute).Add(time.Minute).Sub(now))
 	}
@@ -273,7 +337,13 @@ func scheduleEachMinute() {
 
 // handle answers one HTTP/1.1 request with an HTTP/1.1 response, through the application's
 // handler, in memory.
-func handle(raw []byte) []byte {
+func handle(raw []byte) (out []byte) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in handle", "panic", r)
+			out = respond(http.StatusInternalServerError, fmt.Sprintf("panic: %v", r))
+		}
+	}()
 	request, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(raw)))
 	if err != nil {
 		return respond(http.StatusBadRequest, "The request couldn't be read: "+err.Error())
@@ -282,6 +352,13 @@ func handle(raw []byte) []byte {
 	case <-running:
 	default:
 		return respond(http.StatusServiceUnavailable, "The application is still starting.")
+	}
+	if app == nil {
+		msg := "The application failed to start."
+		if startErr != nil {
+			msg = "The application failed to start: " + startErr.Error()
+		}
+		return respond(http.StatusInternalServerError, msg)
 	}
 	request.RemoteAddr = "127.0.0.1:0"
 
@@ -294,11 +371,11 @@ func handle(raw []byte) []byte {
 	response.Header.Del("Transfer-Encoding")
 	response.Body = io.NopCloser(bytes.NewReader(body))
 
-	var out bytes.Buffer
-	if err := response.Write(&out); err != nil {
+	var buf bytes.Buffer
+	if err := response.Write(&buf); err != nil {
 		return respond(http.StatusInternalServerError, "The response couldn't be written: "+err.Error())
 	}
-	return out.Bytes()
+	return buf.Bytes()
 }
 
 func respond(status int, message string) []byte {
@@ -318,6 +395,12 @@ func respond(status int, message string) []byte {
 // dispatch runs the application's listeners for a native event.
 func dispatch(name string, payload json.RawMessage) error {
 	<-running
+	if app == nil {
+		if startErr != nil {
+			return startErr
+		}
+		return errors.New("the application failed to start")
+	}
 	return event.Dispatch(app.Context(context.Background()), laranative.NativeEvent{Name: name, Payload: payload})
 }
 
@@ -350,7 +433,9 @@ func (s shell) Call(ctx context.Context, function string, parameters json.RawMes
 	waiting.Store(id, answered)
 	defer waiting.Delete(id)
 
-	s.bridge.invoke(id, function, parameters)
+	if !s.bridge.invoke(id, function, parameters) {
+		return nil, laranative.ErrUnavailable
+	}
 	select {
 	case result := <-answered:
 		return result.result, result.err
@@ -360,23 +445,30 @@ func (s shell) Call(ctx context.Context, function string, parameters json.RawMes
 }
 
 func answer(id uint64, result json.RawMessage, kind int) {
-	pending, ok := waiting.Load(id)
+	pending, ok := waiting.LoadAndDelete(id)
 	if !ok {
 		return
 	}
 	answered := pending.(chan outcome)
+	var out outcome
 	switch kind {
 	case 0:
-		answered <- outcome{result: result}
+		out = outcome{result: result}
 	case 2:
-		answered <- outcome{err: laranative.ErrUnavailable}
+		out = outcome{err: laranative.ErrUnavailable}
 	default:
 		var failure struct {
 			Function string `json:"function"`
 			Code     string `json:"code"`
 			Message  string `json:"message"`
 		}
-		_ = json.Unmarshal(result, &failure)
-		answered <- outcome{err: &laranative.Error{Function: failure.Function, Code: failure.Code, Message: failure.Message}}
+		if err := json.Unmarshal(result, &failure); err != nil && len(bytes.TrimSpace(result)) > 0 {
+			failure.Message = string(result)
+		}
+		out = outcome{err: &laranative.Error{Function: failure.Function, Code: failure.Code, Message: failure.Message}}
+	}
+	select {
+	case answered <- out:
+	default:
 	}
 }

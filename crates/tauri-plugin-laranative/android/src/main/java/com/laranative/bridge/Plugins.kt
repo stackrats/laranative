@@ -23,11 +23,13 @@ import org.json.JSONObject
 fun registerNativeFunctions(activity: FragmentActivity) {
     fun register(name: String, function: NativeFunction) = NativeFunctions.register(name, LARANATIVE, function)
 
+    val appContext = activity.applicationContext
+
     val dialogs = Dialogs(activity)
     register("Dialog.Alert") { dialogs.alert(it) }
     register("Dialog.Toast") { dialogs.toast(it) }
 
-    val device = Device(activity)
+    val device = Device(appContext)
     register("Device.GetId") { device.id() }
     register("Device.GetInfo") { device.info() }
     register("Device.GetBatteryInfo") { device.battery() }
@@ -43,7 +45,7 @@ fun registerNativeFunctions(activity: FragmentActivity) {
     register("Share.Url") { share.url(it) }
     register("Share.File") { share.file(it) }
 
-    val files = Files(activity)
+    val files = Files(appContext)
     register("File.Move") { files.move(it) }
     register("File.Copy") { files.copy(it) }
 
@@ -65,7 +67,7 @@ fun registerNativeFunctions(activity: FragmentActivity) {
     register("Clipboard.WriteText") { clipboard.write(it) }
     register("Clipboard.ReadText") { clipboard.read() }
 
-    val network = Network(activity)
+    val network = Network(appContext)
     register("Network.Status") { network.status() }
 
     val settings = AppSettings(activity)
@@ -87,11 +89,11 @@ fun registerNativeFunctions(activity: FragmentActivity) {
     }
 
     // Time in the background, once the phone is online...
-    register("Background.WhenOnline", BackgroundFunctions.WhenOnline(activity))
+    register("Background.WhenOnline", BackgroundFunctions.WhenOnline(appContext))
     register("Background.Finished", BackgroundFunctions.Finished)
 
     // ...and secrets, in the Android Keystore.
-    register("SecureStorage.Set", SecureStorageFunctions.Set(activity))
-    register("SecureStorage.Get", SecureStorageFunctions.Get(activity))
-    register("SecureStorage.Delete", SecureStorageFunctions.Delete(activity))
+    register("SecureStorage.Set", SecureStorageFunctions.Set(appContext))
+    register("SecureStorage.Get", SecureStorageFunctions.Get(appContext))
+    register("SecureStorage.Delete", SecureStorageFunctions.Delete(appContext))
 }

@@ -276,21 +276,44 @@ internal object NativePlugins {
 
 /** Where events go: the channel Rust listens on. Plugins' services, which have no [PluginContext], send theirs here. */
 object EventSink {
+    private const val MAX_PENDING = 64
+    private val lock = Any()
+    private val pending = ArrayDeque<JSObject>()
+
     @Volatile
     internal var channel: Channel? = null
+        private set
+
+    /** Whether Rust is currently listening for events. */
+    val isListening: Boolean get() = channel != null
+
+    internal fun attach(channel: Channel) {
+        val replay: List<JSObject>
+        synchronized(lock) {
+            this.channel = channel
+            replay = pending.toList()
+            pending.clear()
+        }
+        replay.forEach { channel.send(it) }
+    }
 
     fun send(event: String, payload: JSONObject) = send(event, payload.toString())
 
     fun send(event: String, payloadJson: String) {
-        val channel = channel ?: run {
-            Log.w("NativeBridge", "No listener for the event $event")
-            return
-        }
         val payload = try {
             JSONObject(payloadJson)
         } catch (error: Exception) {
             JSONObject().put("value", payloadJson)
         }
-        channel.send(JSObject().put("event", event).put("payload", payload))
+        val message = JSObject().put("event", event).put("payload", payload)
+        val target = synchronized(lock) {
+            val current = channel
+            if (current == null) {
+                if (pending.size >= MAX_PENDING) pending.removeFirst()
+                pending.addLast(message)
+            }
+            current
+        }
+        target?.send(message)
     }
 }

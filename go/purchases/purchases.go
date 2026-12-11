@@ -4,6 +4,7 @@
 package purchases
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -38,7 +39,11 @@ func Products(ctx context.Context, ids ...string) ([]Product, error) {
 	var result struct {
 		Products []Product `json:"products"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return nil, &laranative.UnexpectedError{Function: "Purchases.Products", Details: err.Error()}
+		}
+	}
 	return result.Products, nil
 }
 
@@ -51,7 +56,11 @@ func Buy(ctx context.Context, id string) (Purchase, bool, error) {
 	var result struct {
 		Purchase *Purchase `json:"purchase"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return Purchase{}, false, &laranative.UnexpectedError{Function: "Purchases.Buy", Details: err.Error()}
+		}
+	}
 	if result.Purchase == nil {
 		return Purchase{}, false, nil
 	}
@@ -67,7 +76,11 @@ func Owned(ctx context.Context) ([]Purchase, error) {
 	var result struct {
 		Purchases []Purchase `json:"purchases"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return nil, &laranative.UnexpectedError{Function: "Purchases.Owned", Details: err.Error()}
+		}
+	}
 	return result.Purchases, nil
 }
 

@@ -11,7 +11,7 @@
 //!     })
 //! ```
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use base64::Engine;
@@ -37,9 +37,38 @@ const STREAM_COMMAND: &str = "laranative_stream";
 const STREAM_CANCEL_COMMAND: &str = "laranative_stream_cancel";
 const REQUEST_ID_HEADER: &str = "x-laranative-request-id";
 
+const MAX_STASHED_BODIES: usize = 64;
+const MAX_STASHED_BODY_BYTES: usize = 32 * 1024 * 1024;
+
 /// Request bodies the page sent ahead over IPC, until their requests arrive.
 #[derive(Default)]
-struct BodyStash(Mutex<HashMap<String, Bytes>>);
+struct BodyStash(Mutex<StashedBodies>);
+
+#[derive(Default)]
+struct StashedBodies {
+    order: VecDeque<String>,
+    bodies: HashMap<String, Bytes>,
+}
+
+impl StashedBodies {
+    fn insert(&mut self, id: String, body: Bytes) {
+        if self.bodies.contains_key(&id) {
+            self.order.retain(|existing| existing != &id);
+        }
+        while self.bodies.len() >= MAX_STASHED_BODIES {
+            let Some(oldest) = self.order.pop_front() else { break };
+            self.bodies.remove(&oldest);
+        }
+        self.order.push_back(id.clone());
+        self.bodies.insert(id, body);
+    }
+
+    fn remove(&mut self, id: &str) -> Option<Bytes> {
+        let body = self.bodies.remove(id)?;
+        self.order.retain(|existing| existing != id);
+        Some(body)
+    }
+}
 
 /// Responses streaming to the page, by id, to stop when it stops reading.
 #[derive(Default)]
@@ -480,21 +509,27 @@ fn stash_body<R: Runtime>(invoke: Invoke<R>) {
         InvokeBody::Json(json) => serde_json::from_value::<Stashed>(json.clone()).ok(),
         InvokeBody::Raw(_) => None,
     };
-    let Some((id, body)) = stashed.and_then(|stashed| {
-        let body = base64::engine::general_purpose::STANDARD.decode(stashed.body).ok()?;
-        Some((stashed.id, Bytes::from(body)))
-    }) else {
+    let Some(stashed) = stashed else {
         invoke.resolver.reject("expected `{ id, body }` with a base64 body");
         return;
     };
+    if stashed.body.len() > (MAX_STASHED_BODY_BYTES / 3 + 1) * 4 {
+        invoke.resolver.reject("request body exceeds maximum allowed size");
+        return;
+    }
+    let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(stashed.body) else {
+        invoke.resolver.reject("expected `{ id, body }` with a base64 body");
+        return;
+    };
+    if decoded.len() > MAX_STASHED_BODY_BYTES {
+        invoke.resolver.reject("request body exceeds maximum allowed size");
+        return;
+    }
+    let (id, body) = (stashed.id, Bytes::from(decoded));
 
     match invoke.message.webview().try_state::<BodyStash>() {
         Some(stash) => {
             let mut bodies = stash.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            // A body whose request never came shouldn't stay forever...
-            if bodies.len() > 64 {
-                bodies.clear();
-            }
             bodies.insert(id, body);
             invoke.resolver.resolve(());
         }
@@ -591,4 +626,24 @@ fn cancel_stream<R: Runtime>(invoke: Invoke<R>) {
         task.abort();
     }
     invoke.resolver.resolve(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_stash_evicts_only_the_oldest_entry() {
+        let mut stash = StashedBodies::default();
+        for index in 0..=MAX_STASHED_BODIES {
+            stash.insert(format!("req-{index}"), Bytes::from(format!("body-{index}")));
+        }
+        assert_eq!(stash.bodies.len(), MAX_STASHED_BODIES);
+        assert_eq!(stash.remove("req-0"), None, "oldest entry was evicted");
+        assert_eq!(stash.remove("req-1"), Some(Bytes::from("body-1")), "newer entries stay");
+        assert_eq!(
+            stash.remove(&format!("req-{MAX_STASHED_BODIES}")),
+            Some(Bytes::from(format!("body-{MAX_STASHED_BODIES}")))
+        );
+    }
 }

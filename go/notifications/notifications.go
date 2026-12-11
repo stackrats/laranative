@@ -3,6 +3,7 @@
 package notifications
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"time"
@@ -75,7 +76,11 @@ func RegisterForPush(ctx context.Context) (string, error) {
 	var result struct {
 		DeviceToken *string `json:"deviceToken"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return "", &laranative.UnexpectedError{Function: function, Details: err.Error()}
+		}
+	}
 	if result.DeviceToken == nil {
 		return "", &laranative.UnexpectedError{Function: function, Details: "no deviceToken in " + string(answer)}
 	}
@@ -91,7 +96,11 @@ func CanPush(ctx context.Context) (bool, error) {
 	var result struct {
 		Configured bool `json:"configured"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return false, &laranative.UnexpectedError{Function: "Notifications.PushConfigured", Details: err.Error()}
+		}
+	}
 	return result.Configured, nil
 }
 
@@ -170,7 +179,11 @@ func Pending(ctx context.Context) ([]json.RawMessage, error) {
 		return nil, err
 	}
 	pending := []json.RawMessage{}
-	_ = json.Unmarshal(answer, &pending)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &pending); err != nil {
+			return nil, &laranative.UnexpectedError{Function: "Notifications.Pending", Details: err.Error()}
+		}
+	}
 	if pending == nil {
 		pending = []json.RawMessage{}
 	}
@@ -195,7 +208,11 @@ func granted(ctx context.Context, function string) (bool, error) {
 	var result struct {
 		PermissionState string `json:"permissionState"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return false, &laranative.UnexpectedError{Function: function, Details: err.Error()}
+		}
+	}
 	return result.PermissionState == "granted", nil
 }
 

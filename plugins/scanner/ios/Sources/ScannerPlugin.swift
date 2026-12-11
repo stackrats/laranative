@@ -78,7 +78,13 @@ final class ScannerPlugin: NativePlugin {
 
 /// The camera, full screen, reading the first code it sees.
 final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    private static let supportedTypes: [AVMetadataObject.ObjectType] = [
+        .qr, .ean13, .ean8, .upce, .code128, .code39, .code39Mod43, .code93,
+        .codabar, .dataMatrix, .itf14, .interleaved2of5, .pdf417, .aztec,
+    ]
+
     private let session = AVCaptureSession()
+    private let sessionQueue = DispatchQueue(label: "com.laranative.scanner.session")
     private let done: ((content: String, format: String)?) -> Void
     private var preview: AVCaptureVideoPreviewLayer?
     private var finished = false
@@ -93,7 +99,8 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
         guard session.canAddOutput(output) else { return }
         session.addOutput(output)
         output.setMetadataObjectsDelegate(self, queue: .main)
-        output.metadataObjectTypes = output.availableMetadataObjectTypes
+        let available = Set(output.availableMetadataObjectTypes)
+        output.metadataObjectTypes = Self.supportedTypes.filter { available.contains($0) }
         ready = true
     }
 
@@ -119,7 +126,7 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
             cancel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -32),
         ])
         // Starting the camera takes a moment, and mustn't hold up the screen...
-        DispatchQueue.global(qos: .userInitiated).async { [session] in session.startRunning() }
+        sessionQueue.async { [session] in session.startRunning() }
     }
 
     override func viewDidLayoutSubviews() {
@@ -139,7 +146,9 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
     func finish(_ code: (content: String, format: String)?) {
         guard !finished else { return }
         finished = true
-        DispatchQueue.global(qos: .userInitiated).async { [session] in session.stopRunning() }
+        sessionQueue.async { [session] in
+            if session.isRunning { session.stopRunning() }
+        }
         dismiss(animated: true)
         done(code)
     }

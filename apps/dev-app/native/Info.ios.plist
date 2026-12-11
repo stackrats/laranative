@@ -6,10 +6,10 @@
 <dict>
     <key>NSLocalNetworkUsageDescription</key>
     <string>LaraNative Dev loads your app from your computer, on the same Wi-Fi.</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>NSAppTransportSecurity</key>
     <dict>
-        <key>NSAllowsArbitraryLoads</key>
-        <true/>
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>

@@ -9,7 +9,8 @@ anything bigger than a fix, open an issue first, so we can agree on the shape be
 - **Android Studio**, for its Android SDK and Java. `laranative doctor` checks the rest.
 - **Node.js**, for the examples' web pages and the dev console.
 - **Go 1.27**, for LaraNative for Go (`go/`) and the `hello-go` example.
-- **A Mac with Xcode**, for iOS. Without one, CI builds the Swift for you on every push.
+- **A Mac with Xcode**, for iOS. Without one, CI builds the bridge's and every plugin's Swift on
+  pushes to `main` and manual runs.
 
 `docs/development.md` explains how the repository is laid out and how the pieces fit together.
 
@@ -20,8 +21,10 @@ scripts/check --fix
 ```
 
 It formats everything, then runs Clippy, every Rust and Go test, the conformance suite, both
-example frontends, and the Kotlin of the bridge and every plugin. It has to pass, and CI runs it again, along with
-the macOS, iOS and Windows builds.
+example frontends, and the Kotlin of the bridge and every plugin. It has to pass, and CI runs it
+again along with the Android builds (including every plugin's Kotlin) on every pull request; the
+starter kit, macOS/iOS (including every plugin's Swift), and Windows builds run on pushes to `main`
+and manual runs.
 
 A few rules keep the project working the same everywhere:
 

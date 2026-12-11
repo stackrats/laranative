@@ -85,7 +85,7 @@
             case 'native_event':
                 return `<span class="grow">← ${esc(String(e.event).split('\\').pop())}</span>`;
             case 'log':
-                return `<span class="${e.level === 'ERROR' ? 'bad' : e.level === 'WARN' ? 'warn' : 't'}">${e.level}</span><span class="grow">${esc(e.message)}</span>`;
+                return `<span class="${e.level === 'ERROR' ? 'bad' : e.level === 'WARN' ? 'warn' : 't'}">${esc(e.level)}</span><span class="grow">${esc(e.message)}</span>`;
             case 'phone':
                 return `<span class="grow">📱 ${esc(e.device)} ${e.connected ? 'connected' : 'disconnected'}</span>`;
             default:

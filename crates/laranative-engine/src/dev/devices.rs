@@ -512,8 +512,8 @@ impl Devices {
         if self.adb.is_none() {
             return Err("adb wasn't found: install Android SDK Platform-Tools.".to_owned());
         }
-        let name = format!("laranative-{}", random_text(6));
-        let password = random_text(10);
+        let name = format!("laranative-{}", random_text(6)?);
+        let password = random_text(10)?;
         let qr = super::host::qr_svg(&format!("WIFI:T:ADB;S:{name};P:{password};;"))
             .ok_or("The pairing code couldn't be drawn.")?;
         let pairing = Pairing { name: name.clone(), state: "waiting", message: String::new(), qr };
@@ -686,11 +686,11 @@ fn parse_mdns(text: &str) -> Vec<(String, String, String)> {
 }
 
 /// Random letters and digits, for a pairing code's name and password.
-fn random_text(length: usize) -> String {
+fn random_text(length: usize) -> Result<String, String> {
     const CHARACTERS: &[u8] = b"abcdefghijkmnpqrstuvwxyz23456789";
     let mut bytes = vec![0u8; length];
-    let _ = getrandom::fill(&mut bytes);
-    bytes.iter().map(|byte| CHARACTERS[usize::from(*byte) % CHARACTERS.len()] as char).collect()
+    getrandom::fill(&mut bytes).map_err(|error| format!("couldn't generate a pairing code: {error}"))?;
+    Ok(bytes.iter().map(|byte| CHARACTERS[usize::from(*byte) % CHARACTERS.len()] as char).collect())
 }
 
 /// The webview DevTools sockets in a device's `/proc/net/unix`.
@@ -930,7 +930,7 @@ mod tests {
             services[1],
             ("laranative-abc123".to_owned(), "_adb-tls-pairing._tcp".to_owned(), "192.0.2.40:41235".to_owned())
         );
-        assert_eq!(random_text(10).len(), 10);
+        assert_eq!(random_text(10).unwrap().len(), 10);
     }
 
     #[test]

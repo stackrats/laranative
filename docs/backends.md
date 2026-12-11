@@ -1,4 +1,4 @@
-# Backends: Laravel Rust now, Laravel Go next
+# Backends: Laravel Rust and Laravel Go
 
 LaraNative runs a Laravel application inside a phone app. Most of LaraNative never touches the
 framework. Only one boundary depends on the application's language, so another one plugs in
@@ -17,7 +17,7 @@ screen tap            │ a native form led to, native screens' JSON and host pa
                                       ▼                               │
                       ┌──────────── the backend: one per framework ────┴───────────────┐
                       │ Laravel Rust: an ApplicationBuilder, in this process            │
-                      │ Laravel Go (planned): a Go library, in this process             │
+                      │ Laravel Go: a Go library, in this process                       │
                       └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -57,7 +57,7 @@ crate for their side: `laranative::dialog::toast(..)`, `NativeEvent` in listener
 `laranative::view` for native screens. Its Laravel Rust parts (the event and the `Screen` response)
 are behind the same feature. What's left, the bridge and the screen protocol, serves any backend.
 
-## Laravel Go: the plan
+## Laravel Go: architecture and design
 
 [Laravel Go](https://laravel.com/go) is in beta:
 - It's built on `net/http`, and an application is an `http.Handler`.
@@ -202,15 +202,16 @@ of code and data:
 | **The app's API** | All of Laravel Rust's: `laranative.com/go` and its packages (`dialog`, `device`, `camera`, `geolocation`, `biometrics`, `notifications`, `scanner`, `securestorage`, `share`, `file`, `browser`, `clipboard`, `network`, `system`, `haptics`, `microphone`, `audio`, `background`, `links`, and `view` for native screens, as builders or as templates in `resources/views`). Held to `conformance/`, which Laravel Rust's API writes: every call, result, event helper and screen's JSON is the same, and `conformance/markup`'s templates make the same screens. |
 | **On the phone** | Requests in process; native calls; streamed responses (server-sent events) through the IPC channel, with the handler cancelled when the page stops reading; the queue beside the app, and worked until empty in its time in the background; the schedule each minute; ticks, as a server's. |
 | **On this computer** | `laranative dev`: the dev server loads the app built for this computer, with the project's `.env` (and SQLite and a key of its own when it has no database or key), and LaraNative Dev opens it. |
-| **Tooling** | `laranative install` recognises a Laravel Go app (`go.mod` requiring `go.laravel.com`) and writes the same `native/` a Laravel Rust app gets, with the Go app's `phone/main.go`, and requires `laranative.com/go`. `laranative-build`, from `native/build.rs`, builds the Go app for the platform Cargo builds for: Android (each ABI, with the NDK's clang) and this computer. `run android`, `--watch` and `plugin add` work as they do for Rust. |
+| **Tooling** | `laranative install` recognises a Laravel Go app (`go.mod` requiring `go.laravel.com`) and writes the same `native/` a Laravel Rust app gets, with the Go app's `phone/main.go`, and requires `laranative.com/go`. `laranative-build`, from `native/build.rs`, builds the Go app for the platform Cargo builds for: Android (each ABI, with the NDK's clang), iOS (`-buildmode=c-archive`, with Xcode's clang), and this computer. `run android`, `run ios`, `--watch` and `plugin add` work as they do for Rust. |
 | **Checked** | `scripts/check` runs the conformance suite and `examples/hello-go` in process. On the emulator, `hello-go`, written by `laranative install`, serves its page, makes a native call (a toast), and streams: a `fetch` of server-sent events gets each as it's sent and ends, and so does `EventSource`. |
 
 `laranative new my-app --go` makes one: it runs Laravel's CLI (`laravel new --go`), leaves the
 database out of `.env` so the dev server keeps the app's data in SQLite, and installs LaraNative.
 
 Still open:
-- **iOS**: `laranative-build` builds Android and this computer; iOS needs `-buildmode=c-archive`,
-  linked into the app on the Mac builder.
+- **iOS on a real iPhone**: `laranative-build` already builds iOS static archives (`-buildmode=c-archive`)
+  and `hello-go` runs on the iPhone simulator (see **iOS** above), but it hasn't been verified end
+  to end on a physical iPhone yet.
 - **A Go app's native calls in dev mode on a phone**: the dev server serves the Go app, but a
   phone hasn't yet run one of its native calls through it.
 - **Quest in Go**, for the same walk-throughs on Laravel Go.

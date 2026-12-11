@@ -1,5 +1,5 @@
 //! iOS, on a Mac with Xcode: build the app for the iPhone simulator, or for an iPhone connected to
-//! the Mac, install it there and open it. Elsewhere, a Mac builds it, as BuildBridge does.
+//! the Mac, install it there and open it.
 //!
 //! For the simulator, it runs Tauri's `ios build` for the simulator's architecture, installs the
 //! app with `simctl` and opens it, then follows what it prints. The simulator needs no signing:
@@ -63,9 +63,7 @@ pub fn run(
 /// it isn't yet, with the app's settings, plugins, icons and launch screen.
 fn prepare(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
     if !cfg!(target_os = "macos") {
-        return Err(Error::Toolchain(
-            "iOS apps are built on a Mac with Xcode: run this there, or build with BuildBridge".to_owned(),
-        ));
+        return Err(Error::Toolchain("iOS apps are built on a Mac with Xcode: run this there".to_owned()));
     }
     xcrun(&["--find", "simctl"]).map_err(|_| {
         Error::Toolchain("Xcode wasn't found: install it from the App Store, and open it once".to_owned())

@@ -14,7 +14,7 @@ events = ["LaraNative\\Notifications\\NotificationTapped"]
 
 [android]
 project = "android"
-permissions = ["android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM"]
+permissions = ["android.permission.POST_NOTIFICATIONS"]
 
 [ios]
 package = "ios"

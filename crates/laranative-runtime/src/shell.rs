@@ -159,7 +159,14 @@ pub fn init_logging(package: &'static str) {
     };
 
     let _ = tracing_subscriber::registry().with(filter).with(output).try_init();
-    std::panic::set_hook(Box::new(|panic| tracing::error!("{panic}")));
+    static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
+    PANIC_HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |panic| {
+            tracing::error!("{panic}");
+            previous(panic);
+        }));
+    });
 }
 
 /// The phone app, in an app's `native/src/lib.rs`: its name, and how its application starts.

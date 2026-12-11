@@ -4,6 +4,7 @@
 package calendar
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -77,7 +78,11 @@ func (e Event) Add(ctx context.Context) (Outcome, error) {
 	var result struct {
 		Outcome Outcome `json:"outcome"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return "", &laranative.UnexpectedError{Function: "Calendar.Add", Details: err.Error()}
+		}
+	}
 	switch result.Outcome {
 	case Saved, Cancelled, Opened:
 		return result.Outcome, nil

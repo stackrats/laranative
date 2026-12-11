@@ -6,16 +6,49 @@ import StoreKit
 /// signed transaction (a JWS), for the app's server to check with the App Store; then the app
 /// finishes it.
 final class PurchasesPlugin: NativePlugin {
+    private static let purchasesUpdated = "LaraNative\\Purchases\\Updated"
+
+    /// Observes out-of-band StoreKit 2 transaction updates (Ask to Buy approvals, renewals,
+    /// interrupted purchases, promo offers) for the lifetime of the plugin.
+    private var updates: Task<Void, Never>?
+
+    deinit {
+        updates?.cancel()
+    }
+
     func register(_ plugin: PluginContext) {
+        updates?.cancel()
+        updates = Task.detached(priority: .background) {
+            for await update in Transaction.updates {
+                guard case .verified(let transaction) = update else {
+                    NSLog("LaraNative: ignoring unverified StoreKit transaction update")
+                    continue
+                }
+                EventSink.send(
+                    Self.purchasesUpdated,
+                    ["purchases": [Self.json(transaction, token: update.jwsRepresentation)]])
+            }
+        }
+
         plugin.function("Purchases.Products") { call in
-            let ids = call.parameters["ids"] as? [String] ?? []
+            let ids = (call.parameters["ids"] as? [String] ?? [])
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            if ids.isEmpty {
+                call.answer(["products": [Any]()])
+                return
+            }
             self.store(call) {
                 let products = try await Product.products(for: ids)
                 call.answer(["products": products.map(Self.json)])
             }
         }
         plugin.function("Purchases.Buy") { call in
-            let id = call.string("id") ?? ""
+            let id = (call.string("id") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty else {
+                call.fail(FunctionError.invalid("id is required"))
+                return
+            }
             self.store(call) { try await self.buy(call, id) }
         }
         plugin.function("Purchases.Owned") { call in
@@ -30,14 +63,34 @@ final class PurchasesPlugin: NativePlugin {
             }
         }
         plugin.function("Purchases.Finish") { call in
-            let id = call.string("id") ?? ""
+            let id = (call.string("id") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty else {
+                call.fail(FunctionError.invalid("id is required"))
+                return
+            }
             self.store(call) {
+                var matched = false
+                var unverified = false
                 for await unfinished in Transaction.unfinished {
-                    if case .verified(let transaction) = unfinished, String(transaction.id) == id {
-                        await transaction.finish()
+                    switch unfinished {
+                    case .verified(let transaction):
+                        if String(transaction.id) == id {
+                            await transaction.finish()
+                            matched = true
+                        }
+                    case .unverified(let transaction, _):
+                        if String(transaction.id) == id {
+                            unverified = true
+                        }
                     }
                 }
-                call.answer()
+                if matched {
+                    call.answer()
+                } else if unverified {
+                    call.fail(FunctionError("PURCHASE_FAILED", "The App Store couldn't verify transaction `\(id)`"))
+                } else {
+                    call.fail(FunctionError("NOT_FOUND", "There's no unfinished transaction `\(id)`"))
+                }
             }
         }
     }

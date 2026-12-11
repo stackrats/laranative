@@ -134,9 +134,12 @@ pub fn send_files(
             .map_err(|error| Error::Toolchain(format!("couldn't send {path} to the phone: {error}")))?;
     }
     if !removed.is_empty() {
-        let paths: Vec<String> = removed.iter().map(|path| format!("{LARAVEL}/{path}")).collect();
-        shell_in_app(&adb, &device.serial, &app, &format!("rm -f {}", paths.join(" ")))
-            .map_err(|error| Error::Toolchain(format!("couldn't remove files on the phone: {error}")))?;
+        let paths: Vec<String> =
+            removed.iter().filter(|path| is_plain_path(path)).map(|path| format!("{LARAVEL}/{path}")).collect();
+        if !paths.is_empty() {
+            shell_in_app(&adb, &device.serial, &app, &format!("rm -f {}", paths.join(" ")))
+                .map_err(|error| Error::Toolchain(format!("couldn't remove files on the phone: {error}")))?;
+        }
     }
     let delivered = Delivered::Files { sent: changed.len(), removed: removed.len() };
     phone.files = now;
@@ -267,8 +270,28 @@ fn is_plain(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || "._-@+~".contains(c)) && name != ".."
 }
 
+/// Whether a relative path on the phone has only plain segments safe in shell commands.
+fn is_plain_path(path: &str) -> bool {
+    !path.is_empty() && path.split('/').all(is_plain)
+}
+
+/// Whether an Android application ID is safe to pass to `adb shell run-as`.
+fn is_valid_app_id(app: &str) -> bool {
+    !app.is_empty()
+        && !app.starts_with('.')
+        && !app.ends_with('.')
+        && !app.contains("..")
+        && app.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_'))
+}
+
 /// Send `file` into the app's data directory as `to`, which is written whole or not at all.
 fn send(adb: &str, serial: &str, app: &str, file: &Path, to: &str) -> io::Result<u64> {
+    if !is_valid_app_id(app) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("invalid app id: {app}")));
+    }
+    if !is_plain_path(to) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("unsafe phone path: {to}")));
+    }
     let bytes = std::fs::metadata(file)?.len();
     let (dir, name) = to.rsplit_once('/').unwrap_or((".", to));
     let script =
@@ -295,6 +318,9 @@ fn send(adb: &str, serial: &str, app: &str, file: &Path, to: &str) -> io::Result
 
 /// Run `script` as the app, in its data directory: only debug builds allow it.
 fn shell_in_app(adb: &str, serial: &str, app: &str, script: &str) -> io::Result<()> {
+    if !is_valid_app_id(app) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("invalid app id: {app}")));
+    }
     let output =
         Command::new(adb).args(["-s", serial, "shell", "-T", &format!("run-as {app} sh -c '{script}'")]).output()?;
     if output.status.success() {
@@ -394,12 +420,16 @@ fn zip_entries(path: &Path) -> io::Result<Vec<(String, u32)>> {
     let count = u16_at(&tail, end + 10);
     let size = u32_at(&tail, end + 12);
     let offset = u32_at(&tail, end + 16);
-    if count == u16::MAX || size == u32::MAX || offset == u32::MAX {
+    if count == u16::MAX
+        || size == u32::MAX
+        || offset == u32::MAX
+        || u64::from(offset).checked_add(u64::from(size)).is_none_or(|cd_end| cd_end > length)
+    {
         return Err(unreadable());
     }
 
     file.seek(SeekFrom::Start(offset.into()))?;
-    let mut directory = vec![0; size as usize];
+    let mut directory = vec![0; usize::try_from(size).map_err(|_| unreadable())?];
     file.read_exact(&mut directory)?;
     let mut entries = Vec::with_capacity(count.into());
     let mut at = 0;
@@ -530,5 +560,31 @@ mod tests {
     fn the_hash_kept_in_files_is_stable() {
         assert_eq!(fnv(FNV_OFFSET, b""), 0xcbf2_9ce4_8422_2325);
         assert_eq!(fnv(FNV_OFFSET, b"a"), 0xaf63_dc4c_8601_ec8c);
+    }
+
+    #[test]
+    fn zip_entries_rejects_oversized_central_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bad.apk");
+        // End-of-central-directory claiming 2 GiB central directory in a 22-byte file...
+        let mut bad = vec![0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 1, 0, 1, 0];
+        bad.extend(0x8000_0000_u32.to_le_bytes());
+        bad.extend(0_u32.to_le_bytes());
+        bad.extend([0, 0]);
+        std::fs::write(&path, bad).unwrap();
+        assert!(zip_entries(&path).is_err());
+    }
+
+    #[test]
+    fn app_ids_and_phone_paths_are_validated_before_shell_interpolation() {
+        assert!(is_valid_app_id("com.example.notes"));
+        assert!(is_valid_app_id("com.example.my_app"));
+        for bad in ["", "com.example;id", "com.example'id", "../evil", ".com.example"] {
+            assert!(!is_valid_app_id(bad), "{bad:?}");
+        }
+        assert!(is_plain_path("public/build/app-1.js"));
+        for bad in ["", "public/../etc/passwd", "public/a;rm -rf /", "public/it's.js", "/abs/path"] {
+            assert!(!is_plain_path(bad), "{bad:?}");
+        }
     }
 }

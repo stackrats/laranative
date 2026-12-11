@@ -69,6 +69,10 @@ impl std::error::Error for MarkupError {}
 
 type Result<T> = std::result::Result<T, MarkupError>;
 
+/// The deepest element nesting allowed in screen markup, preventing stack overflow on deeply
+/// nested input.
+const MAX_DEPTH: usize = 64;
+
 /// An element, as written.
 #[derive(Debug)]
 struct Element {
@@ -156,14 +160,17 @@ pub(super) fn screen(markup: &str) -> Result<Screen> {
                 attributes.done()?;
                 screen = screen.search(field);
             }
-            _ => screen = screen.child(node(child)?),
+            _ => screen = screen.child(node(child, 1)?),
         }
     }
     Ok(screen)
 }
 
 /// The node an element is, made with its builder.
-fn node(element: &Element) -> Result<Node> {
+fn node(element: &Element, depth: usize) -> Result<Node> {
+    if depth > MAX_DEPTH {
+        return Err(MarkupError::new(element.line, format!("markup is nested deeper than {MAX_DEPTH} elements")));
+    }
     let mut attributes = Attributes::of(element);
     let key = attributes.string("key");
     let content = || words(element);
@@ -281,7 +288,7 @@ fn node(element: &Element) -> Result<Node> {
             node.into()
         }
         "grid" => {
-            let mut node = grid(nodes(element)?);
+            let mut node = grid(nodes(element, depth)?);
             if let Some(columns) = attributes.number("columns")? {
                 node = node.columns(columns);
             }
@@ -292,7 +299,7 @@ fn node(element: &Element) -> Result<Node> {
         }
         "icon" => icon_node(&mut attributes)?.into(),
         "row" => {
-            let mut node = row(nodes(element)?);
+            let mut node = row(nodes(element, depth)?);
             if let Some(spacing) = attributes.number("spacing")? {
                 node = node.spacing(spacing);
             }
@@ -302,7 +309,7 @@ fn node(element: &Element) -> Result<Node> {
             node.into()
         }
         "column" => {
-            let mut node = column(nodes(element)?);
+            let mut node = column(nodes(element, depth)?);
             if let Some(spacing) = attributes.number("spacing")? {
                 node = node.spacing(spacing);
             }
@@ -315,14 +322,14 @@ fn node(element: &Element) -> Result<Node> {
             node.into()
         }
         "card" => {
-            let mut node = card(nodes(element)?);
+            let mut node = card(nodes(element, depth)?);
             if let Some(on) = attributes.action()? {
                 node = node.on(on);
             }
             node.into()
         }
         "section" => {
-            let mut node = section(nodes(element)?);
+            let mut node = section(nodes(element, depth)?);
             if let Some(title) = attributes.string("title") {
                 node = node.title(title);
             }
@@ -633,7 +640,7 @@ fn node(element: &Element) -> Result<Node> {
             node.into()
         }
         "disclosure" => {
-            let mut node = disclosure(attributes.required("title")?, nodes(element)?);
+            let mut node = disclosure(attributes.required("title")?, nodes(element, depth)?);
             if let Some(subtitle) = attributes.string("subtitle") {
                 node = node.subtitle(subtitle);
             }
@@ -648,7 +655,7 @@ fn node(element: &Element) -> Result<Node> {
                 if child.name != "tab" {
                     return Err(unexpected(child, &child.name, "a <tab>"));
                 }
-                panes.push(tab_of(child)?);
+                panes.push(tab_of(child, depth)?);
             }
             let mut node = tabs(panes);
             if let Some(name) = attributes.string("name") {
@@ -663,7 +670,7 @@ fn node(element: &Element) -> Result<Node> {
             node.into()
         }
         "pager" => {
-            let mut node = pager(nodes(element)?);
+            let mut node = pager(nodes(element, depth)?);
             if let Some(name) = attributes.string("name") {
                 node = node.name(name);
             }
@@ -787,11 +794,11 @@ fn choices(element: &Element) -> Result<Vec<Choice>> {
     Ok(found)
 }
 
-fn tab_of(element: &Element) -> Result<Tab> {
+fn tab_of(element: &Element, depth: usize) -> Result<Tab> {
     let mut attributes = Attributes::of(element);
     let value = attributes.required("value")?;
     let label = attributes.required("label")?;
-    let mut pane = tab(value, label, nodes(element)?);
+    let mut pane = tab(value, label, nodes(element, depth)?);
     if let Some(name) = attributes.string("icon") {
         pane = pane.icon(name);
     }
@@ -843,8 +850,8 @@ fn menu_items(element: &Element) -> Result<Vec<MenuItem>> {
 }
 
 /// The nodes `element` holds.
-fn nodes(element: &Element) -> Result<Vec<Node>> {
-    elements(element)?.into_iter().map(node).collect()
+fn nodes(element: &Element, depth: usize) -> Result<Vec<Node>> {
+    elements(element)?.into_iter().map(|child| node(child, depth + 1)).collect()
 }
 
 /// The elements `element` holds, beside its words: an item's menu, say, beside its title.
@@ -1195,6 +1202,12 @@ fn parse(markup: &str) -> Result<Element> {
                             parent.children.push(Content::Break);
                         }
                     } else {
+                        if stack.len() >= MAX_DEPTH {
+                            return Err(MarkupError::new(
+                                line,
+                                format!("markup is nested deeper than {MAX_DEPTH} elements"),
+                            ));
+                        }
                         stack.push(Element { name, line, attributes, children: Vec::new() });
                     }
                     break;
@@ -1406,5 +1419,14 @@ mod tests {
                     "confirm": { "title": "Delete?", "message": "It's gone.", "button": "Delete", "destructive": true } })
         );
         assert_eq!(made["body"][1]["on"]["confirm"], json!({ "title": "Leave?", "button": "Leave" }));
+    }
+
+    #[test]
+    fn deeply_nested_markup_is_rejected() {
+        let open = "<column>".repeat(MAX_DEPTH + 10);
+        let close = "</column>".repeat(MAX_DEPTH + 10);
+        let markup = format!("<screen>{open}<text>hi</text>{close}</screen>");
+        let error = screen(&markup).unwrap_err().to_string();
+        assert!(error.contains("nested deeper"), "{error}");
     }
 }

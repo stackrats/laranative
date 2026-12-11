@@ -16,6 +16,10 @@ import com.laranative.bridge.answerLater
 import com.laranative.plugin.notifications.Reminders
 import org.json.JSONObject
 
+/** SharedPreferences backing store for push tokens rotated while the app isn't listening. */
+private const val PUSH_PREFS = "laranative-push"
+private const val PENDING_TOKEN = "pending_token"
+
 /** The phone has a push token for the app, new or changed: its `token`. */
 private const val PUSH_TOKEN = "LaraNative\\Push\\TokenGenerated"
 
@@ -62,6 +66,12 @@ class PushPlugin : NativePlugin {
 
     /** A push's notification tapped while the app was closed, which opened it... */
     override fun onListening() {
+        val prefs = plugin.context.getSharedPreferences(PUSH_PREFS, Context.MODE_PRIVATE)
+        val pendingToken = prefs.getString(PENDING_TOKEN, null)
+        if (!pendingToken.isNullOrEmpty()) {
+            prefs.edit().remove(PENDING_TOKEN).apply()
+            EventSink.send(PUSH_TOKEN, JSONObject().put("token", pendingToken))
+        }
         tapped(plugin.activity.intent)
     }
 
@@ -136,7 +146,15 @@ class PushPlugin : NativePlugin {
 class PushMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        EventSink.send(PUSH_TOKEN, JSONObject().put("token", token))
+        if (EventSink.isListening) {
+            EventSink.send(PUSH_TOKEN, JSONObject().put("token", token))
+        } else {
+            applicationContext
+                .getSharedPreferences(PUSH_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(PENDING_TOKEN, token)
+                .apply()
+        }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

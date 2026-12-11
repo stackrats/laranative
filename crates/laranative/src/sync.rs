@@ -510,7 +510,12 @@ const WATCH_EVERY: Duration = Duration::from_secs(3);
 /// [`CHANGED`] reloads the screens that show it. Each call keeps it going for `duration` from then:
 /// a screen calls it as it loads, and as it saves. Without a server to reach, it just keeps trying.
 pub fn watch(name: &str, remote: Remote, duration: Duration) {
-    let until = std::time::Instant::now() + duration;
+    let Some(until) = std::time::Instant::now()
+        .checked_add(duration)
+        .or_else(|| std::time::Instant::now().checked_add(Duration::from_secs(86_400 * 365)))
+    else {
+        return;
+    };
     {
         let mut watched = WATCHED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let running = watched.contains_key(name);

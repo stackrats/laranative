@@ -3,6 +3,7 @@
 package securestorage
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -24,7 +25,11 @@ func Get(ctx context.Context, key string) (string, bool, error) {
 	var result struct {
 		Value *string `json:"value"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return "", false, &laranative.UnexpectedError{Function: "SecureStorage.Get", Details: err.Error()}
+		}
+	}
 	if result.Value == nil {
 		return "", false, nil
 	}

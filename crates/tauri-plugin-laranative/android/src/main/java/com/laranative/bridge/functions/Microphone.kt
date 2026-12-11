@@ -106,7 +106,10 @@ private object Recording {
             recorder.setAudioEncodingBitRate(128_000)
             recorder.setAudioChannels(1)
             recorder.setOutputFile(file.absolutePath)
-            seconds?.let { recorder.setMaxDuration(it * 1000) }
+            seconds?.let {
+                val millis = (it.toLong() * 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                recorder.setMaxDuration(millis)
+            }
             // Called on the main thread...
             recorder.setOnInfoListener { which, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) finish(which)

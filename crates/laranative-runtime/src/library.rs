@@ -207,8 +207,8 @@ fn check_version(version: u32, path: &str) -> Result<(), Error> {
 struct LibraryBackend {
     functions: Exports,
     runtime: tokio::runtime::Handle,
-    /// A loaded library, kept loaded for as long as the application runs.
-    _library: Option<libloading::Library>,
+    /// A loaded library, kept loaded for as long as the application and any in-flight calls run.
+    library: Option<Arc<libloading::Library>>,
 }
 
 impl Framework for LibraryApp {
@@ -235,7 +235,7 @@ impl Framework for LibraryApp {
                         .map_err(|error| Error::Startup(format!("couldn't load the application `{path}`: {error}")))?;
                     // SAFETY: a library with these functions implements the interface.
                     let functions = unsafe { Exports::load(&library, &path) }?;
-                    (functions, Some(library), path)
+                    (functions, Some(Arc::new(library)), path)
                 }
             };
             tracing::debug!(%path, "starting the application in its library");
@@ -248,7 +248,7 @@ impl Framework for LibraryApp {
                 return Err(Error::Boot(message));
             }
 
-            Ok(Arc::new(LibraryBackend { functions, runtime, _library: library }) as Arc<dyn Backend>)
+            Ok(Arc::new(LibraryBackend { functions, runtime, library }) as Arc<dyn Backend>)
         })
     }
 }
@@ -256,10 +256,12 @@ impl Framework for LibraryApp {
 impl Backend for LibraryBackend {
     fn handle(&self, request: Request<Bytes>) -> BoxFuture<'_, Response<Bytes>> {
         let functions = self.functions;
+        let library = self.library.clone();
         Box::pin(async move {
             let raw = encode(request);
             // The handler may take a while, as a database query does: off the async threads...
             let answered = tokio::task::spawn_blocking(move || {
+                let _library = library;
                 let mut length = 0_usize;
                 // SAFETY: `raw` is `raw.len()` bytes; the library returns `length` bytes it allocated.
                 let pointer = unsafe { (functions.handle)(raw.as_ptr().cast(), raw.len(), &raw mut length) };
@@ -281,6 +283,8 @@ impl Backend for LibraryBackend {
         use futures_util::StreamExt as _;
 
         let (handle_stream, cancel) = (self.functions.handle_stream, self.functions.stream_cancel);
+        let stream_library = self.library.clone();
+        let cancel_library = self.library.clone();
         Box::pin(async move {
             let id = NEXT_STREAM.fetch_add(1, Ordering::Relaxed);
             let (head, headed) = tokio::sync::oneshot::channel();
@@ -291,6 +295,7 @@ impl Backend for LibraryBackend {
             // The handler runs until the response ends, which for server-sent events may be never:
             // on a thread of its own...
             tokio::task::spawn_blocking(move || {
+                let _library = stream_library;
                 // SAFETY: `raw` is `raw.len()` bytes; `stream_from_library` has the type the
                 // library expects, and lives for the process.
                 unsafe { handle_stream(raw.as_ptr().cast(), raw.len(), id, stream_from_library) };
@@ -304,7 +309,7 @@ impl Backend for LibraryBackend {
                 );
             };
             // ...which ends when the webview stops reading, as well as when the app ends it.
-            let guard = CancelOnDrop { id, cancel };
+            let guard = CancelOnDrop { id, cancel, _library: cancel_library };
             let body = futures_util::stream::unfold((parts, guard), |(mut parts, guard)| async move {
                 parts.recv().await.map(|part| (part, (parts, guard)))
             });
@@ -314,16 +319,23 @@ impl Backend for LibraryBackend {
 
     fn work_queue(&self) -> BoxFuture<'_, ()> {
         let work_queue = self.functions.work_queue;
+        let library = self.library.clone();
         Box::pin(async move {
             // SAFETY: the library's function takes nothing, and returns once the queue is done.
-            let _ = tokio::task::spawn_blocking(move || unsafe { work_queue() }).await;
+            let _ = tokio::task::spawn_blocking(move || {
+                let _library = library;
+                unsafe { work_queue() };
+            })
+            .await;
         })
     }
 
     fn dispatch_event(&self, name: String, payload: Value) -> BoxFuture<'_, Result<(), ListenerError>> {
         let functions = self.functions;
+        let library = self.library.clone();
         Box::pin(async move {
             let failed = tokio::task::spawn_blocking(move || {
+                let _library = library;
                 let name = CString::new(name).unwrap_or_default();
                 let payload = CString::new(payload.to_string()).unwrap_or_default();
                 // SAFETY: NUL-terminated strings, which the library only reads.
@@ -337,7 +349,12 @@ impl Backend for LibraryBackend {
 
     fn connect(&self, phone: Arc<dyn laranative::Bridge>) {
         // The library may call for as long as the process runs, so its context does too...
-        let calls = Box::leak(Box::new(Calls { phone, runtime: self.runtime.clone(), answer: self.functions.answer }));
+        let calls = Box::leak(Box::new(Calls {
+            phone,
+            runtime: self.runtime.clone(),
+            answer: self.functions.answer,
+            library: self.library.clone(),
+        }));
         // SAFETY: `calls_from_library` has the type the library expects; `calls` lives for the process.
         unsafe { (self.functions.connect)(calls_from_library, std::ptr::from_mut(calls).cast()) };
     }
@@ -348,6 +365,8 @@ struct Calls {
     phone: Arc<dyn laranative::Bridge>,
     runtime: tokio::runtime::Handle,
     answer: unsafe extern "C" fn(u64, *const c_char, c_int),
+    /// Keeps the library loaded for as long as callbacks can answer it.
+    library: Option<Arc<libloading::Library>>,
 }
 
 /// A native call from the application, which waits for its answer.
@@ -356,13 +375,17 @@ extern "C" fn calls_from_library(context: *mut c_void, id: u64, function: *const
     let Some(calls) = (unsafe { context.cast::<Calls>().as_ref() }) else {
         return;
     };
+    if function.is_null() || parameters.is_null() {
+        return;
+    }
     // SAFETY: the library passes NUL-terminated strings, valid for this call.
     let function = unsafe { CStr::from_ptr(function) }.to_string_lossy().into_owned();
     let parameters = unsafe { CStr::from_ptr(parameters) }.to_string_lossy();
     let parameters = serde_json::from_str(&parameters).unwrap_or(Value::Null);
 
-    let (phone, answer) = (Arc::clone(&calls.phone), calls.answer);
+    let (phone, answer, library) = (Arc::clone(&calls.phone), calls.answer, calls.library.clone());
     calls.runtime.spawn(async move {
+        let _library = library;
         let (result, outcome) = match phone.call(&function, parameters).await {
             Ok(value) => (value, 0),
             Err(laranative::Error::Unavailable) => (Value::Null, 2),
@@ -424,6 +447,8 @@ extern "C" fn stream_from_library(id: u64, kind: c_int, data: *const c_char, len
 struct CancelOnDrop {
     id: u64,
     cancel: unsafe extern "C" fn(u64),
+    /// Keeps the library loaded until after `cancel` returns in `Drop`.
+    _library: Option<Arc<libloading::Library>>,
 }
 
 impl Drop for CancelOnDrop {

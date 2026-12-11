@@ -20,6 +20,9 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.laranative.bridge.Reply
 import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A scan: the back camera, full screen over [activity], until a code is read, the owner cancels, or
@@ -30,7 +33,13 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
 
     @androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
     fun start() {
+        if (activity.isFinishing || activity.isDestroyed) {
+            ended()
+            reply.fail("UNAVAILABLE", "The app's screen isn't available for scanning")
+            return
+        }
         val main = ContextCompat.getMainExecutor(activity)
+        val analysisExecutor = Executors.newSingleThreadExecutor()
         val scanner = BarcodeScanning.getClient()
         val dialog = Dialog(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen)
         val view = PreviewView(activity)
@@ -39,20 +48,30 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
         val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
         val provider = ProcessCameraProvider.getInstance(activity)
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        var finished = false
+        val finished = AtomicBoolean(false)
+        val scannerClosed = AtomicBoolean(false)
+        val activeFrames = AtomicInteger(0)
         var camera: ProcessCameraProvider? = null
         lateinit var timeout: Runnable
 
+        fun closeScanner() {
+            if (scannerClosed.compareAndSet(false, true)) {
+                runCatching { scanner.close() }
+            }
+        }
+
         fun finish(code: Barcode? = null, error: String? = null) {
-            if (finished) return
-            finished = true
+            if (!finished.compareAndSet(false, true)) return
             dismiss = null
             ended()
             handler.removeCallbacks(timeout)
             analysis.clearAnalyzer()
-            camera?.unbind(preview, analysis)
-            scanner.close()
-            dialog.dismiss()
+            runCatching { camera?.unbind(preview, analysis) }
+            analysisExecutor.shutdown()
+            if (activeFrames.get() == 0) closeScanner()
+            if (!activity.isDestroyed && dialog.isShowing) {
+                runCatching { dialog.dismiss() }
+            }
             when {
                 error != null -> reply.fail("SCAN_FAILED", error)
 
@@ -92,32 +111,56 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
             )
         }
         dialog.setContentView(content)
-        dialog.show()
-        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        if (activity.isFinishing || activity.isDestroyed) {
+            finish(error = "The app's screen closed before the scanner opened")
+            return
+        }
+        try {
+            dialog.show()
+            dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        } catch (error: Exception) {
+            finish(error = "The scanner couldn't open: ${error.message}")
+            return
+        }
 
-        analysis.setAnalyzer(main) { frame ->
+        analysis.setAnalyzer(analysisExecutor) { frame ->
             val image = frame.image
-            if (image == null || finished) {
+            if (image == null || finished.get()) {
                 frame.close()
-            } else {
+                return@setAnalyzer
+            }
+            activeFrames.incrementAndGet()
+            if (finished.get()) {
+                frame.close()
+                if (activeFrames.decrementAndGet() == 0) closeScanner()
+                return@setAnalyzer
+            }
+            try {
                 scanner.process(InputImage.fromMediaImage(image, frame.imageInfo.rotationDegrees))
                     .addOnCompleteListener(main) { task ->
                         frame.close()
-                        if (!finished) {
+                        if (!finished.get()) {
                             if (!task.isSuccessful) {
                                 finish(
-                                    error =
-                                    task.exception?.message ?: "The scanner couldn't read the camera",
+                                    error = task.exception?.message ?: "The scanner couldn't read the camera",
                                 )
                             } else {
                                 task.result.firstOrNull { !it.rawValue.isNullOrBlank() }?.let { finish(it) }
                             }
                         }
+                        if (activeFrames.decrementAndGet() == 0 && finished.get()) closeScanner()
                     }
+            } catch (_: Exception) {
+                frame.close()
+                if (activeFrames.decrementAndGet() == 0 && finished.get()) closeScanner()
             }
         }
         provider.addListener({
-            if (!finished) {
+            if (!finished.get()) {
+                if (activity.isFinishing || activity.isDestroyed) {
+                    finish()
+                    return@addListener
+                }
                 try {
                     val availableCamera = provider.get()
                     camera = availableCamera

@@ -67,7 +67,7 @@ results to it. Deploy it as any Laravel Rust app (see
 APP_ENV=production
 APP_URL=https://quest.example.com         # join links and codes use it
 QUEST_ORGANISER_KEY=                      # long and random: what organisers type
-# The phone apps its join links open (docs/links.md)
+# The phone apps its join links open (docs/guide/links.md)
 LARANATIVE_ANDROID_PACKAGE=com.laranative.quest
 LARANATIVE_ANDROID_CERT_SHA256=
 LARANATIVE_IOS_APP_ID=

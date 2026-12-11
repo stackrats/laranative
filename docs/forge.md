@@ -49,7 +49,7 @@ steps.
    # What organisers type to open organiser mode: long and random
    QUEST_ORGANISER_KEY=
 
-   # The phone apps its join links open (links.md)
+   # The phone apps its join links open (guide/links.md)
    LARANATIVE_ANDROID_PACKAGE=com.laranative.quest
    LARANATIVE_ANDROID_CERT_SHA256=
    LARANATIVE_IOS_APP_ID=

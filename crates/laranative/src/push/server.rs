@@ -348,11 +348,15 @@ impl Sender {
             .map_err(|_| laravel::Error::msg("FIREBASE_CREDENTIALS isn't a service account key's JSON"))?;
         let key = RsaKeyPair::from_pkcs8(&pem(&account.private_key)?)
             .map_err(|_| laravel::Error::msg("the service account's private key can't sign"))?;
+        let token_uri = account.token_uri.unwrap_or_else(|| "https://oauth2.googleapis.com/token".to_owned());
+        if !token_uri.starts_with("https://") {
+            return Err(laravel::Error::msg("the service account's token_uri must use https://"));
+        }
         self.firebase = Some(Arc::new(Firebase {
             project: account.project_id,
             email: account.client_email,
             key_id: account.private_key_id,
-            token_uri: account.token_uri.unwrap_or_else(|| "https://oauth2.googleapis.com/token".to_owned()),
+            token_uri,
             key,
             access: Mutex::new(None),
         }));
@@ -398,22 +402,23 @@ impl Sender {
     }
 
     /// Send `message` to `devices`. A token its service says is no longer the phone's is
-    /// forgotten.
+    /// forgotten. A failure delivering to one device is counted in [`Sent::failed`] and doesn't
+    /// stop delivery to the remaining devices.
     ///
     /// # Errors
     ///
-    /// Fails when a phone's service has no key, or the database can't be written.
+    /// Fails when the database can't be written while forgetting a gone token.
     pub async fn to(&self, devices: &[Device], message: &Message) -> laravel::Result<Sent> {
         let mut sent = Sent::default();
         for device in devices {
             let outcome = match device.platform {
-                Platform::Android => self.to_android(&device.token, message).await?,
-                Platform::Ios => self.to_iphone(&device.token, message).await?,
+                Platform::Android => self.to_android(&device.token, message).await,
+                Platform::Ios => self.to_iphone(&device.token, message).await,
             };
             match outcome {
-                Outcome::Delivered => sent.delivered += 1,
-                Outcome::Failed => sent.failed += 1,
-                Outcome::Gone => {
+                Ok(Outcome::Delivered) => sent.delivered += 1,
+                Ok(Outcome::Failed) | Err(_) => sent.failed += 1,
+                Ok(Outcome::Gone) => {
                     forget_token(&device.token).await?;
                     sent.failed += 1;
                     sent.forgotten += 1;
@@ -424,6 +429,9 @@ impl Sender {
     }
 
     async fn to_android(&self, token: &str, message: &Message) -> laravel::Result<Outcome> {
+        if !valid_token(Platform::Android, token) {
+            return Ok(Outcome::Failed);
+        }
         let firebase = self
             .firebase
             .as_ref()
@@ -449,6 +457,9 @@ impl Sender {
     }
 
     async fn to_iphone(&self, token: &str, message: &Message) -> laravel::Result<Outcome> {
+        if !valid_token(Platform::Ios, token) {
+            return Ok(Outcome::Failed);
+        }
         let apns =
             self.apns.as_ref().ok_or_else(|| laravel::Error::msg("push to iPhones needs an APNs key: set APNS_KEY"))?;
         let host = if self.sandbox { "api.sandbox.push.apple.com" } else { "api.push.apple.com" };
@@ -645,10 +656,22 @@ pub async fn keep_token(user: impl Display, platform: Platform, token: &str) -> 
     keep(user, platform, token, None).await
 }
 
+/// Whether `token` is well-formed for `platform`: non-empty, within 255 bytes, and safe for
+/// its transport (URL path segment for APNs, no control characters or whitespace for FCM).
+fn valid_token(platform: Platform, token: &str) -> bool {
+    if token.is_empty() || token.len() > 255 {
+        return false;
+    }
+    match platform {
+        Platform::Ios => token.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')),
+        Platform::Android => !token.chars().any(|c| c.is_whitespace() || c.is_control()),
+    }
+}
+
 /// Keep `token` as a phone of `user`'s, shared signed in as `session` (its device token's hash).
 async fn keep(user: impl Display, platform: Platform, token: &str, session: Option<String>) -> laravel::Result<()> {
     let token = token.trim();
-    if token.is_empty() || token.len() > 255 {
+    if !valid_token(platform, token) {
         return Err(laravel::abort_with(422, "That isn't a push token."));
     }
     ensure_table().await?;
@@ -841,5 +864,34 @@ mod tests {
         assert_eq!(Platform::parse("ios"), Some(Platform::Ios));
         assert_eq!(Platform::parse("iPadOS"), Some(Platform::Ios));
         assert_eq!(Platform::parse("windows"), None);
+    }
+
+    #[test]
+    fn tokens_and_token_uri_are_validated() {
+        assert!(valid_token(Platform::Ios, "0123456789abcdefABCDEF"));
+        assert!(valid_token(Platform::Ios, "apns-1"));
+        for bad in ["", "../other", "tok?x=1", "tok#frag", "tok/path", "tok\r\n", "tok space", "tok%2f.."] {
+            assert!(!valid_token(Platform::Ios, bad), "{bad:?}");
+        }
+        assert!(valid_token(Platform::Android, "fcm:token_1-2"));
+        for bad in ["", "fcm\r\n", "fcm\0", "fcm token"] {
+            assert!(!valid_token(Platform::Android, bad), "{bad:?}");
+        }
+
+        let mut account: Value = serde_json::from_str(SERVICE_ACCOUNT).unwrap();
+        account["token_uri"] = json!("http://oauth2.googleapis.com/token");
+        assert!(Sender::new().firebase(&account.to_string()).is_err());
+    }
+
+    #[tokio::test]
+    async fn one_failing_device_does_not_abort_remaining_devices() {
+        let sender = Sender::new();
+        let devices = [
+            Device { platform: Platform::Android, token: "fcm-1".into() },
+            Device { platform: Platform::Ios, token: "../evil".into() },
+            Device { platform: Platform::Ios, token: "apns-1".into() },
+        ];
+        let sent = sender.to(&devices, &Message::new("Hi", "Body")).await.unwrap();
+        assert_eq!(sent, Sent { delivered: 0, failed: 3, forgotten: 0 });
     }
 }

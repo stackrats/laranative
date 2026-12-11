@@ -16,6 +16,11 @@ final class PushPlugin: NativePlugin {
     private var registering: [FunctionCall] = []
 
     func register(_ plugin: PluginContext) {
+        if Thread.isMainThread {
+            AppDelegateHooks.install(plugin: self)
+        } else {
+            DispatchQueue.main.async { AppDelegateHooks.install(plugin: self) }
+        }
         plugin.function("Notifications.PushConfigured") { call in
             // APNs needs nothing of the app's but its entitlement, which shows when registering...
             call.answer(["configured": true])

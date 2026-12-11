@@ -14,6 +14,9 @@ internal class Browser(private val activity: Activity) {
     /** `Browser.Open`: `url` in the app that opens it, the phone's browser for a website. */
     fun open(parameters: JSONObject): JSONObject {
         val url = Uri.parse(parameters.required("url"))
+        if (!isSafeExternalUrl(url)) {
+            throw NativeError.invalid("The URL scheme `${url.scheme.orEmpty()}` isn't allowed")
+        }
         start { activity.startActivity(Intent(Intent.ACTION_VIEW, url)) }
         return JSONObject()
     }
@@ -36,7 +39,8 @@ internal class Browser(private val activity: Activity) {
 
     private fun website(parameters: JSONObject): Uri {
         val url = Uri.parse(parameters.required("url"))
-        if (url.scheme != "https" && url.scheme != "http") throw NativeError.invalid("$url isn't a website's address")
+        val scheme = url.scheme?.lowercase()
+        if (scheme != "https" && scheme != "http") throw NativeError.invalid("$url isn't a website's address")
         return url
     }
 
@@ -46,3 +50,8 @@ internal class Browser(private val activity: Activity) {
         throw NativeError("UNAVAILABLE", "No app on this phone opens it")
     }
 }
+
+private val SAFE_EXTERNAL_SCHEMES = setOf("https", "http", "mailto", "tel", "geo", "sms")
+
+/** Whether [uri] uses a safe scheme for external `Intent.ACTION_VIEW` launches. */
+internal fun isSafeExternalUrl(uri: Uri): Boolean = uri.scheme?.lowercase() in SAFE_EXTERNAL_SCHEMES

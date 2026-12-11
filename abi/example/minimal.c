@@ -44,16 +44,24 @@ static _Atomic uint64_t cancelled_stream;
 
 /* A copy of text, for the shell to free with laranative_free. */
 static char *copy(const char *text) {
-    char *copied = malloc(strlen(text) + 1);
-    strcpy(copied, text);
+    size_t size = strlen(text) + 1;
+    char *copied = malloc(size);
+    if (copied == NULL) {
+        return NULL;
+    }
+    memcpy(copied, text, size);
     return copied;
 }
 
 /* Swap what *slot holds for a copy of text, under the lock. */
 static void keep(char **slot, const char *text) {
+    char *copied = copy(text);
+    if (copied == NULL) {
+        return;
+    }
     pthread_mutex_lock(&lock);
     free(*slot);
-    *slot = copy(text);
+    *slot = copied;
     pthread_mutex_unlock(&lock);
 }
 
@@ -62,10 +70,22 @@ static char *respond(int status, const char *body, size_t body_length, size_t *l
     char head[128];
     int head_length = snprintf(head, sizeof head, "HTTP/1.1 %d X\r\ncontent-type: text/plain\r\ncontent-length: %zu\r\n\r\n",
                                status, body_length);
-    char *response = malloc(head_length + body_length);
-    memcpy(response, head, head_length);
-    memcpy(response + head_length, body, body_length);
-    *length = head_length + body_length;
+    if (head_length < 0 || (size_t)head_length >= sizeof head) {
+        *length = 0;
+        return NULL;
+    }
+    size_t total = (size_t)head_length + body_length;
+    char *response = malloc(total + 1);
+    if (response == NULL) {
+        *length = 0;
+        return NULL;
+    }
+    memcpy(response, head, (size_t)head_length);
+    if (body_length > 0) {
+        memcpy(response + head_length, body, body_length);
+    }
+    response[total] = '\0';
+    *length = total;
     return response;
 }
 
@@ -91,6 +111,10 @@ static char *respond_with(char **slot, size_t *length) {
     pthread_mutex_lock(&lock);
     char *text = copy(*slot == NULL ? "" : *slot);
     pthread_mutex_unlock(&lock);
+    if (text == NULL) {
+        *length = 0;
+        return NULL;
+    }
     char *response = respond(200, text, strlen(text), length);
     free(text);
     return response;
@@ -156,11 +180,21 @@ void laranative_handle_stream(const char *request, size_t length, uint64_t id, l
     char path[256];
     path_of(request, length, path, sizeof path);
     if (strncmp(path, "/stream", 7) != 0) {
-        size_t response_length;
+        size_t response_length = 0;
         char *response = laranative_handle(request, length, &response_length);
-        char *body = strstr(response, "\r\n\r\n") + 4;
-        stream(id, LARANATIVE_STREAM_HEAD, response, body - response);
-        stream(id, LARANATIVE_STREAM_BODY, body, response_length - (body - response));
+        if (response == NULL) {
+            stream(id, LARANATIVE_STREAM_END, NULL, 0);
+            return;
+        }
+        char *sep = strstr(response, "\r\n\r\n");
+        if (sep == NULL) {
+            stream(id, LARANATIVE_STREAM_END, NULL, 0);
+            free(response);
+            return;
+        }
+        char *body = sep + 4;
+        stream(id, LARANATIVE_STREAM_HEAD, response, (size_t)(body - response));
+        stream(id, LARANATIVE_STREAM_BODY, body, response_length - (size_t)(body - response));
         stream(id, LARANATIVE_STREAM_END, NULL, 0);
         free(response);
         return;
@@ -193,6 +227,9 @@ char *laranative_event(const char *name, const char *payload) {
     }
     size_t size = strlen(name) + strlen(payload) + 2;
     char *event = malloc(size);
+    if (event == NULL) {
+        return copy("out of memory");
+    }
     snprintf(event, size, "%s %s", name, payload);
     keep(&last_event, event);
     free(event);
@@ -210,6 +247,9 @@ void laranative_connect(laranative_call_fn to, void *context) {
 void laranative_answer(uint64_t id, const char *result, int outcome) {
     size_t size = strlen(result) + 48;
     char *answer = malloc(size);
+    if (answer == NULL) {
+        return;
+    }
     snprintf(answer, size, "%llu %d %s", (unsigned long long)id, outcome, result);
     keep(&last_answer, answer);
     free(answer);

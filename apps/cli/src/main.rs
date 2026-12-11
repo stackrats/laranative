@@ -606,9 +606,7 @@ fn source(path: Option<PathBuf>) -> Option<Source> {
                 None
             }
         },
-        None => Some(Source::Registry {
-            version: env!("CARGO_PKG_VERSION").rsplit_once('.').map_or("0.1", |(minor, _)| minor).to_owned(),
-        }),
+        None => Some(Source::Registry { version: env!("CARGO_PKG_VERSION").to_owned() }),
     }
 }
 
@@ -1010,7 +1008,7 @@ fn links(here: &Path, action: LinksAction, output: &Output) -> ExitCode {
         println!(
             "\n  The website says which apps may open its links, at /.well-known/assetlinks.json (Android)\n  \
              and /.well-known/apple-app-site-association (iOS). A Laravel Rust website serves both with\n  \
-             laranative::links::routes: see docs/links.md."
+             laranative::links::routes: see docs/guide/links.md."
         );
     }
     println!("  Rebuild the app (`laranative run android`) for the change to reach the phone.");

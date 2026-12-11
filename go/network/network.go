@@ -3,6 +3,7 @@
 package network
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -34,7 +35,11 @@ func GetStatus(ctx context.Context) (Status, error) {
 		IsExpensive   bool    `json:"isExpensive"`
 		IsConstrained bool    `json:"isConstrained"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return Status{}, &laranative.UnexpectedError{Function: "Network.Status", Details: err.Error()}
+		}
+	}
 	kind := "unknown"
 	if result.Type != nil {
 		kind = *result.Type

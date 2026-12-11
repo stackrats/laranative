@@ -223,7 +223,7 @@ fn link_plugin_list(ios: &Ios, entries: &[(String, String)]) {
     std::fs::write(&source, plugin_list(entries)).expect("couldn't write the plugins' list");
     let clang = xcrun(&["--sdk", ios.sdk, "--find", "clang"]);
     let mut command = Command::new(clang);
-    command.args(ios.flags().split(' ')).args(["-O2", "-c", "-o"]).arg(&object).arg(&source);
+    command.args(ios.flags()).args(["-O2", "-c", "-o"]).arg(&object).arg(&source);
     run(command, "compiling the plugins' list");
     let _ = std::fs::remove_file(&library);
     let mut archive = Command::new("xcrun");
@@ -408,7 +408,7 @@ fn build_go_app() {
 
     if let Some(ios) = Ios::for_target(&target) {
         let library = out.join("libgoapp.a");
-        let flags = ios.flags();
+        let flags = cgo_flags(&ios.flags());
         let mut command = Command::new(&go);
         command
             .env("GOOS", "ios")
@@ -489,13 +489,36 @@ impl Ios {
     }
 
     /// Clang's flags for it: the target, at the iOS version the app supports, and the SDK.
-    fn flags(&self) -> String {
+    fn flags(&self) -> Vec<String> {
         println!("cargo::rerun-if-env-changed=IPHONEOS_DEPLOYMENT_TARGET");
         let version = std::env::var("IPHONEOS_DEPLOYMENT_TARGET").unwrap_or_else(|_| "14.0".to_owned());
         let simulator = if self.simulator { "-simulator" } else { "" };
         let sysroot = xcrun(&["--sdk", self.sdk, "--show-sdk-path"]);
-        format!("-target {}-apple-ios{version}{simulator} -isysroot {}", self.arch, sysroot.display())
+        vec![
+            "-target".to_owned(),
+            format!("{}-apple-ios{version}{simulator}", self.arch),
+            "-isysroot".to_owned(),
+            sysroot.to_string_lossy().into_owned(),
+        ]
     }
+}
+
+/// Format flags for Go's `CGO_CFLAGS` / `CGO_LDFLAGS`, quoting any flag that contains whitespace
+/// (such as an Xcode path with spaces) so Go's `quoted.Split` keeps it as one argument.
+fn cgo_flags(flags: &[String]) -> String {
+    flags
+        .iter()
+        .map(|flag| {
+            if !flag.chars().any(char::is_whitespace) {
+                flag.clone()
+            } else if !flag.contains('\'') {
+                format!("'{flag}'")
+            } else {
+                format!("\"{flag}\"")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// What `xcrun` prints for `args`: a path in Xcode.
@@ -706,6 +729,20 @@ mod tests {
                 ("NATIVE_FLAG".to_owned(), "off".to_owned()),
                 ("NATIVE_EMPTY".to_owned(), String::new()),
             ]
+        );
+    }
+
+    #[test]
+    fn cgo_flags_quotes_paths_with_spaces() {
+        let flags = vec![
+            "-target".to_owned(),
+            "arm64-apple-ios14.0".to_owned(),
+            "-isysroot".to_owned(),
+            "/Applications/Xcode 16.app/Contents/Developer/SDKs/iPhoneOS.sdk".to_owned(),
+        ];
+        assert_eq!(
+            cgo_flags(&flags),
+            "-target arm64-apple-ios14.0 -isysroot '/Applications/Xcode 16.app/Contents/Developer/SDKs/iPhoneOS.sdk'"
         );
     }
 }

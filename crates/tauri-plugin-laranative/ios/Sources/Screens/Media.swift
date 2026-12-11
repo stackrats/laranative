@@ -75,7 +75,8 @@ struct NodeMap: View {
     /// Where the map shows: its centre, if it has one; otherwise its pin, or all its pins.
     private var shown: MKCoordinateRegion {
         let zoom = node.number("zoom").map(Double.init) ?? 14
-        let span = MKCoordinateSpan(latitudeDelta: 360 / pow(2, zoom), longitudeDelta: 360 / pow(2, zoom))
+        let defaultDelta = max(360 / pow(2, zoom), 0.005)
+        let span = MKCoordinateSpan(latitudeDelta: defaultDelta, longitudeDelta: defaultDelta)
         if let latitude = node.number("latitude"), let longitude = node.number("longitude") {
             return MKCoordinateRegion(
                 center: CLLocationCoordinate2D(latitude: Double(latitude), longitude: Double(longitude)), span: span)
@@ -91,7 +92,9 @@ struct NodeMap: View {
         let (west, east) = (longitudes.min() ?? 0, longitudes.max() ?? 0)
         return MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
-            span: MKCoordinateSpan(latitudeDelta: (north - south) * 1.5, longitudeDelta: (east - west) * 1.5))
+            span: MKCoordinateSpan(
+                latitudeDelta: max((north - south) * 1.5, 0.005),
+                longitudeDelta: max((east - west) * 1.5, 0.005)))
     }
 }
 
@@ -106,22 +109,28 @@ struct NodeVideo: View {
             .aspectRatio(node.number("aspect") ?? 16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .onAppear {
-                guard player == nil, let source = node.string("src") else { return }
-                let url = source.hasPrefix("/") ? URL(fileURLWithPath: source) : URL(string: source)
-                guard let url = url else { return }
-                let player = AVPlayer(url: url)
-                player.isMuted = node.bool("muted")
+                let active: AVPlayer
+                if let existing = player {
+                    active = existing
+                } else {
+                    guard let source = node.string("src") else { return }
+                    let url = source.hasPrefix("/") ? URL(fileURLWithPath: source) : URL(string: source)
+                    guard let url = url else { return }
+                    let created = AVPlayer(url: url)
+                    created.isMuted = node.bool("muted")
+                    player = created
+                    active = created
+                }
                 // Playing again from the start, for one that loops...
-                if node.bool("loop") {
+                if node.bool("loop"), ended == nil {
                     ended = NotificationCenter.default.addObserver(
-                        forName: .AVPlayerItemDidPlayToEndTime, object: player.currentItem, queue: .main
+                        forName: .AVPlayerItemDidPlayToEndTime, object: active.currentItem, queue: .main
                     ) { _ in
-                        player.seek(to: .zero)
-                        player.play()
+                        active.seek(to: .zero)
+                        active.play()
                     }
                 }
-                if node.bool("autoplay") { player.play() }
-                self.player = player
+                if node.bool("autoplay") { active.play() }
             }
             .onDisappear {
                 player?.pause()

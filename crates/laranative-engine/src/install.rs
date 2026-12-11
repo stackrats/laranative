@@ -23,10 +23,23 @@ const GO_PHONE: &str = include_str!("../templates/go-phone/main.go");
 /// Where the app gets the LaraNative crates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
-    /// From crates.io, at a version requirement such as `0.1`.
+    /// From crates.io (and the Go module proxy for Go apps), at a version such as `0.1.0`
+    /// (Rust crates use `major.minor`, while Go requires the full version).
     Registry { version: String },
     /// From a checkout of the LaraNative repository, while the crates aren't published.
     Path { repository: PathBuf },
+}
+
+/// Cargo's version requirement for `version`: `major.minor` (e.g., `"0.1.1"` becomes `"0.1"`),
+/// keeping pre-release suffixes and already-short versions as written.
+fn cargo_version(version: &str) -> &str {
+    if version.contains('-') {
+        return version;
+    }
+    match version.match_indices('.').nth(1) {
+        Some((second_dot, _)) => &version[..second_dot],
+        None => version,
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -242,6 +255,20 @@ fn install_go(project: &Project, options: &Options, reporter: &dyn Reporter) -> 
     Ok(Installed { native_dir, native_package: project.native_package() })
 }
 
+fn go_requirement(app_dir: &Path, source: &Source) -> (String, Option<PathBuf>) {
+    match source {
+        Source::Registry { version } => {
+            let version = if version.matches('.').count() == 1 { format!("{version}.0") } else { version.clone() };
+            (format!("\nrequire laranative.com/go v{version}\n"), None)
+        }
+        Source::Path { repository } => {
+            let go = repository.join("go");
+            let replace = relative_path(app_dir, &go);
+            (format!("\nrequire laranative.com/go v0.0.0\n\nreplace laranative.com/go => {replace}\n"), Some(go))
+        }
+    }
+}
+
 /// Require `laranative.com/go` in the app's `go.mod`: a checkout's, while it isn't published, or
 /// the published version. Then `go mod tidy`, when there's Go to run it.
 fn require_laranative_go(project: &Project, source: &Source, reporter: &dyn Reporter) -> Result<(), Error> {
@@ -250,17 +277,7 @@ fn require_laranative_go(project: &Project, source: &Source, reporter: &dyn Repo
     if text.contains("laranative.com/go") {
         return Ok(());
     }
-    let (addition, checkout) = match source {
-        Source::Registry { version } => {
-            let version = if version.matches('.').count() == 1 { format!("{version}.0") } else { version.clone() };
-            (format!("\nrequire laranative.com/go v{version}\n"), None)
-        }
-        Source::Path { repository } => {
-            let go = repository.join("go");
-            let replace = relative_path(&project.dir, &go);
-            (format!("\nrequire laranative.com/go v0.0.0\n\nreplace laranative.com/go => {replace}\n"), Some(go))
-        }
-    };
+    let (addition, checkout) = go_requirement(&project.dir, source);
     std::fs::write(&path, format!("{}\n{addition}", text.trim_end()))
         .map_err(|source| Error::Write { path: path.clone(), source })?;
     reporter.report(Event::Updated {
@@ -290,7 +307,10 @@ fn go_values(project: &Project, options: &Options, native_dir: &Path) -> Vec<(&'
     values.retain(|(name, _)| !matches!(*name, "runtime_dependency" | "app_dependency"));
     let features = "default-features = false, features = [\"tauri\", \"library\"]";
     let runtime = match &options.source {
-        Source::Registry { version } => format!("laranative-runtime = {{ version = \"{version}\", {features} }}"),
+        Source::Registry { version } => {
+            let version = cargo_version(version);
+            format!("laranative-runtime = {{ version = \"{version}\", {features} }}")
+        }
         Source::Path { repository } => format!(
             "laranative-runtime = {{ path = \"{}\", {features} }}",
             relative_path(native_dir, &repository.join("crates/laranative-runtime"))
@@ -427,11 +447,14 @@ fn values(
     let name: String = options.name.chars().filter(|c| !matches!(c, '"' | '\\') && !c.is_control()).collect();
 
     let (runtime, plugin, build) = match &options.source {
-        Source::Registry { version } => (
-            format!("laranative-runtime = {{ version = \"{version}\", features = [\"tauri\"] }}"),
-            format!("tauri-plugin-laranative = \"{version}\""),
-            format!("laranative-build = \"{version}\""),
-        ),
+        Source::Registry { version } => {
+            let version = cargo_version(version);
+            (
+                format!("laranative-runtime = {{ version = \"{version}\", features = [\"tauri\"] }}"),
+                format!("tauri-plugin-laranative = \"{version}\""),
+                format!("laranative-build = \"{version}\""),
+            )
+        }
         Source::Path { repository } => (
             format!(
                 "laranative-runtime = {{ path = \"{}\", features = [\"tauri\"] }}",
@@ -482,7 +505,7 @@ fn add_laranative(doc: &mut DocumentMut, source: &Source, app_dir: &Path) -> boo
     }
 
     let dependency = match source {
-        Source::Registry { version } => Value::from(version.as_str()),
+        Source::Registry { version } => Value::from(cargo_version(version)),
         Source::Path { repository } => {
             let mut table = InlineTable::new();
             table.insert("path", Value::from(relative_path(app_dir, &repository.join("crates/laranative"))));
@@ -932,6 +955,36 @@ serde = "1"
 
         let again = install(&project, &options(Source::Registry { version: "0.1".to_owned() }), &events::ignore());
         assert!(matches!(again, Err(Error::AlreadyInstalled(_))));
+    }
+
+    #[test]
+    fn registry_install_keeps_go_patch_version_and_uses_major_minor_for_cargo() {
+        assert_eq!(cargo_version("0.1.1"), "0.1");
+        assert_eq!(cargo_version("0.1"), "0.1");
+        assert_eq!(cargo_version("0.1.0-alpha.1"), "0.1.0-alpha.1");
+
+        let dir = tempfile::tempdir().unwrap();
+        let app_dir = dir.path().join("hello");
+        std::fs::create_dir_all(&app_dir).unwrap();
+        std::fs::write(
+            app_dir.join("go.mod"),
+            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n",
+        )
+        .unwrap();
+        let project = Project::find(&app_dir).unwrap();
+        let source = Source::Registry { version: "0.1.1".to_owned() };
+        // `go_values` writes Cargo deps at major.minor...
+        let values = go_values(&project, &options(source.clone()), &project.native_dir());
+        let runtime = values.iter().find(|(k, _)| *k == "runtime_dependency").map(|(_, v)| v.as_str()).unwrap();
+        let build = values.iter().find(|(k, _)| *k == "build_dependency").map(|(_, v)| v.as_str()).unwrap();
+        assert!(runtime.contains("version = \"0.1\""), "{runtime}");
+        assert_eq!(build, "laranative-build = \"0.1\"");
+        // ...while `go.mod` gets the exact patch version (v0.1.1).
+        let (addition, checkout) = go_requirement(&project.dir, &source);
+        assert_eq!(addition, "\nrequire laranative.com/go v0.1.1\n");
+        assert!(checkout.is_none());
+        let (short, _) = go_requirement(&project.dir, &Source::Registry { version: "0.1".to_owned() });
+        assert_eq!(short, "\nrequire laranative.com/go v0.1.0\n");
     }
 
     #[test]

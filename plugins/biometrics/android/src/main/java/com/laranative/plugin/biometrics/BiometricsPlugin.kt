@@ -34,6 +34,10 @@ class BiometricsPlugin : NativePlugin {
 
     /** Ask the owner to confirm, saying why. With `allowDeviceCredential`, the PIN will do. */
     private fun prompt(activity: FragmentActivity, args: JSONObject, reply: Reply) {
+        if (activity.isFinishing || activity.isDestroyed) {
+            reply.fail("unavailable", "The app's screen isn't available for authentication")
+            return
+        }
         val allowPin = args.optBoolean("allowDeviceCredential", true)
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
             (if (allowPin) BiometricManager.Authenticators.DEVICE_CREDENTIAL else 0)
@@ -66,7 +70,11 @@ class BiometricsPlugin : NativePlugin {
                     }
                 },
             )
-        prompt.authenticate(info.build())
+        try {
+            prompt.authenticate(info.build())
+        } catch (error: Exception) {
+            reply.fail("unavailable", error.message ?: "Biometric authentication couldn't start")
+        }
     }
 
     private fun JSONObject.text(name: String) = if (isNull(name)) null else optString(name).takeIf(String::isNotBlank)

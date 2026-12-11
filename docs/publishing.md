@@ -137,7 +137,7 @@ page opens, with a button that opens the app):
 
 ### The App Store (TestFlight)
 
-On a Mac with Xcode, or through BuildBridge:
+On a Mac with Xcode:
 
 1. An Apple Developer account, and an App ID `com.laranative.dev`.
 2. In `apps/dev-app/native`: `cargo tauri ios init`, then set the team and signing in Xcode (or

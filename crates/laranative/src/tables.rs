@@ -81,6 +81,12 @@ const OWN: [&str; 4] = ["uuid", "updated_at", "deleted_at", "created_at"];
 /// How many rows the server sends a phone at a time, unless [`Table::page_size`] says otherwise.
 const PAGE: usize = 500;
 
+/// The most rows a phone may send in a single exchange.
+const MAX_INCOMING_ROWS: usize = 1_000;
+
+/// The most rows an unpaged exchange (an older client omitting `after`) returns at once.
+const MAX_UNPAGED_ROWS: usize = 10_000;
+
 /// One step of a table's sync, each way: from the phone, where it's up to and the rows it changed;
 /// from the server, where the phone's up to now and the rows that changed since. A row is its
 /// columns, by name.
@@ -194,8 +200,11 @@ fn written_time(value: &Value) -> Option<Value> {
 /// `row`, with its times moved by `by` milliseconds: from the other side's clock to this side's.
 fn shifted(mut row: Map<String, Value>, by: i64) -> Map<String, Value> {
     for column in TIMES {
-        let moved =
-            row.get(column).and_then(|value| instant(Some(value))).and_then(|at| written_time(&Value::from(at + by)));
+        let moved = row
+            .get(column)
+            .and_then(|value| instant(Some(value)))
+            .and_then(|at| at.checked_add(by))
+            .and_then(|at| written_time(&Value::from(at)));
         if let Some(moved) = moved {
             row.insert(column.to_owned(), moved);
         }
@@ -206,7 +215,7 @@ fn shifted(mut row: Map<String, Value>, by: i64) -> Map<String, Value> {
 /// How far ahead the other side's clock is of this one's, from `clock`, its time as it sent its
 /// side of the exchange (none, from an older sender).
 fn skew(clock: i64) -> i64 {
-    if clock > 0 { clock - version() } else { 0 }
+    if clock > 0 { clock.saturating_sub(version()) } else { 0 }
 }
 
 /// A row's columns, to write, each as its column takes it: times as date-times (in UTC), which
@@ -258,7 +267,9 @@ fn date_time(value: &Value) -> Option<laravel::time::civil::DateTime> {
 /// milliseconds.
 fn instant(value: Option<&Value>) -> Option<i64> {
     match value? {
-        Value::Number(number) => number.as_i64().map(|at| if at < 100_000_000_000 { at * 1000 } else { at }),
+        Value::Number(number) => {
+            number.as_i64().and_then(|at| if at < 100_000_000_000 { at.checked_mul(1000) } else { Some(at) })
+        }
         Value::String(text) => {
             let text = text.trim();
             if let Ok(at) = text.parse::<laravel::time::Timestamp>() {
@@ -570,7 +581,7 @@ async fn keep_rows(table: &str, rows: Vec<Map<String, Value>>, server_ahead: i64
     let mut kept = 0;
     for row in rows {
         // On this phone's clock...
-        let mut row = shifted(row, -server_ahead);
+        let mut row = shifted(row, server_ahead.saturating_neg());
         let Some(uuid) = row.get("uuid").and_then(Value::as_str).filter(|uuid| !uuid.is_empty()).map(str::to_owned)
         else {
             continue;
@@ -792,7 +803,12 @@ const WATCH_EVERY: Duration = Duration::from_secs(15);
 /// seconds, so others' changes arrive while it's on screen. Each call keeps it going for `duration`
 /// from then. Without a server to reach, it just keeps trying. Signing out, and [`forget`], stop it.
 pub fn watch(table: &str, remote: Remote, duration: Duration) {
-    let until = std::time::Instant::now() + duration;
+    let Some(until) = std::time::Instant::now()
+        .checked_add(duration)
+        .or_else(|| std::time::Instant::now().checked_add(Duration::from_secs(86_400 * 365)))
+    else {
+        return;
+    };
     let run = {
         let mut watched = WATCHED.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(watch) = watched.get_mut(table) {
@@ -906,18 +922,24 @@ impl Table {
     /// where a page ended.
     pub async fn exchange(&self, request: Exchange) -> laravel::Result<Exchange> {
         checked(&self.name)?;
+        if request.rows.len() > MAX_INCOMING_ROWS {
+            return Err(laravel::abort_with(
+                413,
+                format!("A sync request may send at most {MAX_INCOMING_ROWS} rows at a time."),
+            ));
+        }
         let now = version();
         let phone_ahead = skew(request.clock);
         let types = if request.rows.is_empty() { HashMap::new() } else { column_types(&self.name).await };
         for row in request.rows {
             // The phone's times, on the server's clock...
-            let mut row = shifted(row, -phone_ahead);
+            let mut row = shifted(row, phone_ahead.saturating_neg());
             let Some(uuid) = row.get("uuid").and_then(Value::as_str).filter(|uuid| !uuid.is_empty()).map(str::to_owned)
             else {
                 continue;
             };
             let Some(mut changed) = instant(row.get("updated_at")) else { continue };
-            if changed > now + AHEAD_MS {
+            if changed > now.saturating_add(AHEAD_MS) {
                 changed = now;
                 if let Some(at) = written_time(&Value::from(now)) {
                     row.insert("updated_at".to_owned(), at);
@@ -943,7 +965,7 @@ impl Table {
             // A row a write takes the server a moment to commit, as this is answered, comes next
             // time: the cursor's a few seconds back from now, once the phone has every page.
             None => Position {
-                settled: request.cursor.max(now - SETTLE_MS),
+                settled: request.cursor.max(now.saturating_sub(SETTLE_MS)),
                 synced_at: request.cursor,
                 uuid: String::new(),
             },
@@ -956,11 +978,14 @@ impl Table {
             changed = changed.filter(col(column.as_str()).eq(owner_cell(owner)));
         }
         changed = changed.order_by(col("synced_at")).order_by(col("uuid"));
-        // A phone that sends `after` gets a page; one of an earlier version, every row.
+        // A phone that sends `after` gets a page; one of an earlier version, up to a safe cap.
         let paged = request.after.is_some();
-        if paged {
-            changed = changed.limit(u64::try_from(self.page).unwrap_or(u64::MAX).saturating_add(1));
-        }
+        let limit = if paged {
+            u64::try_from(self.page).unwrap_or(u64::MAX).saturating_add(1)
+        } else {
+            u64::try_from(MAX_UNPAGED_ROWS).unwrap_or(10_000)
+        };
+        changed = changed.limit(limit);
         let mut rows: Vec<Row> = changed.get().await?;
         let more = paged && rows.len() > self.page;
         rows.truncate(if more { self.page } else { rows.len() });
@@ -1103,5 +1128,14 @@ mod tests {
     #[test]
     fn a_tables_name_is_letters_digits_and_underscores() {
         assert!(checked("jobs").is_ok() && checked("jobs; drop").is_err() && checked("").is_err());
+    }
+
+    #[test]
+    fn extreme_timestamps_do_not_overflow() {
+        assert_eq!(instant(Some(&json!(i64::MIN))), None);
+        assert_eq!(instant(Some(&json!(i64::MAX))), Some(i64::MAX));
+        let row = json!({ "uuid": "a", "updated_at": i64::MAX });
+        let moved = shifted(row.as_object().unwrap().clone(), i64::MAX);
+        assert_eq!(moved["updated_at"], json!(i64::MAX));
     }
 }

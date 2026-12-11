@@ -42,10 +42,11 @@ extension Functions {
             }
         }
 
-        /// A path, or a `file:` URL, as a file URL.
+        /// A path, or a `file:` URL, as a file URL; relative paths resolve in `storage/app`.
         private static func path(_ path: String) -> URL {
             if path.hasPrefix("file:"), let url = URL(string: path), url.isFileURL { return url }
-            return URL(fileURLWithPath: path)
+            if path.hasPrefix("/") { return URL(fileURLWithPath: path) }
+            return AppFolders.storage.appendingPathComponent(path)
         }
     }
 }

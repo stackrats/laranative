@@ -179,7 +179,7 @@ internal class Camera(private val activity: FragmentActivity) {
                     ?.let { takenAt = cursor.getLong(it) }
             }
         }
-        val file = File(newCacheFolder(activity, "picked"), name.replace('/', '_'))
+        val file = safeFileIn(newCacheFolder(activity, "picked"), name, "picked")
         copy(uri, file)
         val mime = resolver.getType(uri) ?: mimeType(file)
         val described = media(file, mime, null, taken = false)

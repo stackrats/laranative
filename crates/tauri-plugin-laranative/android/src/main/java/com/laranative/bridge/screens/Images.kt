@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -19,6 +21,9 @@ import java.net.URL
 object Images {
     /** The longest side an image is decoded to: enough for a phone's width. */
     private const val LONGEST_SIDE = 1600
+
+    /** Upper bound on downloaded image payloads, to avoid OOM from huge responses. */
+    private const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
     private val cache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -44,7 +49,9 @@ object Images {
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 30_000
                 try {
-                    connection.inputStream.use { it.readBytes() }
+                    if (connection.responseCode !in 200..299) return null
+                    if (connection.contentLengthLong > MAX_IMAGE_BYTES) return null
+                    connection.inputStream.use { readBounded(it, MAX_IMAGE_BYTES) } ?: return null
                 } finally {
                     connection.disconnect()
                 }
@@ -59,5 +66,19 @@ object Images {
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample > LONGEST_SIDE) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
+    }
+
+    private fun readBounded(input: InputStream, limit: Int): ByteArray? {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > limit) return null
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
     }
 }

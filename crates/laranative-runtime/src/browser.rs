@@ -183,9 +183,16 @@ impl Browser {
         let (mut parts, body) = request.into_parts();
 
         // Webviews often leave out Sec-Fetch-Site for custom schemes, and browsers send it only
-        // over HTTPS, and the CSRF check reads it...
-        let site = if self.is_same_origin(&parts.headers) { "same-origin" } else { "cross-site" };
-        parts.headers.insert("sec-fetch-site", HeaderValue::from_static(site));
+        // over HTTPS, and the CSRF check reads it. Keep an existing cross-site or same-site header
+        // so a cross-site request without Origin/Referer is never upgraded to same-origin...
+        if !self.is_same_origin(&parts.headers) {
+            parts.headers.insert("sec-fetch-site", HeaderValue::from_static("cross-site"));
+        } else if !parts.headers.get("sec-fetch-site").and_then(|value| value.to_str().ok()).is_some_and(|site| {
+            let site = site.trim();
+            site.eq_ignore_ascii_case("cross-site") || site.eq_ignore_ascii_case("same-site")
+        }) {
+            parts.headers.insert("sec-fetch-site", HeaderValue::from_static("same-origin"));
+        }
 
         let path = parts.uri.path_and_query().map_or("/", |path| path.as_str());
         parts.uri = path.parse().unwrap_or_else(|_| Uri::from_static("/"));
@@ -211,14 +218,16 @@ impl Browser {
 
     /// `url`, one of the application's, as a path such as `/notes?page=2`; `None` for anywhere else.
     pub(crate) fn app_path(&self, url: &str) -> Option<String> {
-        if url.starts_with('/') && !url.starts_with("//") {
+        if url.starts_with('/') && !url.starts_with("//") && !url.contains('\\') {
             return Some(url.to_owned());
         }
 
         let path = url.strip_prefix(&self.origin)?;
         match path {
             "" => Some("/".to_owned()),
-            path if path.starts_with(['/', '?']) => Some(path.to_owned()),
+            path if path.starts_with(['/', '?']) && !path.starts_with("//") && !path.contains('\\') => {
+                Some(path.to_owned())
+            }
             _ => None,
         }
     }
@@ -290,4 +299,67 @@ fn redirect_headers(headers: &http::HeaderMap) -> http::HeaderMap {
         })
         .map(|(name, value)| (name.clone(), value.clone()))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backend::{BoxFuture, ListenerError};
+
+    struct NoopBackend;
+
+    impl Backend for NoopBackend {
+        fn handle(&self, _: Request<Bytes>) -> BoxFuture<'_, Response<Bytes>> {
+            Box::pin(async { Response::new(Bytes::new()) })
+        }
+
+        fn dispatch_event(&self, _: String, _: serde_json::Value) -> BoxFuture<'_, Result<(), ListenerError>> {
+            Box::pin(async { Ok(()) })
+        }
+
+        fn connect(&self, _: Arc<dyn laranative::Bridge>) {}
+    }
+
+    fn browser() -> Browser {
+        Browser::new(
+            Arc::new(NoopBackend),
+            "http://laravel.localhost".to_owned(),
+            HeaderValue::from_static("laravel.localhost"),
+            CookieJar::default(),
+        )
+    }
+
+    #[test]
+    fn app_path_rejects_backslash_and_protocol_relative_urls() {
+        let browser = browser();
+        assert_eq!(browser.app_path("/notes?page=2").as_deref(), Some("/notes?page=2"));
+        assert_eq!(browser.app_path("http://laravel.localhost/notes").as_deref(), Some("/notes"));
+        assert_eq!(browser.app_path("//evil.example"), None);
+        assert_eq!(browser.app_path("/\\evil.example"), None);
+        assert_eq!(browser.app_path("/notes\\..\\x"), None);
+        assert_eq!(browser.app_path("http://laravel.localhost/\\evil.example"), None);
+    }
+
+    #[test]
+    fn prepare_preserves_cross_site_and_same_site_sec_fetch_site() {
+        let browser = browser();
+
+        let cross = Request::post("/notes").header("sec-fetch-site", "cross-site").body(Bytes::new()).unwrap();
+        assert_eq!(browser.prepare(cross).headers()["sec-fetch-site"], "cross-site");
+
+        let same_site = Request::post("/notes").header("sec-fetch-site", "same-site").body(Bytes::new()).unwrap();
+        assert_eq!(browser.prepare(same_site).headers()["sec-fetch-site"], "same-site");
+
+        // Foreign Origin still downgrades same-site to cross-site...
+        let foreign = Request::post("/notes")
+            .header("sec-fetch-site", "same-site")
+            .header(ORIGIN, "https://evil.example")
+            .body(Bytes::new())
+            .unwrap();
+        assert_eq!(browser.prepare(foreign).headers()["sec-fetch-site"], "cross-site");
+
+        // Missing Sec-Fetch-Site on a same-origin/custom-scheme request becomes same-origin...
+        let local = Request::post("/notes").body(Bytes::new()).unwrap();
+        assert_eq!(browser.prepare(local).headers()["sec-fetch-site"], "same-origin");
+    }
 }

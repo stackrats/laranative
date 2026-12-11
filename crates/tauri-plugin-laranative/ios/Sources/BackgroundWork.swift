@@ -15,6 +15,8 @@ enum BackgroundWork {
     private static var task: BGTask?
     /// A run that came before the app listened for events, to tell it once it does.
     private static var waiting = false
+    /// Whether the app is listening for events, tracked under `lock` to avoid a TOCTOU race.
+    private static var isListening = false
 
     private static var identifier: String? {
         guard let bundle = Bundle.main.bundleIdentifier else { return nil }
@@ -59,10 +61,11 @@ enum BackgroundWork {
     /// The app listens for events now: tell it of a run that came first.
     static func listening() {
         lock.lock()
+        isListening = true
         let tellNow = waiting
         waiting = false
         lock.unlock()
-        if tellNow { tell() }
+        if tellNow { EventSink.send(run, [:]) }
     }
 
     static func finish(success: Bool) {
@@ -74,13 +77,11 @@ enum BackgroundWork {
     }
 
     private static func tell() {
-        guard EventSink.isListening else {
-            lock.lock()
-            waiting = true
-            lock.unlock()
-            return
-        }
-        EventSink.send(run, [:])
+        lock.lock()
+        let ready = isListening
+        if !ready { waiting = true }
+        lock.unlock()
+        if ready { EventSink.send(run, [:]) }
     }
 
     /// `Background.WhenOnline`: answers scheduled, whether iOS took it.

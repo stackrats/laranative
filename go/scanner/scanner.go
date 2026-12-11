@@ -2,6 +2,7 @@
 package scanner
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -60,6 +61,10 @@ func state(ctx context.Context, function string) (string, error) {
 	var result struct {
 		Camera string `json:"camera"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return "", &laranative.UnexpectedError{Function: function, Details: err.Error()}
+		}
+	}
 	return result.Camera, nil
 }

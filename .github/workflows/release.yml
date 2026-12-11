@@ -21,8 +21,36 @@ env:
     CARGO_INCREMENTAL: 0
 
 jobs:
+    verify:
+        name: Check the tag matches the crates' version
+        if: startsWith(github.ref, 'refs/tags/')
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: The tag is the crates' version
+              run: |
+                  version=$(python3 -c '
+                  import tomllib
+                  with open("Cargo.toml", "rb") as f:
+                      workspace = tomllib.load(f)
+                  with open("apps/cli/Cargo.toml", "rb") as f:
+                      cli = tomllib.load(f)
+                  ver = cli["package"]["version"]
+                  if isinstance(ver, dict) and ver.get("workspace"):
+                      ver = workspace["workspace"]["package"]["version"]
+                  print(ver)
+                  ' | tr -d '\r')
+                  if [[ "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+                      echo "The tag is $GITHUB_REF_NAME, but the crates are version $version" >&2
+                      exit 1
+                  fi
+
     build:
         name: laranative for ${{ matrix.target }}
+        needs: verify
+        if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
         runs-on: ${{ matrix.runner }}
         timeout-minutes: 45
         strategy:
@@ -42,16 +70,6 @@ jobs:
               with:
                   cache: release-${{ matrix.target }}
                   targets: ${{ matrix.target }}
-
-            - name: The tag is the crates' version
-              if: startsWith(github.ref, 'refs/tags/')
-              run: |
-                  version=$(cargo metadata --format-version 1 --no-deps \
-                      | jq -r '.packages[] | select(.name == "laranative-cli") | .version')
-                  if [[ "${GITHUB_REF_NAME#v}" != "$version" ]]; then
-                      echo "The tag is $GITHUB_REF_NAME, but the crates are version $version" >&2
-                      exit 1
-                  fi
 
             - name: Build
               run: cargo build --release --locked -p laranative-cli --target ${{ matrix.target }}
@@ -105,7 +123,15 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   GH_REPO: ${{ github.repository }}
               run: |
-                  gh release create "$GITHUB_REF_NAME" dist/* \
-                      --draft --verify-tag \
-                      --title "LaraNative ${GITHUB_REF_NAME#v}" \
-                      --notes "The laranative command for Linux, macOS and Windows. Install it with \`cargo binstall laranative-cli\`, or download it below."
+                  if is_draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft 2>/dev/null); then
+                      if [[ "$is_draft" != "true" ]]; then
+                          echo "Release $GITHUB_REF_NAME is already published; refusing to overwrite its assets" >&2
+                          exit 1
+                      fi
+                      gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+                  else
+                      gh release create "$GITHUB_REF_NAME" dist/* \
+                          --draft --verify-tag \
+                          --title "LaraNative ${GITHUB_REF_NAME#v}" \
+                          --notes "The laranative command for Linux, macOS and Windows. Install it with \`cargo binstall laranative-cli\`, or download it below."
+                  fi

@@ -53,6 +53,12 @@ pub(crate) const DEV_APP_PATH: &str = "/_laranative/dev-app.apk";
 /// How long a request waits for the app to finish rebuilding: a first build of a Laravel app
 /// can take minutes.
 const WAIT_FOR_APP: Duration = Duration::from_secs(300);
+/// How long an outbound request to the local app or Vite may wait for response headers.
+const PROXY_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long an outbound WebSocket handshake to the app, Vite, or a device webview may take.
+const SOCKET_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// The largest text response `proxy_vite` buffers in memory to rewrite Vite's origin.
+const MAX_VITE_BODY: usize = 32 * 1024 * 1024;
 
 /// What the app is doing.
 #[derive(Debug, Clone)]
@@ -106,7 +112,9 @@ impl Host {
         let dev_app_qr = dev_app.as_ref().and_then(|_| qr_svg(&dev_app_url(&link)));
         // No pooled connections: the app restarts often, and a pooled connection to the last
         // one fails the next request...
-        let client = Client::builder(TokioExecutor::new()).pool_max_idle_per_host(0).build_http();
+        let mut connector = HttpConnector::new();
+        connector.set_connect_timeout(Some(Duration::from_secs(10)));
+        let client = Client::builder(TokioExecutor::new()).pool_max_idle_per_host(0).build(connector);
 
         Arc::new(Self {
             link,
@@ -265,7 +273,10 @@ impl Host {
         if let Some(usb) = usb {
             let router = router.layer(axum::Extension(ThroughUsb));
             served.push(
-                axum::serve(usb, router.into_make_service_with_connect_info::<SocketAddr>()).into_future().boxed(),
+                axum::serve(usb, router.into_make_service_with_connect_info::<SocketAddr>())
+                    .with_graceful_shutdown(shutdown.clone())
+                    .into_future()
+                    .boxed(),
             );
         }
         // Whichever stops first, which is all of them when `shutdown` completes...
@@ -307,7 +318,9 @@ impl Host {
         let Ok(request) = http::Request::get(format!("http://{}{PATH}/stream", self.app)).body(Body::empty()) else {
             return;
         };
-        let Ok(response) = self.client.request(request).await else { return };
+        let Ok(Ok(response)) = tokio::time::timeout(Duration::from_secs(10), self.client.request(request)).await else {
+            return;
+        };
         let mut body = response.into_body();
         let mut events = SseReader::default();
 
@@ -692,9 +705,10 @@ async fn cdp(
     let Some(url) = host.devices.socket_url(&target) else {
         return (StatusCode::NOT_FOUND, "That webview has gone: the app was closed or restarted.").into_response();
     };
-    match tokio_tungstenite::connect_async(url.as_str()).await {
-        Ok((upstream, _)) => upgrade.max_message_size(256 << 20).on_upgrade(move |socket| pump(socket, upstream)),
-        Err(error) => (StatusCode::BAD_GATEWAY, format!("The webview didn't answer: {error}")).into_response(),
+    match tokio::time::timeout(SOCKET_CONNECT_TIMEOUT, tokio_tungstenite::connect_async(url.as_str())).await {
+        Ok(Ok((upstream, _))) => upgrade.max_message_size(256 << 20).on_upgrade(move |socket| pump(socket, upstream)),
+        Ok(Err(error)) => (StatusCode::BAD_GATEWAY, format!("The webview didn't answer: {error}")).into_response(),
+        Err(_) => (StatusCode::GATEWAY_TIMEOUT, "The webview didn't answer in time.").into_response(),
     }
 }
 
@@ -710,8 +724,8 @@ async fn screen(
     if let Err(response) = only_this_computer(peer, &headers) {
         return response;
     }
-    if !may_inspect(&headers) {
-        return (StatusCode::FORBIDDEN, "Only the dev console can show the device's screen.").into_response();
+    if let Err(response) = from_the_console(&headers) {
+        return response;
     }
     if let Some(adb) = host.devices.ready(&serial) {
         return upgrade.on_upgrade(move |socket| super::mirror::stream(adb, serial, socket));
@@ -794,13 +808,14 @@ async fn proxy(
         parts.headers.insert("x-forwarded-for", forwarded);
     }
 
-    match host.client.request(Request::from_parts(parts, body)).await {
-        Ok(response) => {
+    match tokio::time::timeout(PROXY_TIMEOUT, host.client.request(Request::from_parts(parts, body))).await {
+        Ok(Ok(response)) => {
             let mut response = response.map(Body::new);
             remove_hop_by_hop(response.headers_mut());
             response.into_response()
         }
-        Err(error) => waiting_page(StatusCode::BAD_GATEWAY, "The app didn't answer", &error.to_string()),
+        Ok(Err(error)) => waiting_page(StatusCode::BAD_GATEWAY, "The app didn't answer", &error.to_string()),
+        Err(_) => waiting_page(StatusCode::GATEWAY_TIMEOUT, "The app didn't answer in time", ""),
     }
 }
 
@@ -868,10 +883,12 @@ async fn proxy_vite(host: &Host, vite: &Vite, peer: Caller, request: Request) ->
         parts.headers.insert("x-forwarded-for", forwarded);
     }
 
-    let response = match host.client.request(Request::from_parts(parts, body)).await {
-        Ok(response) => response,
-        Err(error) => return (StatusCode::BAD_GATEWAY, format!("Vite didn't answer: {error}")).into_response(),
-    };
+    let response =
+        match tokio::time::timeout(PROXY_TIMEOUT, host.client.request(Request::from_parts(parts, body))).await {
+            Ok(Ok(response)) => response,
+            Ok(Err(error)) => return (StatusCode::BAD_GATEWAY, format!("Vite didn't answer: {error}")).into_response(),
+            Err(_) => return (StatusCode::GATEWAY_TIMEOUT, "Vite didn't answer in time.").into_response(),
+        };
     let (mut parts, body) = response.into_parts();
     remove_hop_by_hop(&mut parts.headers);
     let text = parts
@@ -882,8 +899,8 @@ async fn proxy_vite(host: &Host, vite: &Vite, peer: Caller, request: Request) ->
     if !text || vite.origin.is_empty() {
         return Response::from_parts(parts, Body::new(body));
     }
-    let Ok(collected) = body.collect().await else {
-        return (StatusCode::BAD_GATEWAY, "Vite's answer was cut short.").into_response();
+    let Ok(collected) = http_body_util::Limited::new(body, MAX_VITE_BODY).collect().await else {
+        return (StatusCode::BAD_GATEWAY, "Vite's answer was too large or cut short.").into_response();
     };
     let bytes = collected.to_bytes();
     let rewritten = match std::str::from_utf8(&bytes) {
@@ -914,8 +931,8 @@ async fn proxy_socket(upstream: SocketAddr, request: Request) -> Response {
     if let Some(protocols) = &protocols {
         outgoing.headers_mut().insert(header::SEC_WEBSOCKET_PROTOCOL, protocols.clone());
     }
-    match tokio_tungstenite::connect_async(outgoing).await {
-        Ok((upstream, answer)) => {
+    match tokio::time::timeout(SOCKET_CONNECT_TIMEOUT, tokio_tungstenite::connect_async(outgoing)).await {
+        Ok(Ok((upstream, answer))) => {
             let chosen = answer
                 .headers()
                 .get(header::SEC_WEBSOCKET_PROTOCOL)
@@ -927,12 +944,13 @@ async fn proxy_socket(upstream: SocketAddr, request: Request) -> Response {
             };
             upgrade.on_upgrade(move |socket| pump(socket, upstream))
         }
-        Err(tokio_tungstenite::tungstenite::Error::Http(response)) => {
+        Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response))) => {
             let status = response.status();
             let body = response.into_body().map(|body| String::from_utf8_lossy(&body).into_owned()).unwrap_or_default();
             (status, body).into_response()
         }
-        Err(error) => (StatusCode::BAD_GATEWAY, format!("The app didn't answer: {error}")).into_response(),
+        Ok(Err(error)) => (StatusCode::BAD_GATEWAY, format!("The app didn't answer: {error}")).into_response(),
+        Err(_) => (StatusCode::GATEWAY_TIMEOUT, "The app didn't answer in time.").into_response(),
     }
 }
 

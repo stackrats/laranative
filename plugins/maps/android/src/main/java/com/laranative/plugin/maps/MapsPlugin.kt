@@ -40,7 +40,7 @@ private object MapComponent : NativeComponent {
     override fun create(scope: ComponentScope, node: JSONObject): View {
         MapLibre.getInstance(scope.context)
         val view = MapView(scope.context).apply { onCreate(null) }
-        // The map runs while the screen's activity does...
+        // The map runs while the screen's activity does: addObserver replays ON_START/ON_RESUME as needed.
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> view.onStart()
@@ -52,8 +52,6 @@ private object MapComponent : NativeComponent {
         }
         scope.lifecycle.addObserver(observer)
         observers[view] = scope.lifecycle to observer
-        view.onStart()
-        if (scope.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onResume()
         return view
     }
 
@@ -72,41 +70,55 @@ private object MapComponent : NativeComponent {
     /** The node's pins, and where the map looks: at its place, its pin, or all its pins. */
     private fun show(mapView: MapView, map: MapLibreMap, node: JSONObject, scope: ComponentScope) {
         map.clear()
-        val pins = objects(node.optJSONArray("pins"))
-        pins.forEach { pin ->
+        val pins = objects(node.optJSONArray("pins")).mapNotNull { pin ->
+            validLatLng(pin)?.let { pin to it }
+        }
+        pins.forEach { (pin, position) ->
             map.addMarker(
                 MarkerOptions()
-                    .position(LatLng(pin.optDouble("latitude"), pin.optDouble("longitude")))
+                    .position(position)
                     .title(pin.optString("title").takeIf { it.isNotEmpty() })
                     .snippet(pin.optString("subtitle").takeIf { it.isNotEmpty() }),
             )
         }
         // A pin's title, tapped, does what the pin says...
         map.setOnInfoWindowClickListener { marker ->
-            val tapped = pins.getOrNull(map.markers.indexOf(marker))?.optJSONObject("on")
+            val tapped = pins.getOrNull(map.markers.indexOf(marker))?.first?.optJSONObject("on")
             tapped?.let { scope.perform(it) }
             tapped != null
         }
-        val zoom = node.optDouble("zoom", 14.0)
+        val zoom = node.optDouble("zoom", 14.0).takeIf { it.isFinite() } ?: 14.0
+        val center = validLatLng(node)
         when {
-            node.has("latitude") ->
-                map.cameraPosition =
-                    CameraPosition.Builder().target(
-                        LatLng(node.optDouble("latitude"), node.optDouble("longitude")),
-                    ).zoom(zoom).build()
+            center != null ->
+                map.cameraPosition = CameraPosition.Builder().target(center).zoom(zoom).build()
 
             pins.size == 1 ->
-                map.cameraPosition =
-                    CameraPosition.Builder().target(
-                        LatLng(pins[0].optDouble("latitude"), pins[0].optDouble("longitude")),
-                    ).zoom(zoom).build()
+                map.cameraPosition = CameraPosition.Builder().target(pins[0].second).zoom(zoom).build()
 
-            pins.size > 1 -> mapView.post {
-                val bounds = LatLngBounds.Builder()
-                pins.forEach { bounds.include(LatLng(it.optDouble("latitude"), it.optDouble("longitude"))) }
-                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 96))
+            pins.size > 1 -> {
+                val distinct = pins.map { it.second }.distinct()
+                if (distinct.size == 1) {
+                    map.cameraPosition = CameraPosition.Builder().target(distinct[0]).zoom(zoom).build()
+                } else {
+                    mapView.post {
+                        runCatching {
+                            val bounds = LatLngBounds.Builder()
+                            distinct.forEach(bounds::include)
+                            map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 96))
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private fun validLatLng(json: JSONObject): LatLng? {
+        if (!json.has("latitude") || !json.has("longitude")) return null
+        val lat = json.optDouble("latitude", Double.NaN)
+        val lng = json.optDouble("longitude", Double.NaN)
+        if (!lat.isFinite() || !lng.isFinite() || lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
+        return LatLng(lat, lng)
     }
 
     override fun dispose(view: View) {

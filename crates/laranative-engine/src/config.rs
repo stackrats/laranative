@@ -261,7 +261,9 @@ pub fn version(project: &Project) -> Result<(String, u32), Error> {
 fn derived_code(version: &str) -> u32 {
     let parts: Vec<u32> = version.split('.').map(|part| part.parse().unwrap_or(0)).collect();
     match parts[..] {
-        [major, minor, patch] => major.saturating_mul(1_000_000).saturating_add(minor * 1000).saturating_add(patch),
+        [major, minor, patch] => {
+            major.saturating_mul(1_000_000).saturating_add(minor.saturating_mul(1000)).saturating_add(patch)
+        }
         _ => 1,
     }
 }
@@ -317,22 +319,30 @@ pub fn bump(project: &Project, bump: &Bump, reporter: &dyn Reporter) -> Result<(
         Bump::Build => version.clone(),
         Bump::To(to) => to.clone(),
     };
-    if derived_code(&next) < derived_code(&version) {
+    let next_derived = derived_code(&next);
+    if next_derived < derived_code(&version) {
         return Err(Error::Manifest {
             path: project.dir.join(".env"),
             message: format!("{next} is lower than {version}: the stores only take a higher version"),
         });
     }
+    let next_code = if explicit_code || *bump == Bump::Build {
+        code.max(if next == version { 0 } else { next_derived.saturating_sub(1) }).saturating_add(1)
+    } else {
+        next_derived
+    };
+    if next_code > MAX_VERSION_CODE {
+        return Err(Error::Manifest {
+            path: project.dir.join(".env"),
+            message: format!("build number {next_code} exceeds Google Play's maximum of {MAX_VERSION_CODE}"),
+        });
+    }
     if next != version {
         crate::appearance::set_env(project, VERSION, &next, reporter)?;
     }
-    let next_code = if explicit_code || *bump == Bump::Build {
-        let next_code = code.max(if next == version { 0 } else { derived_code(&next) - 1 }) + 1;
+    if explicit_code || *bump == Bump::Build {
         crate::appearance::set_env(project, VERSION_CODE, &next_code.to_string(), reporter)?;
-        next_code
-    } else {
-        derived_code(&next)
-    };
+    }
     Ok((next, next_code))
 }
 
@@ -437,6 +447,11 @@ mod tests {
         assert!(bump(&project, &Bump::To("1.0.0".to_owned()), &QUIET).is_err(), "the stores only take higher");
         assert_eq!("2.1.0".parse::<Bump>(), Ok(Bump::To("2.1.0".to_owned())));
         assert!("next".parse::<Bump>().is_err());
+
+        // Bumping past Google Play's maximum build number fails cleanly without corrupting `.env`...
+        let (_dir, capped) = app("NATIVE_APP_VERSION=1.0.0\nNATIVE_APP_VERSION_CODE=2100000000\n");
+        let error = bump(&capped, &Bump::Build, &QUIET).unwrap_err().to_string();
+        assert!(error.contains("2100000000"), "{error}");
     }
 
     #[test]

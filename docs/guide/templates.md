@@ -194,4 +194,4 @@ If you know Blade, most of it maps across:
 
 ## In Laravel Go
 
-Laravel Go has no screen templates yet: its screens are built in code, with `laranative.com/go/view`. [LaraNative for Go](go.md)
+Laravel Go supports screen templates too, with `view.Template` and Go's `html/template` language, using the same screen markup elements and attributes. [Templates in Laravel Go](go.md#templates)

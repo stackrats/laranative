@@ -151,10 +151,12 @@ extension SystemUi: UIDocumentPickerDelegate {
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard let call = picking else { return }
         picking = nil
-        do {
-            call.answer(["files": try urls.map(Self.keep)])
-        } catch {
-            call.fail(FunctionError("FILE_FAILED", "The file couldn't be copied: \(error.localizedDescription)"))
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                call.answer(["files": try urls.map(Self.keep)])
+            } catch {
+                call.fail(FunctionError("FILE_FAILED", "The file couldn't be copied: \(error.localizedDescription)"))
+            }
         }
     }
 

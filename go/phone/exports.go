@@ -8,6 +8,10 @@ import "C"
 
 import (
 	"encoding/json"
+	"fmt"
+	"log/slog"
+	"math"
+	"net/http"
 	"unsafe"
 )
 
@@ -26,8 +30,18 @@ func laranative_abi_version() C.uint32_t {
 // couldn't start.
 //
 //export laranative_start
-func laranative_start(setup *C.char) *C.char {
-	if err := start(C.GoString(setup)); err != nil {
+func laranative_start(setup *C.char) (out *C.char) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_start", "panic", r)
+			out = C.CString(fmt.Sprintf("panic: %v", r))
+		}
+	}()
+	var raw string
+	if setup != nil {
+		raw = C.GoString(setup)
+	}
+	if err := start(raw); err != nil {
 		return C.CString(err.Error())
 	}
 	return nil
@@ -37,8 +51,33 @@ func laranative_start(setup *C.char) *C.char {
 // with its body, which is responseLength bytes long.
 //
 //export laranative_handle
-func laranative_handle(request *C.char, length C.size_t, responseLength *C.size_t) *C.char {
-	response := handle(C.GoBytes(unsafe.Pointer(request), C.int(length)))
+func laranative_handle(request *C.char, length C.size_t, responseLength *C.size_t) (out *C.char) {
+	if responseLength == nil {
+		return nil
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_handle", "panic", r)
+			response := respond(http.StatusInternalServerError, fmt.Sprintf("panic: %v", r))
+			*responseLength = C.size_t(len(response))
+			out = (*C.char)(C.CBytes(response))
+		}
+	}()
+	if length > math.MaxInt32 {
+		response := respond(http.StatusRequestEntityTooLarge, "The request is too large.")
+		*responseLength = C.size_t(len(response))
+		return (*C.char)(C.CBytes(response))
+	}
+	if request == nil && length > 0 {
+		response := respond(http.StatusBadRequest, "The request is empty.")
+		*responseLength = C.size_t(len(response))
+		return (*C.char)(C.CBytes(response))
+	}
+	var raw []byte
+	if length > 0 {
+		raw = C.GoBytes(unsafe.Pointer(request), C.int(length))
+	}
+	response := handle(raw)
 	*responseLength = C.size_t(len(response))
 	return (*C.char)(C.CBytes(response))
 }
@@ -47,8 +86,22 @@ func laranative_handle(request *C.char, length C.size_t, responseLength *C.size_
 // (JSON). It returns NULL, or a listener's error.
 //
 //export laranative_event
-func laranative_event(name, payload *C.char) *C.char {
-	if err := dispatch(C.GoString(name), json.RawMessage(C.GoString(payload))); err != nil {
+func laranative_event(name, payload *C.char) (out *C.char) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_event", "panic", r)
+			out = C.CString(fmt.Sprintf("panic: %v", r))
+		}
+	}()
+	var goName string
+	if name != nil {
+		goName = C.GoString(name)
+	}
+	var goPayload json.RawMessage
+	if payload != nil {
+		goPayload = json.RawMessage(C.GoString(payload))
+	}
+	if err := dispatch(goName, goPayload); err != nil {
 		return C.CString(err.Error())
 	}
 	return nil
@@ -58,6 +111,14 @@ func laranative_event(name, payload *C.char) *C.char {
 //
 //export laranative_connect
 func laranative_connect(call C.laranative_call_fn, context unsafe.Pointer) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_connect", "panic", r)
+		}
+	}()
+	if call == nil {
+		return
+	}
 	connect(bridge{call: call, context: context})
 }
 
@@ -66,7 +127,16 @@ func laranative_connect(call C.laranative_call_fn, context unsafe.Pointer) {
 //
 //export laranative_answer
 func laranative_answer(id C.uint64_t, result *C.char, outcome C.int) {
-	answer(uint64(id), json.RawMessage(C.GoString(result)), int(outcome))
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_answer", "panic", r)
+		}
+	}()
+	var goResult json.RawMessage
+	if result != nil {
+		goResult = json.RawMessage(C.GoString(result))
+	}
+	answer(uint64(id), goResult, int(outcome))
 }
 
 // laranative_handle_stream answers request as laranative_handle does, sending the response to
@@ -75,20 +145,60 @@ func laranative_answer(id C.uint64_t, result *C.char, outcome C.int) {
 //
 //export laranative_handle_stream
 func laranative_handle_stream(request *C.char, length C.size_t, id C.uint64_t, stream C.laranative_stream_fn) {
-	handleStream(C.GoBytes(unsafe.Pointer(request), C.int(length)), uint64(id), func(kind int, data []byte) {
+	if stream == nil {
+		return
+	}
+	var headSent, ended bool
+	emit := func(kind int, data []byte) {
+		if ended {
+			return
+		}
+		if kind == streamHead {
+			headSent = true
+		} else if kind == streamEnd {
+			ended = true
+		}
 		var pointer *C.char
 		if len(data) > 0 {
 			pointer = (*C.char)(C.CBytes(data))
 			defer C.free(unsafe.Pointer(pointer))
 		}
 		C.laranative_stream_invoke(stream, id, C.int(kind), pointer, C.size_t(len(data)))
-	})
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_handle_stream", "panic", r)
+			if !headSent {
+				emitStreamError(emit, http.StatusInternalServerError, fmt.Sprintf("panic: %v", r))
+			} else if !ended {
+				emit(streamEnd, nil)
+			}
+		}
+	}()
+	if length > math.MaxInt32 {
+		emitStreamError(emit, http.StatusRequestEntityTooLarge, "The request is too large.")
+		return
+	}
+	if request == nil && length > 0 {
+		emitStreamError(emit, http.StatusBadRequest, "The request is empty.")
+		return
+	}
+	var raw []byte
+	if length > 0 {
+		raw = C.GoBytes(unsafe.Pointer(request), C.int(length))
+	}
+	handleStream(raw, uint64(id), emit)
 }
 
 // laranative_stream_cancel ends the stream id: the webview stopped reading it.
 //
 //export laranative_stream_cancel
 func laranative_stream_cancel(id C.uint64_t) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_stream_cancel", "panic", r)
+		}
+	}()
 	cancelStream(uint64(id))
 }
 
@@ -97,6 +207,11 @@ func laranative_stream_cancel(id C.uint64_t) {
 //
 //export laranative_work_queue
 func laranative_work_queue() {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("panic in laranative_work_queue", "panic", r)
+		}
+	}()
 	workQueue()
 }
 
@@ -104,7 +219,9 @@ func laranative_work_queue() {
 //
 //export laranative_free
 func laranative_free(pointer unsafe.Pointer) {
-	C.free(pointer)
+	if pointer != nil {
+		C.free(pointer)
+	}
 }
 
 // bridge sends native calls to the shell's function, with the context it gave.
@@ -113,9 +230,13 @@ type bridge struct {
 	context unsafe.Pointer
 }
 
-func (b bridge) invoke(id uint64, function string, parameters json.RawMessage) {
+func (b bridge) invoke(id uint64, function string, parameters json.RawMessage) bool {
+	if b.call == nil {
+		return false
+	}
 	cFunction, cParameters := C.CString(function), C.CString(string(parameters))
 	defer C.free(unsafe.Pointer(cFunction))
 	defer C.free(unsafe.Pointer(cParameters))
 	C.laranative_invoke(b.call, b.context, C.uint64_t(id), cFunction, cParameters)
+	return true
 }

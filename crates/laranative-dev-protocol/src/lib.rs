@@ -295,9 +295,24 @@ fn move_legacy(app_dir: &std::path::Path, dir: &std::path::Path) {
 ///
 /// When the file can't be written.
 pub fn write_private(path: &std::path::Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    std::fs::write(path, contents)?;
-    restrict(path);
-    Ok(())
+    use std::io::Write as _;
+
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+
+        options.mode(0o600);
+    }
+    let mut file = options.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(contents.as_ref())
 }
 
 fn restrict(path: &std::path::Path) {
@@ -492,9 +507,25 @@ pub struct ConnectLink {
     entry: Option<String>,
 }
 
+/// Whether `token` is safe to carry in connect links and HTTP headers: non-empty, with no
+/// whitespace or ASCII/Unicode control characters (`\r`, `\n`, etc.).
+fn is_valid_token(token: &str) -> bool {
+    !token.is_empty() && !token.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
 impl ConnectLink {
+    /// Create a connect link for `url` and `token`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `token` is empty or contains whitespace or control characters.
     pub fn new(url: Url, token: impl Into<String>) -> Self {
-        Self { url, token: token.into(), entry: None }
+        let token = token.into();
+        assert!(
+            is_valid_token(&token),
+            "connect link token must not be empty or contain whitespace or control characters"
+        );
+        Self { url, token, entry: None }
     }
 
     /// Choose the same-origin route opened after a phone connects.
@@ -539,6 +570,9 @@ impl ConnectLink {
             return Err(format!("The server URL `{url}` should be http or https."));
         }
         let token = query("token").filter(|token| !token.is_empty()).ok_or("The code has no token.")?;
+        if !is_valid_token(&token) {
+            return Err("The code's token isn't valid.".to_owned());
+        }
 
         let link = Self::new(url, token);
         match query("entry") {
@@ -616,8 +650,10 @@ impl ConnectLink {
     /// The URL the dev client's WebSocket connects to.
     pub fn socket_url(&self) -> Url {
         let mut socket = self.url.clone();
-        let scheme = if self.url.scheme() == "https" { "wss" } else { "ws" };
-        socket.set_scheme(scheme).expect("http(s) URLs can become ws(s)");
+        if matches!(socket.scheme(), "http" | "https") {
+            let scheme = if socket.scheme() == "https" { "wss" } else { "ws" };
+            let _ = socket.set_scheme(scheme);
+        }
         socket.set_path(PATH);
         socket.query_pairs_mut().clear().append_pair("token", &self.token);
         socket
@@ -835,6 +871,24 @@ mod tests {
         // Only laranative.com's page, and only with its details in the fragment...
         assert!(ConnectLink::parse("https://laranative.com.evil.test/connect#url=http%3A%2F%2Fx&token=t").is_err());
         assert!(ConnectLink::parse("https://laranative.com/connect?url=http%3A%2F%2Fx&token=t").is_err());
+        // Tokens with whitespace or control characters (such as CRLF) are refused...
+        assert!(ConnectLink::parse("laranative-dev://connect?url=http://x&token=bad%0d%0aX-Evil:%201").is_err());
+        assert!(ConnectLink::parse("laranative-dev://connect?url=http://x&token=bad%20token").is_err());
+        assert!(ConnectLink::parse("laranative-dev://connect?url=http://x&token=bad%00token").is_err());
+    }
+
+    #[test]
+    #[should_panic(expected = "whitespace or control")]
+    fn new_link_rejects_control_characters_in_token() {
+        let _ = ConnectLink::new(Url::parse("http://preview.test:8000").unwrap(), "bad\r\nheader");
+    }
+
+    #[test]
+    fn socket_url_handles_non_http_schemes_without_panicking() {
+        let ftp = ConnectLink::new(Url::parse("ftp://preview.test:21").unwrap(), "abc123");
+        assert_eq!(ftp.socket_url().scheme(), "ftp");
+        let https = ConnectLink::new(Url::parse("https://preview.test").unwrap(), "abc123");
+        assert_eq!(https.socket_url().as_str(), "wss://preview.test/_native/dev?token=abc123");
     }
 
     #[test]

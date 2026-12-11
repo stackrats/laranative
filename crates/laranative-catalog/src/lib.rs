@@ -487,7 +487,7 @@ pub const FEATURES: &[Feature] = &[
             ios: true,
             dev: true,
         }),
-        android_permissions: &["android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM"],
+        android_permissions: &["android.permission.POST_NOTIFICATIONS"],
         ios_usage: &[],
         ios_plist: "",
         ios_entitlements: "",

@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import com.laranative.bridge.functions.launch
 import com.laranative.bridge.functions.onMain
+import com.laranative.bridge.functions.safeFileIn
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -152,12 +153,12 @@ internal class SystemUi(private val activity: FragmentActivity) {
             // Its own folder, so files with the same name don't meet...
             val folder = File(context.filesDir, "picked/${System.currentTimeMillis()}-${uri.hashCode().toUInt()}")
             folder.mkdirs()
-            val file = File(folder, name.replace('/', '_').ifBlank { "file" })
+            val file = safeFileIn(folder, name, "file")
             resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-                ?: throw IllegalStateException("$name couldn't be read")
+                ?: throw IllegalStateException("${file.name} couldn't be read")
             return JSONObject()
                 .put("path", file.absolutePath)
-                .put("name", name)
+                .put("name", file.name)
                 .put("mime_type", resolver.getType(uri) ?: "application/octet-stream")
                 .put("size", file.length())
         }

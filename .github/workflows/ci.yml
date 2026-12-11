@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
     group: ci-${{ github.ref }}
-    cancel-in-progress: true
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
     run:
@@ -127,8 +127,23 @@ jobs:
 
             # As a user would: the laranative command, then LaraNative Dev's release APK through it,
             # which builds the Rust for phones and the plugin's Kotlin...
-            - run: cargo build -p laranative-cli
+            - run: cargo build --locked -p laranative-cli
             - run: target/debug/laranative dev-app build
+
+            # Compile the bridge's Kotlin and every plugin's (including plugins LaraNative Dev
+            # leaves out, such as push, and the example plugin)...
+            - name: Every plugin's Kotlin
+              run: |
+                  android_project=apps/dev-app/native/gen/android
+                  settings="$PWD/$android_project/tauri.settings.gradle"
+                  cp "$settings" "$settings.check"
+                  trap 'mv -f "$settings.check" "$settings"' EXIT
+                  echo "apply from: '$PWD/scripts/plugins.settings.gradle'" >>"$settings"
+                  tasks=(:tauri-plugin-laranative:compileDebugKotlin)
+                  for plugin in plugins/*/android examples/plugins/*/android; do
+                      tasks+=(":laranative-plugin-$(basename "$(dirname "$plugin")"):compileDebugKotlin")
+                  done
+                  (cd "$android_project" && ./gradlew --quiet "${tasks[@]}")
 
             # ...and an app with a plugin of its own, the example's, as a user builds one: its
             # Android library compiled and linked into the app, beside LaraNative's...
@@ -155,7 +170,7 @@ jobs:
             # As a user would: a new app from Laravel Rust's skeleton, with the kit written over it,
             # and its own tests. (The Laravel Go kit needs Laravel's CLI, so it's checked by hand
             # before a release: docs/publishing.md.)
-            - run: cargo build -p laranative-cli
+            - run: cargo build --locked -p laranative-cli
             - name: A new app with the starter kit, and its tests
               run: |
                   target/debug/laranative new "$RUNNER_TEMP/starter" --starter --path .
@@ -192,6 +207,32 @@ jobs:
               run: |
                   cargo tauri ios init --ci
                   cargo tauri ios build --debug --target aarch64-sim --no-sign
+
+            # Compile every plugin's Swift package (including push and the example plugin, which
+            # LaraNative Dev leaves out) against the bridge's plugin interface, as laranative-build
+            # stages them...
+            - name: Every plugin's Swift
+              run: |
+                  sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+                  target="arm64-apple-ios16.0-simulator"
+                  for plugin in plugins/*/ios examples/plugins/*/ios; do
+                      [[ -f "$plugin/Package.swift" ]] || continue
+                      name=$(basename "$(dirname "$plugin")")
+                      staged="$RUNNER_TEMP/swift-plugins/$name"
+                      rm -rf "$staged"
+                      mkdir -p "$staged"
+                      cp "$plugin/Package.swift" "$staged/"
+                      cp -R "$plugin/Sources" "$staged/Sources"
+                      cp -R crates/tauri-plugin-laranative/ios-api "$staged/.laranative"
+                      (
+                          unset SDKROOT
+                          swift build --package-path "$staged" \
+                              -Xswiftc -sdk -Xswiftc "$sdk" \
+                              -Xswiftc -target -Xswiftc "$target" \
+                              -Xcc -isysroot -Xcc "$sdk" \
+                              -Xcc -target -Xcc "$target"
+                      )
+                  done
 
     windows:
         name: Windows · laranative

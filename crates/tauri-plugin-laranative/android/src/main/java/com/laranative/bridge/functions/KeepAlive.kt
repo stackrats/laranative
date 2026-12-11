@@ -43,21 +43,27 @@ abstract class KeepAlive : Service() {
         val app = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }
-        foreground(
-            NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(icon)
-                .setContentTitle(applicationInfo.loadLabel(packageManager))
-                .setContentText(getString(doing))
-                .setContentIntent(app)
-                .setOngoing(true)
-                .build(),
-        )
+        try {
+            foreground(
+                NotificationCompat.Builder(this, CHANNEL)
+                    .setSmallIcon(icon)
+                    .setContentTitle(applicationInfo.loadLabel(packageManager))
+                    .setContentText(getString(doing))
+                    .setContentIntent(app)
+                    .setOngoing(true)
+                    .build(),
+            )
+        } catch (error: Exception) {
+            Log.w("NativeBridge", "${javaClass.simpleName} couldn't start in foreground", error)
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
     companion object {
         private const val CHANNEL = "laranative.keep-alive"
-        const val NOTIFICATION = 7_201
+        const val CAMERA_NOTIFICATION = 7_201
+        const val RECORDING_NOTIFICATION = 7_202
 
         /** Start [service], while the app is on screen: whether it started. */
         fun start(context: Context, service: Class<out KeepAlive>): Boolean = try {
@@ -84,9 +90,9 @@ class CameraService : KeepAlive() {
 
     override fun foreground(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
+            startForeground(CAMERA_NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
         } else {
-            startForeground(NOTIFICATION, notification)
+            startForeground(CAMERA_NOTIFICATION, notification)
         }
     }
 
@@ -107,9 +113,9 @@ class RecordingService : KeepAlive() {
 
     override fun foreground(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            startForeground(RECORDING_NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } else {
-            startForeground(NOTIFICATION, notification)
+            startForeground(RECORDING_NOTIFICATION, notification)
         }
     }
 }

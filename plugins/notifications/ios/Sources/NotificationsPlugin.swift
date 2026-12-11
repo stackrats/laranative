@@ -92,8 +92,14 @@ final class NotificationsPlugin: NSObject, NativePlugin, UNUserNotificationCente
         content.userInfo = info
 
         var trigger: UNNotificationTrigger?
-        let schedule = parameters["schedule"] as? [String: Any]
-        if let date = (schedule?["at"] as? [String: Any])?["date"] as? String, let at = parseDate(date) {
+        if let schedule = parameters["schedule"] as? [String: Any],
+            let atObject = schedule["at"] as? [String: Any],
+            let rawDate = atObject["date"], !(rawDate is NSNull)
+        {
+            guard let date = rawDate as? String, let at = parseDate(date) else {
+                call.fail(FunctionError.invalid("schedule.at.date isn't a valid ISO-8601 date"))
+                return
+            }
             trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, at.timeIntervalSinceNow), repeats: false)
         }
         let request = UNNotificationRequest(identifier: "\(idKey).\(id)", content: content, trigger: trigger)

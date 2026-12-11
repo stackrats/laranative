@@ -3,6 +3,7 @@
 package contacts
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -29,7 +30,11 @@ func pick(ctx context.Context, detail string) (Picked, bool, error) {
 	var result struct {
 		Contact *Picked `json:"contact"`
 	}
-	_ = json.Unmarshal(answer, &result)
+	if len(bytes.TrimSpace(answer)) > 0 {
+		if err := json.Unmarshal(answer, &result); err != nil {
+			return Picked{}, false, &laranative.UnexpectedError{Function: "Contacts.Pick", Details: err.Error()}
+		}
+	}
 	if result.Contact == nil {
 		return Picked{}, false, nil
 	}

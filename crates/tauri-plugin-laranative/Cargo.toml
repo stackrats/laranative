@@ -11,6 +11,7 @@ readme.workspace = true
 keywords.workspace = true
 categories = ["gui", "api-bindings"]
 links = "tauri-plugin-laranative"
+exclude = ["/android/build", "/android/.gradle", "/android/.tauri", "/ios/.laranative", "/ios/.build", "/ios/.swiftpm", "/ios-api/.build", "/ios-api/.swiftpm"]
 
 [dependencies]
 laranative-catalog.workspace = true

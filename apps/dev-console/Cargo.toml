@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 keywords.workspace = true
+categories = ["development-tools", "web-programming"]
 readme = "README.md"
 # The Rust, the views, and the built pages `laranative` embeds; not the Vue sources' tooling.
 include = ["/src/**", "/resources/**", "/public/_laranative/build/**", "/tests/**", "/README.md"]

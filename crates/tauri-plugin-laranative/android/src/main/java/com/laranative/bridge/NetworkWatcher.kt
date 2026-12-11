@@ -29,7 +29,8 @@ object NetworkWatcher {
             manager.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                        tell(true, connectionType(capabilities))
+                        val connected = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        tell(connected, if (connected) connectionType(capabilities) else "none")
                     }
 
                     override fun onLost(network: Network) {

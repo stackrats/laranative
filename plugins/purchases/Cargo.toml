@@ -16,4 +16,4 @@ links = "laranative-plugin-purchases"
 exclude = ["/android/build", "/android/.gradle", "/ios/.laranative", "/ios/.build", "/ios/.swiftpm"]
 
 [build-dependencies]
-laranative-build = { version = "0.1.0", path = "../../crates/laranative-build", default-features = false }
+laranative-build = { workspace = true, default-features = false }
