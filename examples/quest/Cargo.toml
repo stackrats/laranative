@@ -11,7 +11,7 @@ name = "app"
 
 [dependencies]
 getrandom = "0.4"
-laravel-rust = { version = "0.1", features = ["database-sqlite"] }
+laravel-rust = { version = "0.2", features = ["database-sqlite"] }
 mimalloc = "0.1"
 # The codes to hide, as PNG for the phone's native screens, which don't draw SVG...
 png = "0.18"

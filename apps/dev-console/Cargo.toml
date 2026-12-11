@@ -27,7 +27,7 @@ futures-util = "0.3"
 include_dir = "0.7"
 laranative-dev-protocol.workspace = true
 # Only what a page needs: no database, as the console keeps nothing.
-laravel-rust = { version = "0.1.4", default-features = false, features = ["inertia", "minijinja"] }
+laravel-rust = { version = "0.2.0", default-features = false, features = ["inertia", "minijinja"] }
 # The asset tags Laravel's `vite()` writes, for the console's own build directory under
 # /_laranative, which `vite()` can't be pointed at.
 laravel-vite-rust = "0.1.1"
