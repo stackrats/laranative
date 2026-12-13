@@ -15,7 +15,7 @@ pub fn configure() -> ApplicationBuilder {
             let connection = if url.starts_with("mysql") { "mysql" } else { "postgres" };
             builder.with_envs([("DB_CONNECTION", connection.to_owned()), ("DATABASE_URL", url)])
         }
-        _ => builder,
+        _ => builder.with_envs([("DB_CONNECTION", "sqlite"), ("DATABASE_URL", "sqlite::memory:")]),
     };
     builder
         .with_envs([

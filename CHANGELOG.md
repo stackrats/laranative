@@ -3,6 +3,23 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## 0.1.1
+
+Production hardening, Play Billing 8.0.0, StoreKit 2 updates, Go FFI safety, and store-readiness fixes:
+
+- **Android & iOS bridges / plugins:**
+  - Keep `BackgroundRust` and `**.Rust` JNI entrypoints in `tauri-plugin-laranative`'s R8/ProGuard consumer rules for minified release builds.
+  - Upgrade Android `purchases` to Google Play Billing 8.0.0 with auto-service reconnection, `BillingResponseCode.OK` checks, safe offer-token selection, and out-of-band purchase events; observe StoreKit 2 `Transaction.updates` and tighten `Purchases.Finish` on iOS.
+  - Remove `SCHEDULE_EXACT_ALARM` from `notifications` (Play Store policy), add `BOOT_COMPLETED` reminder rescheduling, and add Apple `PrivacyInfo.xcprivacy` manifests.
+  - Harden `apps/dev-app` for store submission: add Privacy Policy link, remove `NSAllowsArbitraryLoads`, set `ITSAppUsesNonExemptEncryption = false`, disable Android Auto Backup, and remove unused `LEANBACK_LAUNCHER`.
+  - Buffer pre-listen native events (including background FCM token refreshes), guard Android 14+ foreground services, cap remote image downloads, restrict external intent URL schemes, and fix lifecycle/threading bugs in `scanner`, `maps`, `video`, `audio`, `microphone`, `geolocation`, `dialogs`, and `biometrics`.
+- **Security & runtime reliability:**
+  - Block unsafe URL schemes and class attribute injection in browser screen previews; reject control characters in connect tokens and cleartext file uploads on `https://` URLs; fix `LibraryApp` null-pointer and `dlclose` lifetime safety; cap sync timestamps/batches/queries; validate APNs device tokens and continue push delivery on per-device failures; tighten dev-server origin checks, timeouts, and atomic `0600` secret files; fix Xcode paths with spaces in `laranative-build`.
+- **LaraNative for Go & C ABI:**
+  - Add panic recovery, NULL checks, and length bounds across all CGO exports and background goroutines; fix duplicate-answer deadlocks, startup-failure hangs, and stream error framing; propagate JSON unmarshal errors across SDK packages; validate APNs P-256 keys; preserve patch versions (`v0.1.1`) in generated `go.mod` files.
+- **Packaging & CI:**
+  - Fix Windows `jq` CRLF in the Release workflow, compile every plugin's Kotlin and Swift in CI, add explicit `exclude` lists to `tauri-plugin-laranative` and `laranative-runtime`, and unify workspace crate versions.
+
 ## 0.1.0
 
 The first release.

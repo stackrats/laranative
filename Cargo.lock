@@ -3492,7 +3492,7 @@ dependencies = [
 
 [[package]]
 name = "laranative"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "laranative-catalog",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-build"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-catalog",
  "serde_json",
@@ -3520,7 +3520,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-catalog"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "toml",
@@ -3528,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "ctrlc",
@@ -3537,7 +3537,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative",
  "laranative-dev-protocol",
@@ -3551,7 +3551,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-console"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "include_dir",
@@ -3566,7 +3566,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-native"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "getrandom 0.3.4",
@@ -3601,7 +3601,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hmac",
  "serde",
@@ -3612,7 +3612,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3656,84 +3656,84 @@ dependencies = [
 
 [[package]]
 name = "laranative-plugin-biometrics"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-geolocation"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-haptics"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-maps"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-notifications"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-photos"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-purchases"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-push"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-review"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-scanner"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-video"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-runtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -4833,7 +4833,7 @@ dependencies = [
 
 [[package]]
 name = "notes"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative",
  "laravel-rust",
@@ -4846,7 +4846,7 @@ dependencies = [
 
 [[package]]
 name = "notes-native"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "include_dir",
  "laranative-build",
@@ -7246,7 +7246,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-laranative"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laranative-catalog",
  "serde",
