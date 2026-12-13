@@ -46,4 +46,4 @@ url = "2"
 
 [dev-dependencies]
 # Reads the terminal's QR code back, as a phone's camera would.
-rqrr = "0.9"
+rqrr = "0.11"
