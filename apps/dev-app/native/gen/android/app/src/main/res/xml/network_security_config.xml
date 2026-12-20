@@ -3,8 +3,8 @@
     <base-config cleartextTrafficPermitted="false" />
     <!-- Only the in-app TLS relay and Tauri's locally served pages use HTTP. -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain>127.0.0.1</domain>
-        <domain>laravel.localhost</domain>
-        <domain>tauri.localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">laravel.localhost</domain>
+        <domain includeSubdomains="false">tauri.localhost</domain>
     </domain-config>
 </network-security-config>
