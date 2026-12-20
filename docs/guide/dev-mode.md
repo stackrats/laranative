@@ -29,7 +29,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 ## Connecting a phone
 
-The first time, LaraNative Dev needs to be on the phone. In the dev console, **Get the app** shows a code: scan it with the phone's camera, and the computer sends LaraNative Dev to the phone over the Wi-Fi. Allow the browser to install unknown apps when Android asks.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). If you [built LaraNative Dev yourself](installation.md#laranative-dev-for-your-phone), scan **Get the app** in the dev console with your phone's camera to install your build over Wi-Fi.
 
 Then open LaraNative Dev, and scan **Connect**. Scanning it with the phone's own camera works too: the code is a `https://laranative.com/connect#…` link, which opens LaraNative Dev. The link carries the address, a private token and the server’s public key in the fragment. Browsers keep the fragment on the phone.
 
@@ -79,7 +79,7 @@ It can't do everything your own build can: it can't receive your app's pushes, a
 
 ## The iPhone simulator
 
-LaraNative Dev isn't in the App Store or on TestFlight yet, so iPhones can't install it. On a Mac with Xcode, the iPhone simulator can run it from LaraNative's checkout:
+On a Mac with Xcode, run LaraNative Dev on the iPhone simulator from a checkout of LaraNative.
 
 ```sh
 cd apps/dev-app/native

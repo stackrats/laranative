@@ -59,10 +59,10 @@ laranative dev
 
 The dev console opens in your browser. On your Android phone:
 
-1. Scan **Get the app** to install LaraNative Dev.
+1. Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev).
 2. Open LaraNative Dev and scan **Connect**.
 
-Your app opens on the phone. Keep the phone on the same Wi-Fi as your computer, or plug it in with USB debugging on. If you haven't built LaraNative Dev yet, `laranative dev --build-client` builds it first. [Dev mode](dev-mode.md) has the details.
+Your app opens on the phone. Keep the phone on the same Wi-Fi as your computer, or plug it in with USB debugging on. [Dev mode](dev-mode.md) has the details.
 
 ## Change the first screen
 

@@ -30,7 +30,9 @@ For an app with no web pages, `laranative doctor --native-only` leaves Node.js o
 
 ## LaraNative Dev, for your phone
 
-LaraNative Dev is an app for your phone that runs your app from your computer while you work on it. Build it once, from a checkout of the repository.
+Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev) to preview your app on Android. Run `laranative dev` on your computer, then scan **Connect** in the dev console with LaraNative Dev.
+
+To build LaraNative Dev yourself, run this from a checkout of the repository.
 
 ```sh
 cargo run --locked -p laranative-cli -- dev-app build
@@ -40,7 +42,7 @@ It's built for phones (arm64) and kept in `~/.laranative/dev-client/`, where `la
 
 With a CLI built from the checkout, you can also run `laranative dev --build-client` to build it before showing the install code. [Dev mode](dev-mode.md) says how it gets onto the phone.
 
-LaraNative Dev is for Android phones for now. iPhones can't install it until it's on TestFlight; the iPhone simulator can run it, built from the checkout ([The iPhone simulator](dev-mode.md#the-iphone-simulator)).
+Check [LaraNative Dev downloads](https://laranative.com/#download) for iPhone availability. On a Mac with Xcode, you can also [run LaraNative Dev on the iPhone simulator](dev-mode.md#the-iphone-simulator).
 
 ## The commands in your app's console
 
