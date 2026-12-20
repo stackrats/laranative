@@ -15,6 +15,7 @@
 mod approvals;
 mod calls;
 mod files;
+mod transport;
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -63,6 +64,7 @@ static VIEWS: include_dir::Dir = include_dir::include_dir!("$CARGO_MANIFEST_DIR/
 #[derive(Default)]
 struct Connection {
     task: Option<tauri::async_runtime::JoinHandle<()>>,
+    preview: Option<transport::Preview>,
     /// The socket to the dev server while it's open: messages to the laptop go through it.
     session: Option<Arc<Session>>,
     /// How many sockets have opened: each one's [`Session::generation`].
@@ -165,7 +167,7 @@ fn window<R: Runtime>(app: &tauri::App<R>, native: &Arc<NativeApp>) -> tauri::Re
         move |url| {
             let stays = own.is_app_url(url.as_str()) || is_laptop_page(&handle, url);
             if !stays {
-                tracing::warn!(%url, "blocked navigation away from LaraNative Dev and the laptop");
+                tracing::warn!("blocked navigation away from LaraNative Dev and the laptop");
             }
             stays
         },
@@ -186,6 +188,13 @@ struct PhoneShell<R: Runtime>(AppHandle<R>);
 impl<R: Runtime> app::connection::Shell for PhoneShell<R> {
     fn connect(&self, link: String) {
         match ConnectLink::parse(&link) {
+            Ok(parsed) if !parsed.is_secure() => {
+                set_status(
+                    &self.0,
+                    Stage::Failed,
+                    "Update the LaraNative CLI to 0.2 or later, restart laranative dev and scan the new encrypted code.",
+                );
+            }
             Ok(parsed) if approvals::has(&self.0, &parsed) => begin(&self.0, link, parsed),
             Ok(parsed) => ask(&self.0, link, parsed),
             Err(message) => set_status(&self.0, Stage::Failed, message),
@@ -282,14 +291,14 @@ fn begin<R: Runtime>(app: &AppHandle<R>, text: String, link: ConnectLink) {
 }
 
 async fn start<R: Runtime>(app: AppHandle<R>, link: ConnectLink) -> Result<(), String> {
-    // The dev server's origin, as the owner said yes to it (not its address through USB): its
-    // app's secure storage is kept apart under it...
-    let storage = link.url.origin().ascii_serialization();
-    let (link, socket) = reach(&app, link).await?;
+    // Keep secure storage scoped to this pairing, even if another project uses its IP and port.
+    let storage = link.fingerprint();
+    let (preview, link, socket) = reach(&app, link).await?;
     stop(&app);
     screen_connection(&app, serde_json::json!({ "state": "reset" })).await;
     {
         let mut state = connection(&app);
+        state.preview = Some(preview);
         state.entries.clear();
         state.token = Some(link.token.clone());
         state.link = Some(link.clone());
@@ -307,57 +316,36 @@ async fn start<R: Runtime>(app: AppHandle<R>, link: ConnectLink) -> Result<(), S
     window.navigate(link.session_url()).map_err(|error| error.to_string())
 }
 
-/// Connect to the dev server over the Wi-Fi, or through USB when the Wi-Fi doesn't reach it: the
-/// link to use from now on, and its socket.
-async fn reach<R: Runtime>(app: &AppHandle<R>, link: ConnectLink) -> Result<(ConnectLink, Socket), String> {
-    let building = |message: &str| set_status(app, Stage::Building, message);
-    if link.is_over_usb() {
-        set_status(app, Stage::Laptop, "Connecting to your development machine through USB…");
-        // Any app on the phone could be listening on its loopback: the dev server proves it has the
-        // token before it's sent...
-        if over_usb(&link).await.is_none() {
-            return Err(
-                "Couldn't reach the laptop through USB. Check that laranative dev is running and the phone is still plugged in."
-                    .to_owned(),
-            );
-        }
-        return open(&link, BUILD_WAIT, building).await.map(|socket| (link, socket)).map_err(Failure::into_message);
-    }
-
-    set_status(app, Stage::Network, "Checking local network access…");
-    let over_wifi = if app.native_bridge().local_network_access().await.unwrap_or(true) {
-        set_status(app, Stage::Laptop, "Connecting to your development machine…");
-        open(&link, BUILD_WAIT, building).await
+/// Both routes require the same server key. The USB port belongs to adb reverse only
+/// while the laptop is connected, so never send credentials just because it is local.
+async fn reach<R: Runtime>(
+    app: &AppHandle<R>,
+    link: ConnectLink,
+) -> Result<(transport::Preview, ConnectLink, Socket), String> {
+    let (preview, local) = if link.is_over_usb() {
+        set_status(app, Stage::Laptop, "Connecting securely over USB…");
+        transport::Preview::start(&link).await?
     } else {
-        Err(Failure::Unreachable(format!("{NEARBY_DEVICES_DENIED}{USB_HINT}")))
-    };
-    let message = match over_wifi {
-        Ok(socket) => return Ok((link, socket)),
-        Err(Failure::Refused(message)) => return Err(message),
-        Err(Failure::Unreachable(message)) => message,
-    };
-
-    // A phone plugged into the laptop has the dev server's port on its own loopback, through
-    // `adb reverse`, which `laranative dev` sets up for every device it sees...
-    if cfg!(target_os = "android") {
-        set_status(app, Stage::Laptop, "The Wi-Fi didn't reach the laptop. Trying USB…");
-        if let Some(usb) = over_usb(&link).await {
-            tracing::info!("reaching the dev server through USB");
-            return open(&usb, BUILD_WAIT, building).await.map(|socket| (usb, socket)).map_err(Failure::into_message);
+        set_status(app, Stage::Network, "Checking local network access…");
+        let wifi = if app.native_bridge().local_network_access().await.unwrap_or(true) {
+            set_status(app, Stage::Laptop, "Verifying your development computer…");
+            transport::Preview::start(&link).await
+        } else {
+            Err(format!("{NEARBY_DEVICES_DENIED}{USB_HINT}"))
+        };
+        match wifi {
+            Ok(connected) => connected,
+            Err(error) if cfg!(target_os = "android") => {
+                set_status(app, Stage::Laptop, "Trying an encrypted USB connection…");
+                transport::Preview::start(&link.over_usb()).await.map_err(|_| error)?
+            }
+            Err(error) => return Err(error),
         }
-    }
-    Err(message)
-}
-
-/// The link through USB, if the dev server is there: it proves it holds the token before the
-/// token is sent, since any app on the phone could be listening on its loopback.
-async fn over_usb(link: &ConnectLink) -> Option<ConnectLink> {
-    let usb = link.over_usb();
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).ok()?;
-    let nonce: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    let proof = files::usb_proof(&usb, &nonce).await?;
-    laranative_dev_protocol::is_usb_proof(&link.token, &nonce, &proof).then_some(usb)
+    };
+    let socket = open(&local, BUILD_WAIT, |message| set_status(app, Stage::Building, message))
+        .await
+        .map_err(Failure::into_message)?;
+    Ok((preview, local, socket))
 }
 
 /// Where connecting has got to. LaraNative Dev's screens, while they're showing, load again to
@@ -449,6 +437,8 @@ fn stop<R: Runtime>(app: &AppHandle<R>) {
         session.end();
     }
     connection.link = None;
+    connection.preview = None;
+    connection.token = None;
     connection.preview_loaded = false;
     connection.media_events.clear();
 }
@@ -472,8 +462,9 @@ impl Failure {
 }
 
 async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&str)) -> Result<Socket, Failure> {
-    let host = link.url.host_str().unwrap_or("the laptop");
-    let permission = if cfg!(target_os = "ios") { "Local Network" } else { "Nearby devices" };
+    if !link.is_preview_relay() {
+        return Err(Failure::Refused("An encrypted preview is required.".into()));
+    }
     let socket_url = link.socket_url();
     let deadline = tokio::time::Instant::now() + wait_for_build;
     loop {
@@ -512,22 +503,10 @@ async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&st
                 }
                 tokio::time::sleep(RECONNECT_EVERY).await;
             }
-            Ok(Err(error)) if link.is_over_usb() => {
-                return Err(Failure::Unreachable(format!(
-                    "Couldn't reach the laptop through USB: {error}. Check that the dev server is running and the phone is still plugged in."
-                )));
-            }
-            Ok(Err(error)) => {
-                return Err(Failure::Unreachable(format!(
-                    "Couldn't reach {host}: {error}. Check that the dev server is running and this phone is on the same Wi-Fi. If it is, check {permission} access in Settings.{USB_HINT}"
-                )));
-            }
-            Err(_) => {
-                return Err(Failure::Unreachable(format!(
-                    "{host} didn't answer. Is this phone on the same Wi-Fi as the laptop? If the phone's browser can open {} \
-                 but this app can't, allow {permission} access for this app in Settings.{USB_HINT}",
-                    link.url
-                )));
+            Ok(Err(_)) | Err(_) => {
+                return Err(Failure::Unreachable(
+                    "The encrypted preview stopped responding. Check laranative dev and reconnect.".into(),
+                ));
             }
         }
     }

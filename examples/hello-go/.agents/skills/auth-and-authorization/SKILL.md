@@ -9,11 +9,11 @@ Consult the installed framework docs (locate via `.agents/skills/writing-laravel
 
 ## Authentication
 
-- Your user model in `models/user.go` provides `ID`, `Password`, and `RememberToken`. Always keep `json:"-"` on `Password` and `RememberToken` (and any other secret fields) so they never leak into Inertia props or JSON responses.
+- Your user model in `models/user.go` implements `auth.Authenticatable` with value-receiver methods over its `ID`, `Password`, and `RememberToken` fields (add `auth.MustVerifyEmail` methods when enabling email verification). Always keep `json:"-"` on `Password` and `RememberToken` (and any other secret fields) so they never leak into Inertia props or JSON responses.
 - `auth.Session[models.User]{}` is appended to `m.Web` in `bootstrap/app.go`. Register one session middleware for one `User` type, and represent roles (like admin) on `User` and check them in policies rather than adding extra guards.
 - Retrieve the signed-in user with `models.CurrentUser(r)` (which returns `nil` for guests). Protect route groups with auth middleware—don't hand-roll session checks inside handlers.
 - Name core auth routes (such as `.Name("login")`) so guest redirects, password resets, and email verification links resolve to the right URLs.
-- Apply rate limiting to login, password reset, and verification endpoints.
+- When `authentication.md` includes `auth.AttemptThrottled`, use `auth.AttemptThrottled(r, form.Email, form.Password, form.Remember, rate.PerMinute(5))`. Return `web.Fail(err)` on failure. Laravel counts attempts by login and IP and clears the count on success. Otherwise follow the installed rate limiting guide. Limit reset and verification requests separately.
 
 ## Authorization & Policies
 

@@ -1,4 +1,3 @@
-use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{notes, settings, tasks};
@@ -19,7 +18,5 @@ pub fn routes(route: &mut Router) {
     route.get("/settings", settings::show);
     route.post("/settings", settings::save);
 
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(async || laravel::abort(404));
 }

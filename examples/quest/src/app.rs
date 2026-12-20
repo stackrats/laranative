@@ -5,9 +5,11 @@ use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         // LaraNative's settings, such as the phone apps this website lets open its links...
         .with_providers(|providers| {

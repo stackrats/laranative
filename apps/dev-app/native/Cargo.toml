@@ -19,11 +19,9 @@ laranative-build.workspace = true
 # LaraNative Dev's own screens: a LaraNative app, which runs inside it.
 laranative-dev = { path = ".." }
 futures-util = "0.3"
-# A nonce for the dev server to prove itself with, before the token goes through USB.
-getrandom = "0.3"
 include_dir = "0.7"
 laranative-catalog.workspace = true
-laranative-dev-protocol.workspace = true
+laranative-dev-protocol = { workspace = true, features = ["tls"] }
 laranative-runtime = { workspace = true, features = ["tauri"] }
 serde_json = "1"
 # `devtools` keeps the webview inspectable in release builds: the dev console previews it and
@@ -33,6 +31,7 @@ tauri = { version = "2", features = ["devtools"] }
 tauri-plugin-laranative.workspace = true
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-tungstenite = "0.30"
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 url = "2"

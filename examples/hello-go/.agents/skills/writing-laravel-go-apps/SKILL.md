@@ -52,7 +52,7 @@ Write idiomatic Go guided by Laravel's emphasis on clarity and developer ergonom
 | --- | --- |
 | Routes & rate limiters | `routes/` (`web.go`, `api.go`, `channels.go`), or `bootstrap/app.go` for global rate limiters |
 | Resource handlers | `handlers/` (one package per resource) |
-| Reusable HTTP middleware | `middleware/` (alias the import if a file also imports `go.laravel.com/middleware`) |
+| Reusable HTTP middleware | The feature package it belongs to, such as `billing.Subscribed` in `billing/` (not a `middleware/` package — that name collides with `go.laravel.com/middleware`); attach it to routes with `.Middleware(...)`, using `bootstrap/app.go` only for global, `web`, or `api` middleware |
 | Custom validation rules | Inline with `rule.Func` or in the handler package if used once; `rules/` if reused |
 | Models, policies & factories | `models/` (keep model-specific enums and policies in the model file, or `policies/` if used); `database/factories/` for factories |
 | Reusable domain actions | `actions/` (group related actions by domain file, e.g., `actions/posts.go`, `actions/billing.go`) |
@@ -93,12 +93,12 @@ Keeping these packages flat under `handlers/` avoids import collisions and alias
 
 A handler should read like a short summary of the HTTP exchange:
 
-1. Read typed input from the request: body input via `r.Validate[NewPost]()` or `r.Bind[NewPost]()` (body only; never reads query parameters), query parameters via `r.Query[PostFilters]()` or `r.QueryInto(&filters)` (query string only; there are no untyped `r.Input`/`r.String`/`r.File` helpers), route models via `model.FromRoute[models.Post](r, "post")`, and the signed-in user via `models.CurrentUser(r)`.
+1. Read the body with `r.Validate[NewPost]()` or `r.Bind[NewPost]()`, query parameters with `r.Query[PostFilters]()` or `r.QueryInto(&filters)`, route models with `model.FromRoute`, and the signed-in user with `models.CurrentUser(r)`.
 2. Authorize via policies (`auth.Authorize(r, ...)`).
 3. Perform the action—a model operation, a focused domain function/service via `services.From(r)`, or dispatching a job/event/mail.
 4. Return the response—`inertia.Render(...)`, `web.Redirect(...)`, or `web.JSON(...)`, using `web.Fail(err)` or `web.Abort(status)` on failure.
 
-Push reusable multi-step domain operations into plain functions in `actions/` (grouped by domain file, e.g., `actions/posts.go`, `actions/billing.go`), and push external API calls or slow side effects into jobs (`jobs/`) or services (`services/`) rather than growing handler bodies.
+`model.FromRoute[models.Post](r)` binds `{post}`. Pass a name only for a different column or parameter. For a named route with one parameter, pass the model directly. Consult the documentation for more information on what is available to you.
 
 ```go
 package posts
@@ -126,7 +126,7 @@ func (f *NewPost) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	posts, err := model.Query[models.Post]().Latest("created_at").Get(r)
+	posts, err := model.Query[models.Post]().Latest().Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -135,7 +135,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	post, err := model.FromRoute[models.Post](r, "post")
+	post, err := model.FromRoute[models.Post](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -179,7 +179,7 @@ Then call it cleanly from a handler, job, or command:
 
 ```go
 func Store(r *web.Request) *web.Response {
-	post, err := model.FromRoute[models.Post](r, "post")
+	post, err := model.FromRoute[models.Post](r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -188,7 +188,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.RedirectRoute("posts.show", "post", &post)
+	return web.RedirectRoute("posts.show", &post)
 }
 ```
 

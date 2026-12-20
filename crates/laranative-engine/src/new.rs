@@ -17,12 +17,12 @@ use crate::vue::Frontend;
 /// Where the official Laravel Rust skeleton lives.
 pub const SKELETON: &str = "https://github.com/laravel/rust.git";
 
-/// The skeleton's releases that LaraNative's crates are built for: Laravel Rust 0.1. A newer
+/// The skeleton's releases that LaraNative's crates are built for: Laravel Rust 0.4. Another
 /// series's skeleton depends on a Laravel Rust the crates aren't, and two of it don't build.
-const SKELETON_SERIES: (u64, u64) = (0, 1);
+const SKELETON_SERIES: (u64, u64) = (0, 4);
 
 /// The newest of the skeleton's release tags, among `refs` (`git ls-remote --tags`'s lines), in
-/// [`SKELETON_SERIES`]: `v0.1.3`.
+/// [`SKELETON_SERIES`]: `v0.4.0`.
 fn skeleton_release(refs: &str) -> Option<String> {
     refs.lines()
         .filter_map(|line| line.split_whitespace().nth(1)?.strip_prefix("refs/tags/"))
@@ -324,11 +324,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_skeleton_is_its_newest_release_for_laravel_rust_0_1() {
-        let refs = "b5641f2\trefs/tags/v0.1.0\n53c0ea1\trefs/tags/v0.1.3\nd72b9ce\trefs/tags/v0.1.2\n\
-                    46f2828\trefs/tags/v0.2.0\n1111111\trefs/tags/v0.1.10\n2222222\trefs/tags/v0.1.4-beta\n";
-        assert_eq!(skeleton_release(refs).as_deref(), Some("v0.1.10"));
-        assert_eq!(skeleton_release("46f2828\trefs/tags/v0.2.0\n"), None);
+    fn the_skeleton_is_its_newest_release_for_laravel_rust_0_4() {
+        let refs = "b5641f2\trefs/tags/v0.4.0\n53c0ea1\trefs/tags/v0.4.3\nd72b9ce\trefs/tags/v0.3.0\n\
+                    46f2828\trefs/tags/v0.5.0\n1111111\trefs/tags/v0.4.10\n2222222\trefs/tags/v0.4.4-beta\n";
+        assert_eq!(skeleton_release(refs).as_deref(), Some("v0.4.10"));
+        assert_eq!(skeleton_release("46f2828\trefs/tags/v0.5.0\nd72b9ce\trefs/tags/v0.3.0\n"), None);
         assert_eq!(skeleton_release(""), None);
     }
 

@@ -17,6 +17,10 @@
 //!
 //! The phone finds the laptop from a [`ConnectLink`], which the dev server shows as a QR code.
 
+#[cfg(feature = "tls")]
+pub mod tls;
+
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use url::Url;
@@ -405,6 +409,10 @@ pub enum EntryKind {
         location: Option<String>,
         /// A built asset, such as a script or stylesheet, rather than a page.
         asset: bool,
+        /// Laravel refused it for its CSRF token: a `403` with `X-CSRF-Error: token-mismatch`,
+        /// rather than one of the app's own, such as a policy's.
+        #[serde(default)]
+        csrf: bool,
     },
     /// A native function the app called on the phone.
     NativeCall {
@@ -504,6 +512,8 @@ pub struct ConnectLink {
     /// The application's URL on the laptop, such as `http://preview.test:8000`.
     pub url: Url,
     pub token: String,
+    /// TLS raw public key (SubjectPublicKeyInfo), received out of band in the code.
+    server_key: Option<Vec<u8>>,
     entry: Option<String>,
 }
 
@@ -525,7 +535,36 @@ impl ConnectLink {
             is_valid_token(&token),
             "connect link token must not be empty or contain whitespace or control characters"
         );
-        Self { url, token, entry: None }
+        Self { url, token, server_key: None, entry: None }
+    }
+
+    /// Bind the connection to the project's TLS identity, including when reached through USB.
+    pub fn with_server_key(mut self, spki: &[u8]) -> Self {
+        self.server_key = Some(spki.to_vec());
+        self
+    }
+
+    /// Whether this code carries a key for an encrypted preview.
+    pub fn is_secure(&self) -> bool {
+        self.url.scheme() == "https" && self.server_key.is_some()
+    }
+
+    /// Whether this is a local relay created for a secure link.
+    pub fn is_preview_relay(&self) -> bool {
+        self.server_key.is_some() && self.url.scheme() == "http" && self.is_over_usb()
+    }
+
+    /// The local address the phone's TLS relay listens on. The runtime uses it for absolute
+    /// URLs, including file tickets. Keep it stable across reconnects, away from the adb port.
+    pub fn preview_url(&self) -> Url {
+        use sha2::Digest as _;
+        let Some(key) = &self.server_key else { return self.url.clone() };
+        let hash = sha2::Sha256::digest(key);
+        let mut port = 18000 + u16::from_be_bytes([hash[0], hash[1]]) % 14000;
+        if self.url.scheme() == "https" && self.url.port_or_known_default() == Some(port) {
+            port += 1;
+        }
+        Url::parse(&format!("http://127.0.0.1:{port}")).expect("valid loopback URL")
     }
 
     /// Choose the same-origin route opened after a phone connects.
@@ -574,7 +613,20 @@ impl ConnectLink {
             return Err("The code's token isn't valid.".to_owned());
         }
 
-        let link = Self::new(url, token);
+        let mut link = Self::new(url, token);
+        if let Some(key) = query("key") {
+            if key.len() != 59
+                || link.url.scheme() != "https"
+                || !link.url.username().is_empty()
+                || link.url.password().is_some()
+                || link.url.path() != "/"
+                || link.url.query().is_some()
+                || link.url.fragment().is_some()
+            {
+                return Err("Invalid secure preview code. Scan the code from laranative dev again.".into());
+            }
+            link.server_key = Some(URL_SAFE_NO_PAD.decode(key).map_err(|_| "Invalid server key.")?);
+        }
         match query("entry") {
             Some(entry) => link.with_entry(&entry),
             None => Ok(link),
@@ -587,7 +639,7 @@ impl ConnectLink {
     pub fn over_usb(&self) -> Self {
         let mut link = self.clone();
         let port = self.url.port_or_known_default().unwrap_or(80);
-        link.url = Url::parse(&format!("http://127.0.0.1:{port}")).expect("a valid URL");
+        link.url = Url::parse(&format!("{}://127.0.0.1:{port}", self.url.scheme())).expect("a valid URL");
         link
     }
 
@@ -626,6 +678,10 @@ impl ConnectLink {
         hash.update(self.url.origin().ascii_serialization().as_bytes());
         hash.update(b"\n");
         hash.update(self.token.as_bytes());
+        if let Some(key) = &self.server_key {
+            hash.update(b"\n");
+            hash.update(key);
+        }
         hex(&hash.finalize())
     }
 
@@ -665,6 +721,9 @@ impl ConnectLink {
     fn details(&self) -> String {
         let mut details = url::form_urlencoded::Serializer::new(String::new());
         details.append_pair("url", self.url.as_str().trim_end_matches('/')).append_pair("token", &self.token);
+        if let Some(key) = &self.server_key {
+            details.append_pair("key", &URL_SAFE_NO_PAD.encode(key));
+        }
         if let Some(entry) = &self.entry {
             details.append_pair("entry", entry);
         }

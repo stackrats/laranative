@@ -271,7 +271,7 @@ mod tests {
 
     fn app() -> (tempfile::TempDir, Project) {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.1\"\n").unwrap();
+        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.4\"\n").unwrap();
         std::fs::create_dir_all(dir.path().join("native")).unwrap();
         std::fs::write(
             dir.path().join("native/Cargo.toml"),

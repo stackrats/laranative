@@ -12,7 +12,7 @@ This is a full-stack Laravel for Rust application with native screens: its route
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
-- `database/migrations/` — SQL migrations.
+- `database/migrations/` — Database migrations.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands
@@ -40,6 +40,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `auth-and-authorization` — Session/request authentication, auth pages, `#[policy]` structs, and permission checks.
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
+- `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 
 ## Native screens
 

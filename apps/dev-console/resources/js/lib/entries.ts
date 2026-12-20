@@ -13,6 +13,8 @@ export type Entry = { id: number; at: number } & (
           inertia: boolean;
           location?: string;
           asset: boolean;
+          /** Laravel refused it for its CSRF token: a 403 with `X-CSRF-Error: token-mismatch`. */
+          csrf?: boolean;
       }
     | { kind: 'native_call'; function: string; parameters: unknown; duration_us: number; error?: string }
     | { kind: 'native_event'; event: string; payload: unknown }
@@ -113,10 +115,10 @@ export function problems(entries: Entry[]): Problem[] {
     if (outdated?.kind === 'log') {
         found.push({ tone: 'warn', title: 'LaraNative Dev on the phone needs updating', text: outdated.message });
     }
-    if (entries.some((entry) => entry.kind === 'request' && entry.status === 419)) {
+    if (entries.some((entry) => entry.kind === 'request' && entry.csrf)) {
         found.push({
             tone: 'warn',
-            title: 'A form was refused with 419 (CSRF)',
+            title: 'A form was refused for its CSRF token',
             text: "The request didn't come from the app's own pages, or the session expired. From LaraNative Dev and the app itself this shouldn't happen: check the request's details.",
         });
     }

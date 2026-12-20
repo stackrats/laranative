@@ -320,8 +320,10 @@ On Android and Windows the origin is `http://laravel.localhost`; on Linux, macOS
   happens under `laranative dev`, so there's no worker to start while developing.
 - **CSRF.** Requests that name the app's origin, or no origin at all, are marked
   `Sec-Fetch-Site: same-origin`. WebKit's `XMLHttpRequest` to a custom scheme sends neither
-  `Origin` nor `Referer`. A request naming another origin fails the check (419). The webview is kept
-  on the app's origin (`NativeApp::is_app_url`), which is what makes that safe.
+  `Origin` nor `Referer`. A request naming another origin fails the check: a `403` with
+  `X-CSRF-Error: token-mismatch`, which a tap on a native screen tells the phone as `419`, its
+  status for "The page expired", and the dev console flags. The webview is kept on the app's origin
+  (`NativeApp::is_app_url`), which is what makes that safe.
 - **Redirects.** For Inertia requests the runtime follows same-origin `301`–`303` redirects itself.
   WebKit doesn't follow them for XHR on a custom scheme, and Android can't return them from an
   intercepted request.
@@ -1084,7 +1086,7 @@ pub async fn sign_in(Valid(form): Valid<SignIn>) -> laravel::Result<Response> {
 // ...a guard for the API's routes, which finds who a token's for...
 impl RequestGuard for DeviceTokens {
     type User = User;
-    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
         let Some(id) = laranative::account::token_user(request).await? else { return Ok(None) };
         Ok(match id.parse() { Ok(id) => User::find(id).await?, Err(_) => None })
     }
@@ -1107,7 +1109,7 @@ route.middleware(Authenticate::via::<DeviceTokens>()).group(|route| {
 
 // database/migrations/…_create_laranative_tables.rs: LaraNative's own tables, made by a migration,
 // as MySQL needs (it can't make a table in the middle of a request's transaction).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     laranative::account::migrate(tx).await?;       // devices' tokens, on the server
     laranative::push::server::migrate(tx).await?;  // their push tokens, with the `push-server` feature
     laranative::tables::migrate(tx).await           // where each table's up to, on the phone

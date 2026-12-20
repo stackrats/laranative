@@ -31,15 +31,19 @@ Ctrl+C stops the app, and leaves emulators running.
 
 The first time, LaraNative Dev needs to be on the phone. In the dev console, **Get the app** shows a code: scan it with the phone's camera, and the computer sends LaraNative Dev to the phone over the Wi-Fi. Allow the browser to install unknown apps when Android asks.
 
-Then open LaraNative Dev, and scan **Connect**. Scanning it with the phone's own camera works too: the code is a `https://laranative.com/connect#…` link, which opens LaraNative Dev. The address and the token are in the link's fragment, which the browser keeps to itself.
+Then open LaraNative Dev, and scan **Connect**. Scanning it with the phone's own camera works too: the code is a `https://laranative.com/connect#…` link, which opens LaraNative Dev. The link carries the address, a private token and the server’s public key in the fragment. Browsers keep the fragment on the phone.
+
+Use LaraNative Dev 0.1.3 or later with CLI 0.2.0 or later. If you installed the CLI with Cargo, run `cargo install laranative-cli --locked` to update. Restart `laranative dev` and scan a fresh code. Codes from CLI 0.1.x no longer work.
+
+The phone verifies the server key from the code before sending the token or any preview data. TLS 1.3 protects the connection to your computer over Wi-Fi and USB, including native calls, file transfers and live reloads. You don't have to install a certificate. If the server key changes, scan the new code and approve the connection again.
 
 The first time a phone opens a dev server's code, LaraNative Dev asks first, naming the computer it's connecting to: "Connect to 192.168.1.20:8000?". One that isn't on your local network gets a stronger warning, so a code someone sends you can't quietly take over the phone. It remembers the dev servers you said yes to, so reconnecting asks nothing.
 
 The phone shows that it's connecting, then whether it's waiting for the first build or opening the app. LaraNative Dev's home screen lists the dev servers it has opened, to open again with a tap, or swipe away. Back from the app's first screen, it's there again.
 
-The dev server only lets in phones that have its token, which the Connect code carries; anyone else on the network gets a refusal. The token is kept outside your project, in `~/.laranative/dev/<app>-<hash>/`, readable by you only, so a phone reconnects across restarts and the token stays out of Git. Delete that folder for a new one. Keep the Connect code to yourself: the dev server is for a network you trust.
+The dev server only lets in phones that have its token, which the Connect code carries; anyone else on the network gets a refusal. The token and private key are kept outside your project, in `~/.laranative/dev/<app>-<hash>/`, readable by you only, so a phone reconnects across restarts and the token stays out of Git. To revoke existing codes, stop the server and delete `preview-tls.key` from that folder before restarting. Keep the Connect code to yourself: the dev server is for a network you trust.
 
-On your computer, open the app at `http://localhost:<port>`: the network address asks for the token there too. Each dev server's secure storage on the phone is its own, so one app's signed-in account can't be read by another app's dev server.
+On your computer, open the app at `http://localhost:<port>`. The network address is for paired phones. Each dev server's secure storage on the phone is its own, so one app's signed-in account can't be read by another app's dev server.
 
 ## Over USB
 
@@ -93,7 +97,7 @@ To run your own app on the simulator instead, with Laravel inside it: `laranativ
 
 ## Running your app's dev server alone
 
-`laranative dev` runs your phone app's dev server, `native/src/bin/dev.rs`, behind its own. Run on its own, the dev server still serves the app to LaraNative Dev, with its code, but without the dev console or the device tools.
+`laranative dev` runs your phone app's dev server, `native/src/bin/dev.rs`, behind its own. Use the CLI to connect a phone. Running the inner server alone skips the encrypted connection and its code will not work in LaraNative Dev 0.1.3 or later.
 
 ## Mast
 

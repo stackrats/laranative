@@ -39,11 +39,13 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
+	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 
 	"app/database/factories"
 	"app/jobs"
 	"app/mails"
+	"app/models"
 	"app/tests"
 )
 
@@ -53,20 +55,26 @@ func TestUsersCanCreateAPost(t *testing.T) {
 	queued := queuetest.New(client)
 	emails := mailtest.New(client)
 
-	client.ActingAs(&user).
+	response := client.ActingAs(&user).
 		Post("/posts", url.Values{
 			"title": {"Hello World"},
 			"body":  {"First post body."},
-		}).
-		AssertRedirect("/posts")
+		})
 
 	client.AssertDatabaseHas("posts", db.Values{
 		"user_id": user.ID,
 		"title":   "Hello World",
 	})
 
+	post, err := model.Query[models.Post]().WhereEq("title", "Hello World").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	response.AssertRedirectToRoute("posts.show", &post)
+
 	queued.AssertPushed(func(job queuetest.Job[jobs.ProcessPost]) bool {
-		return job.Job.Title == "Hello World"
+		return job.Job.PostID == post.ID
 	})
 
 	emails.AssertQueued(func(m mails.PostPublished, email mail.QueuedEmail) bool {
@@ -80,14 +88,15 @@ func TestUsersCanCreateAPost(t *testing.T) {
 - Web / Inertia forms: `client.Post("/posts", url.Values{...})` (validation failures redirect back with session errors).
 - JSON APIs: `client.GetJSON`, `client.PostJSON`, `client.PutJSON`, `client.PatchJSON`, `client.DeleteJSON`.
 - Auth: `client.ActingAs(&user)` for session auth; `.WithToken("...")` for bearer tokens.
-- Inertia assertions: `.AssertInertia("Posts/Index").AssertProp("posts", ...)` (see `docs/inertia.md#testing-pages`).
+- For Inertia use `.AssertInertia("Posts/Index").AssertProp("posts", ...)`.
+- You may use `client.GetRoute("posts.show", &post)` and similar methods for testing named routes, `client.Find[models.Post](id)` for a known key, and `client.Refresh(&post)` to reload an existing model in place.
 - Database assertions: `client.AssertDatabaseHas`, `AssertDatabaseMissing`, `AssertDatabaseCount`, `AssertModelExists`, `AssertModelMissing`, or query the model with `client.Context()`.
 
 ## 2. Database, Factories & Seeders
 
 - Always keep `laraveltest.RefreshDatabase` enabled in `tests/tests.go`. Every test runs in a rolled-back transaction on an isolated database copy, so never write manual table-cleanup code or create tables inside tests (define schema changes in migrations).
 - Never hardcode auto-increment IDs like `1` in assertions—transaction rollbacks do not reset database sequences, so always reference the created model's actual `ID`.
-- Create per-test records inline using factories and named states (e.g., `client.Create(factories.User)`, `client.CreateMany(3, factories.Post.For("user", user))`) so each test clearly shows the data it depends on. Add a factory in `database/factories/` whenever you add a new model.
+- Create records inline with `client.Create(factories.User)` and `client.CreateMany(3, factories.Post.For(user))`. When several relationships match, use `For(user, "editor")`. Add a factory in `database/factories/` for each new model.
 - Use `client.Seed("posts")` only when a test needs a larger fixture graph, and use `laraveltest.SeedOnce("roles")` beside `RefreshDatabase` in `tests/tests.go` when almost every test needs shared baseline reference data.
 
 ## 3. Faking Subsystems
@@ -117,7 +126,7 @@ Keep job, listener, and scheduled-task tests in their own focused test files und
 Invoke a single job attempt directly with `client.Attempt(...)` and assert its outcome and side effects:
 
 ```go
-func TestProcessingAPostMarksItReady(t *testing.T) {
+func TestProcessingAPostPublishesIt(t *testing.T) {
 	client := tests.New(t)
 	post := client.Create(factories.Post)
 	emails := mailtest.New(client)
@@ -128,8 +137,8 @@ func TestProcessingAPostMarksItReady(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.ProcessedAt == nil {
-		t.Error("expected post to have processed_at set")
+	if updated.PublishedAt == nil {
+		t.Error("expected post to have published_at set")
 	}
 
 	emails.AssertNothingSent()

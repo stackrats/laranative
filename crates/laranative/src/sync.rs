@@ -74,7 +74,7 @@ fn corrupt(error: impl std::fmt::Display) -> laravel::Error {
 /// # Errors
 ///
 /// Returns an error when the table can't be made.
-pub async fn migrate(tx: &mut laravel::db::AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table(TABLE).await? {
         return Ok(());
     }

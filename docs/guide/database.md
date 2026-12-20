@@ -29,9 +29,9 @@ cargo run -- make:migration create_tasks_table
 ```
 
 ```rust title="database/migrations/2026_12_09_000000_create_tasks_table.rs"
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("tasks", |table| {
             table.id();

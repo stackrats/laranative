@@ -40,6 +40,7 @@ impl Sample {
                 inertia: false,
                 location: None,
                 asset: false,
+                csrf: false,
             },
             EntryKind::NativeCall {
                 function: "Device.GetInfo".to_owned(),

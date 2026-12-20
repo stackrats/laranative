@@ -76,7 +76,7 @@ Push hasn't yet been tried end to end with a Firebase project, or on a real iPho
 Your server keeps each user's phones' tokens, and sends to all of them. Turn on the crate's `push-server` feature in the server's build (as Notebook's `server` feature does, so the phone's build leaves it out), make the tokens' table in a migration, and add the route behind the phones' tokens:
 
 ```rust title="database/migrations/2026_12_09_000001_create_laranative_tables.rs"
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     laranative::account::migrate(tx).await?;
     laranative::push::server::migrate(tx).await
 }

@@ -1,4 +1,3 @@
-use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{account, tasks};
@@ -14,7 +13,5 @@ pub fn routes(route: &mut Router) {
     route.post("/account", account::store);
     route.delete("/account", account::destroy);
 
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(async || laravel::abort(404));
 }

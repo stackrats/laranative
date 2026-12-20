@@ -18,7 +18,8 @@
 
     {% if status.asking %}
     <section title="Connect to {{ status.server }}?">
-        <text>The app on that computer will run on this phone, and can use its camera, location, microphone, photos, files and clipboard without asking again. Only connect to a dev server you started.</text>
+        <text>Only connect to a server you started. LaraNative Dev sends your taps, logs and diagnostics to {{ status.server }} over an encrypted connection.</text>
+        <text>With permission, the preview can send your approximate or precise location, photos, recordings, files, contacts and clipboard to that computer. It can reuse those permissions without asking again.</text>
         {% if status.elsewhere %}
         <text tone="danger">{{ status.server }} isn't on your local network, where your laptop would be. If you didn't start this dev server yourself, someone may be trying to get at this phone: don't connect.</text>
         {% endif %}
@@ -77,6 +78,6 @@
         <button tonal full-width submit="/connect">Connect</button>
     </disclosure>
 
-    <text caption muted center>LaraNative Dev {{ version }}. Keep your code private: a dev server's code lets a phone run your app.</text>
+    <text caption muted center>LaraNative Dev {{ version }}. Use LaraNative CLI 0.2 or later. Keep your pairing code private.</text>
     <button plain full-width open="https://laranative.com/privacy">Privacy policy</button>
 </screen>

@@ -22,7 +22,7 @@ And on the server, two more:
 Each database's `id` stays its own, so rows refer to each other by their `uuid`s. One migration can make the table for both:
 
 ```rust title="database/migrations/2026_12_09_000000_create_tasks_table.rs"
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("tasks", |table| {
             table.id();

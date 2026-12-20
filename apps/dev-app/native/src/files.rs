@@ -203,29 +203,7 @@ pub(crate) async fn send_local(link: &ConnectLink, made_here: &[PathBuf], given:
     true
 }
 
-/// Read the status of a rebuilding dev server using its existing HTTP endpoint.
-/// The dev server's answer to `nonce` at [`laranative_dev_protocol::USB_PATH`], if something
-/// answers there in time.
-pub(crate) async fn usb_proof(link: &ConnectLink, nonce: &str) -> Option<String> {
-    tokio::time::timeout(Duration::from_secs(2), async {
-        let mut stream = connect(&link.url).await.ok()?;
-        let request = format!(
-            "GET {}?nonce={nonce} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
-            laranative_dev_protocol::USB_PATH,
-            host(&link.url)
-        );
-        stream.write_all(request.as_bytes()).await.ok()?;
-        let (head, body) = read_head(&mut stream).await.ok()?;
-        if head.status != 200 {
-            return None;
-        }
-        String::from_utf8(read_up_to(&mut stream, body, 1024).await.ok()?).ok()
-    })
-    .await
-    .ok()
-    .flatten()
-}
-
+/// Only the loopback relay may carry the build status token.
 pub(crate) async fn build_status(link: &ConnectLink) -> Option<Value> {
     if link.url.scheme() != "http" || link.token.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return None;
@@ -315,8 +293,8 @@ fn safe_name(name: &str) -> String {
 }
 
 async fn connect(url: &Url) -> Result<tokio::net::TcpStream, String> {
-    if url.scheme() != "http" {
-        return Err("plain file transfers only support http:// dev servers".to_owned());
+    if url.scheme() != "http" || url.host() != Some(url::Host::Ipv4(std::net::Ipv4Addr::LOCALHOST)) {
+        return Err("file transfers require the encrypted preview relay".to_owned());
     }
     let address = (url.host_str().unwrap_or_default().to_owned(), url.port_or_known_default().unwrap_or(80));
     tokio::time::timeout(Duration::from_secs(10), tokio::net::TcpStream::connect(address))
@@ -632,10 +610,12 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn plain_transfers_refuse_https_urls() {
-        let url = Url::parse("https://127.0.0.1:443/_native/dev/files").unwrap();
-        let error = connect(&url).await.unwrap_err();
-        assert!(error.contains("http://"), "{error}");
+    async fn transfers_only_use_the_local_preview_relay() {
+        for address in ["https://127.0.0.1:443", "http://192.0.2.1:9000", "http://localhost:9000"] {
+            let url = Url::parse(address).unwrap();
+            let error = connect(&url).await.unwrap_err();
+            assert!(error.contains("encrypted preview"), "{error}");
+        }
     }
 
     #[test]

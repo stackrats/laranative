@@ -24,7 +24,7 @@ android {
 dependencies {
     // LaraNative's bridge: the plugin interface (NativePlugin), and what it brings.
     implementation(project(":tauri-plugin-laranative"))
-    // Media3's ExoPlayer, and its player's controls
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-ui:1.4.1")
+    // Media3 UI 1.11 requires Kotlin 2.2. Keep both modules on the same compatible release.
+    implementation("androidx.media3:media3-exoplayer:1.10.1")
+    implementation("androidx.media3:media3-ui:1.10.1")
 }

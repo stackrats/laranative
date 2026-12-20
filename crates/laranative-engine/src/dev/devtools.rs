@@ -79,8 +79,6 @@ pub(crate) fn local_url(frontend: &str) -> Option<String> {
 }
 
 fn client() -> Option<reqwest::Client> {
-    // The same TLS as Laravel's own client; installing it twice changes nothing...
-    let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::Client::builder()
         .user_agent("laranative-dev")
         .connect_timeout(Duration::from_secs(10))
@@ -134,6 +132,11 @@ fn content_type(file: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn devtools_can_build_its_https_client_without_starting_laravel() {
+        assert!(client().is_some());
+    }
 
     #[test]
     fn webviews_devtools_are_served_from_here() {

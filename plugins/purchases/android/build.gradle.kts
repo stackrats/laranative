@@ -25,5 +25,5 @@ dependencies {
     // LaraNative's bridge: the plugin interface (NativePlugin), and what it brings.
     implementation(project(":tauri-plugin-laranative"))
     // Google Play Billing
-    implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.android.billingclient:billing:8.3.0")
 }

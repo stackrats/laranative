@@ -3,6 +3,32 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## 0.2.0
+
+**Update both sides of a phone preview.** LaraNative Dev 0.1.3 and CLI 0.2.0 use TLS 1.3
+over Wi-Fi and USB. The phone verifies the project key from the pairing code before sending
+data. Restart `laranative dev` and scan a new code. Older pairing codes no longer work.
+Each project keeps its key outside the source tree and reuses it across restarts.
+
+LaraNative is built for Laravel Rust 0.4 and Laravel Go 0.4, which change how apps are written.
+Update an app's `laravel-rust` (or `go.laravel.com`) to 0.4 with LaraNative, following Laravel's
+upgrade guide for each version on the way ([Rust](https://laravel.com/rust/docs/upgrading),
+[Go](https://laravel.com/go/docs/upgrading)). For an app with LaraNative, that's also:
+
+- **Laravel Rust:** `migrate` functions, LaraNative's included, take `&mut Transaction<'_>` (was
+  `AnyTransaction`). A `RequestGuard`, such as the one an app writes for `laranative::account`'s
+  device tokens, takes `request: &mut Request`.
+- **Laravel Go:** the app's `User` implements `auth.Authenticatable` (`AuthIdentifier`,
+  `AuthPassword`, `AuthRememberToken`), as `laravel new --go` now writes it.
+- **A form's expired session** is still "The page expired" on the phone. Laravel answers it with a
+  `403` and `X-CSRF-Error: token-mismatch` now, rather than a `419`; a tap on a native screen tells
+  the phone it as before, and the dev console flags it from the header.
+- `laranative new` starts from Laravel Rust's 0.4 skeleton, and `laranative new --go` from Laravel
+  Go's: the starter kit and the examples follow them, without the fallback workarounds that 0.3
+  made unnecessary, and with the skeletons' guidance for coding agents, its upgrade skill included.
+- Transactions on the phone's SQLite take the write lock as they begin, in Laravel Rust as they did
+  in LaraNative for Go, so two writers wait in turn rather than fail.
+
 ## 0.1.1
 
 Production hardening, Play Billing 8.0.0, StoreKit 2 updates, Go FFI safety, and store-readiness fixes:

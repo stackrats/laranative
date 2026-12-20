@@ -64,7 +64,7 @@ pub struct DeviceTokens;
 impl RequestGuard for DeviceTokens {
     type User = User;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
         let Some(id) = laranative::account::token_user(request).await? else {
             return Ok(None);
         };
@@ -98,9 +98,9 @@ The API's routes are under `/api`, so these are `/api/laranative/tokens` and `/a
 The tokens' table is made the first time it's needed, which suits SQLite and Postgres. MySQL can't make a table in the middle of a request's transaction, so make it with a migration:
 
 ```rust title="database/migrations/2026_12_09_000001_create_laranative_tables.rs"
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     laranative::account::migrate(tx).await?; // devices' tokens, on the server
     laranative::tables::migrate(tx).await    // where each synced table's up to, on the phone
 }

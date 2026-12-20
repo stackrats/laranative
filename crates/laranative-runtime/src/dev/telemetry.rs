@@ -95,6 +95,7 @@ pub(crate) async fn record_requests(State(telemetry): State<Arc<Telemetry>>, req
         duration_us: micros(started),
         inertia,
         location,
+        csrf: crate::screens::is_token_mismatch(response.headers()),
     });
 
     response

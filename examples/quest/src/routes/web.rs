@@ -1,4 +1,4 @@
-use laravel::http::middleware::{PreventRequestForgery, Throttle, Timeout};
+use laravel::http::middleware::{Throttle, Timeout};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 
@@ -77,7 +77,5 @@ pub fn routes(route: &mut Router) {
     // it's deployed and its .env names them: see laranative::links...
     laranative::links::routes(route);
 
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(async || laravel::abort(404));
 }

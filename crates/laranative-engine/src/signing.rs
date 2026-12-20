@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn signing_is_added_to_the_android_project_once() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.1\"\n").unwrap();
+        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.4\"\n").unwrap();
         let gradle = dir.path().join("native/gen/android/app/build.gradle.kts");
         std::fs::create_dir_all(gradle.parent().unwrap()).unwrap();
         std::fs::write(&gradle, GRADLE).unwrap();

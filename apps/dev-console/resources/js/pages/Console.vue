@@ -151,8 +151,8 @@ const openPreview = (device: Device | Simulator) => preview.value?.open(device);
                     <div class="flex gap-2 text-dim">
                         3.
                         <span>
-                            Open <a :href="overview.app" target="_blank">{{ overview.app }}</a> in the phone's browser:
-                            if that fails too, it's the network or a firewall
+                            Use LaraNative Dev 0.1.3 or later and scan the current code. The phone checks the server
+                            key before connecting. If Wi-Fi is blocked, try USB debugging.
                         </span>
                     </div>
                 </div>

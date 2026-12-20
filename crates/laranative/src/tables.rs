@@ -51,7 +51,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
-use laravel::db::{AnyRow, Condition, FromRow, Value as Cell, Values, any, col};
+use laravel::db::{Condition, FromRow, Value as Cell, Values, any, col};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -155,14 +155,14 @@ pub struct Synced {
 struct Row(Map<String, Value>);
 
 impl FromRow for Row {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &laravel::db::Row) -> laravel::Result<Self> {
         let names: Vec<String> = row.column_names().into_iter().map(str::to_owned).collect();
         Ok(Self(names.into_iter().enumerate().map(|(index, name)| (name, cell(row, index))).collect()))
     }
 }
 
 /// A column's value, whatever its type: a number, text, a date and time as text, or null.
-fn cell(row: &AnyRow, index: usize) -> Value {
+fn cell(row: &laravel::db::Row, index: usize) -> Value {
     if let Ok(number) = row.try_get::<Option<i64>>(index) {
         return number.map_or(Value::Null, Value::from);
     }
@@ -381,7 +381,7 @@ async fn insert_new(table: &str, row: Values) -> laravel::Result<bool> {
 /// # Errors
 ///
 /// Returns an error when the table can't be made.
-pub async fn migrate(tx: &mut laravel::db::AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
     if !tx.schema().has_table(STATE).await? {
         return tx
             .schema()

@@ -28,7 +28,7 @@
 //! impl RequestGuard for DeviceTokens {
 //!     type User = User;
 //!
-//!     async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+//!     async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
 //!         let Some(id) = laranative::account::token_user(request).await? else { return Ok(None) };
 //!         User::find(id.parse::<i64>()?).await
 //!     }
@@ -235,7 +235,7 @@ async fn leave(account: Option<&Account>) -> laravel::Result<()> {
 ///
 /// ```ignore
 /// // database/migrations/2026_12_09_000001_create_laranative_tokens_table.rs
-/// pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+/// pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 ///     laranative::account::migrate(tx).await
 /// }
 /// ```
@@ -243,7 +243,7 @@ async fn leave(account: Option<&Account>) -> laravel::Result<()> {
 /// # Errors
 ///
 /// Returns an error when the table can't be made.
-pub async fn migrate(tx: &mut laravel::db::AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table(TOKENS).await? {
         return Ok(());
     }

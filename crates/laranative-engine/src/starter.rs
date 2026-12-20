@@ -451,7 +451,7 @@ mod tests {
         for (file, contents) in [
             (
                 "Cargo.toml",
-                "[package]\nname = \"my-app\"\n\n[dependencies]\nlaravel-rust = { version = \"0.1\", features = [\"database-sqlite\"] }\nlaranative = \"0.1\"\n\n[features]\ndefault = [\"server\"]\nserver = [\"laravel-rust/database-postgres\", \"laravel-rust/redis\", \"laravel-rust/sqs\"]\n",
+                "[package]\nname = \"my-app\"\n\n[dependencies]\nlaravel-rust = { version = \"0.4\", features = [\"database-sqlite\"] }\nlaranative = \"0.1\"\n\n[features]\ndefault = [\"server\"]\nserver = [\"laravel-rust/database-postgres\", \"laravel-rust/redis\", \"laravel-rust/sqs\"]\n",
             ),
             ("build.rs", "fn main() {}\n"),
             ("src/config/mod.rs", "mod cors;\nmod database;\npub mod services;\n"),
@@ -555,7 +555,7 @@ mod tests {
     /// with LaraNative installed, in `module`.
     fn go_app(dir: &Path, module: &str) {
         for (file, contents) in [
-            ("go.mod", format!("module {module}\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n")),
+            ("go.mod", format!("module {module}\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n")),
             (
                 "routes/web.go",
                 format!("package routes\n\nimport \"{module}/handlers/welcome\"\n\nfunc Web() {{\n\troute.Get(\"/\", welcome.Show)\n}}\n"),

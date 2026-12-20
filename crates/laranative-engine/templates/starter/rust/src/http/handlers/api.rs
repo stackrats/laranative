@@ -44,7 +44,7 @@ pub struct DeviceTokens;
 impl RequestGuard for DeviceTokens {
     type User = User;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
         let Some(id) = laranative::account::token_user(request).await? else {
             return Ok(None);
         };

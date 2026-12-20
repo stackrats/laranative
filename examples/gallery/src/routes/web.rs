@@ -1,4 +1,4 @@
-use laravel::http::middleware::{PreventRequestForgery, Timeout};
+use laravel::http::middleware::Timeout;
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 
@@ -50,7 +50,5 @@ pub fn routes(route: &mut Router) {
     route.post("/phone/review", gallery::ask_for_rating);
     route.post("/phone/store", gallery::look_up_products);
 
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(async || laravel::abort(404));
 }

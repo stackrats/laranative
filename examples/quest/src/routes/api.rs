@@ -12,6 +12,4 @@ pub fn routes(route: &mut Router) {
         route.get("/quests/{code}", api::quest);
         route.post("/results", api::result);
     });
-
-    route.fallback(async || laravel::abort(404));
 }

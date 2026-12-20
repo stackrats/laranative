@@ -149,6 +149,8 @@ async fn the_connection_shows_how_its_going_and_asks_before_connecting(app: Appl
     app.get("/").await.assert_screen(|screen| {
         screen
             .sees("Connect to 192.168.1.20:8000?")
+            .sees("encrypted connection")
+            .sees("approximate or precise location")
             .sees("without asking again")
             .doesnt_see("isn't on your local network")
             .taps("Connect", "/approve")

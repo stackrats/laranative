@@ -21,6 +21,4 @@ pub fn routes(route: &mut Router) {
             #[cfg(feature = "server")]
             route.post("/laranative/push-tokens", api::push_token);
         });
-
-    route.fallback(async || laravel::abort(404));
 }

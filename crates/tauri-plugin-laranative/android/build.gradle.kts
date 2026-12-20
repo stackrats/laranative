@@ -35,14 +35,15 @@ android {
 dependencies {
 
     // What plugins' code builds on too: the activity they work with is a FragmentActivity.
-    api("androidx.core:core-ktx:1.9.0")
-    api("androidx.appcompat:appcompat:1.6.0")
-    implementation("com.google.android.material:material:1.7.0")
+    api("androidx.core:core-ktx:1.16.0")
+    api("androidx.appcompat:appcompat:1.7.1")
+    implementation("com.google.android.material:material:1.14.0")
     implementation(project(":tauri-android"))
 
     // Browser.OpenInApp's Custom Tabs, and photos' capture date and location, from their EXIF
-    implementation("androidx.browser:browser:1.8.0")
-    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    // Browser 1.10 pulls in Kotlin 2.1, newer than Tauri's Kotlin 1.9 compiler can read.
+    implementation("androidx.browser:browser:1.9.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
 
     // Background.WhenOnline: the app's time in the background, once the phone is online. 2.9 is
     // the last built for Kotlin 1.9, which Tauri's apps build with.
@@ -55,11 +56,11 @@ dependencies {
     "kotlinCompilerPluginClasspath"("androidx.compose.compiler:compiler:1.5.15")
     // ...with Compose 1.7 and Material 3 1.3, the last built for Kotlin 1.9. Release builds keep
     // only the icons the screens name.
-    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    implementation(platform("androidx.compose:compose-bom:2025.04.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    // Back in a sheet goes back in it first (BackHandler): 1.8 is built for Kotlin 1.9.
-    implementation("androidx.activity:activity-compose:1.8.2")
+    // Back in a sheet goes back in it first (BackHandler).
+    implementation("androidx.activity:activity-compose:1.10.1")
 }

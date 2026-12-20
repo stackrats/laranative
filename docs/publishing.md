@@ -110,19 +110,25 @@ crates' version, so the tag has to exist before the crates are used for Go apps.
 
    The app bundle is in `apps/dev-app/native/gen/android/app/build/outputs/bundle/`. Without
    `--store`, `dev-app build` still makes the debug-signed APK `laranative dev` offers phones.
-5. Upload it to internal testing first. The Play Console asks about:
-   - **Data safety and permissions.** LaraNative Dev asks for what any app it runs might use:
-     camera, microphone, location, notifications, biometrics, exact alarms (local notifications at
-     a time), and nearby devices (Android's local network permission, to reach the dev server). It
-     sends nothing anywhere but the dev server the developer scans, on their own network.
-   - **A privacy policy URL**: `https://laranative.com/privacy`.
-   - **What it's for.** It's a developer tool: it runs the app a developer serves from their own
-     computer with `laranative dev`, over plain HTTP on their network (cleartext traffic is
-     allowed for that).
+5. Upload it to internal testing first. Before submitting for review, compare the bundle and
+   [privacy policy](https://laranative.com/privacy) with the app's Data safety form in Play Console.
+   - **Location.** Developers run `laranative dev` on their own computers. With permission, the
+     phone sends coordinates to that computer. Google Play counts this as off-device collection
+     even though Stackrats receives no copy. Declare both approximate and precise location as
+     optional for app functionality while the geolocation plugin supports both.
+   - **Other transfers.** Review the native calls, file uploads, device events and console logs
+     that reach the development server. Include data collected by SDKs, such as
+     [ML Kit's scanner diagnostics](https://developers.google.com/ml-kit/android-data-disclosure).
+     Check [Google's rules for collection and sharing](https://support.google.com/googleplay/android-developer/answer/10787469)
+     separately. A preview can retain results and uploads on the developer's computer.
+   - **Transport.** Starting with LaraNative Dev 0.1.3 and CLI 0.2.0, the phone verifies the
+     project key and connects to the developer's computer over TLS 1.3 on Wi-Fi and USB.
+     Earlier builds can use plain HTTP and WebSockets. Check all active versions, third-party
+     services and SDKs before making a blanket encryption claim in Play Console.
 
 ### Its links: laranative.com/connect
 
-The dev console's QR code is `https://laranative.com/connect#url=…&token=…`. A phone's camera
+The dev console's QR code is `https://laranative.com/connect#url=…&token=…&key=…`. A phone's camera
 opens LaraNative Dev with it once laranative.com says the app may (until then, laranative.com's
 page opens, with a button that opens the app):
 

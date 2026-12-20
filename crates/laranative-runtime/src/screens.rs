@@ -34,6 +34,17 @@ fn content_type(response: &Response<Bytes>) -> &str {
     response.headers().get(CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("")
 }
 
+/// Whether Laravel refused the request for its CSRF token, as the session's expired: a `403` that
+/// says `X-CSRF-Error: token-mismatch`, which tells it from the app's own, such as a policy's.
+pub(crate) fn is_token_mismatch(headers: &http::HeaderMap) -> bool {
+    headers.get("x-csrf-error").is_some_and(|value| value.as_bytes() == b"token-mismatch")
+}
+
+/// The status the phones say "The page expired" for. Laravel answered a CSRF token that didn't
+/// match with a `419` before it answered with a `403` and `X-CSRF-Error`, so it's what the bridges
+/// already on phones, LaraNative Dev's included, know it by.
+const EXPIRED: u16 = 419;
+
 /// Inertia's answer that has the browser load `url` as a page: a native screen isn't an Inertia
 /// page.
 pub(crate) fn inertia_visit(url: &str) -> Response<Bytes> {
@@ -843,6 +854,8 @@ pub(crate) struct Fetched {
     pub(crate) status: u16,
     pub(crate) started: Instant,
     pub(crate) location: Option<String>,
+    /// Laravel refused it for its CSRF token ([`is_token_mismatch`]).
+    pub(crate) csrf: bool,
 }
 
 /// The phone's languages, `de-DE,en-US`, as `Accept-Language` says them: `de-DE, en-US;q=0.9`.
@@ -957,12 +970,14 @@ pub(crate) async fn act(browser: &Browser, phone: &dyn Bridge, payload: Value, r
         .and_then(|value| value.to_str().ok())
         .map_or_else(|| path.clone(), str::to_owned);
     let redirected = response.headers().contains_key(REDIRECTED_HEADER);
+    let csrf = is_token_mismatch(response.headers());
     record(Fetched {
         method: method.to_string(),
         path: path.clone(),
         status: status.as_u16(),
         started,
         location: redirected.then(|| location.clone()),
+        csrf,
     });
 
     if is_screen(&response) {
@@ -1038,6 +1053,8 @@ pub(crate) async fn act(browser: &Browser, phone: &dyn Bridge, payload: Value, r
         return;
     }
 
+    // A session that expired is the phones' "The page expired", not "That isn't allowed"...
+    let status = if csrf { StatusCode::from_u16(EXPIRED).unwrap_or(status) } else { status };
     failed(phone, request_id, screen, status, message.filter(|message| !message.is_empty()), &path).await;
 }
 
@@ -1214,6 +1231,15 @@ mod tests {
                 },
             ))
             .route("/places/1", get(|| async { screen(Screen::new("Falls")) }))
+            // Laravel's answer to a CSRF token that didn't match, and a policy's refusal...
+            .route(
+                "/expired",
+                axum::routing::post(|| async {
+                    let message = axum::Json(json!({ "message": "CSRF token mismatch." }));
+                    (StatusCode::FORBIDDEN, [("x-csrf-error", "token-mismatch")], message).into_response()
+                }),
+            )
+            .route("/refused", axum::routing::post(|| async { StatusCode::FORBIDDEN }))
             .route("/found", get(|uri: http::Uri| async move { screen(Screen::new(uri.query().unwrap_or(""))) }))
             .route("/map", axum::routing::put(|| async { (StatusCode::FOUND, [(http::header::LOCATION, "/map")]) }))
             .route("/thumb.png", get(|| async { ([(CONTENT_TYPE, "image/png")], vec![137_u8, 80, 78, 71]) }))
@@ -1306,6 +1332,21 @@ mod tests {
         // ...and one from no screen, such as the app's first, with where to try again.
         act(&browser, &Phone, json!({ "url": "/", "action": { "type": "visit", "url": "/gone" } }), &|_| {}).await;
         assert_eq!(told(), ("View.Failed".to_owned(), json!({ "screen": null, "status": 404, "url": "/gone" })));
+
+        // A session that expired is the phones' 419, "The page expired", which tells it from a
+        // policy's 403, "That isn't allowed"...
+        let csrf = Mutex::new(None);
+        act(&browser, &Phone, tap(json!({ "type": "submit", "url": "/expired" }), json!({})), &|request| {
+            *csrf.lock().unwrap() = Some((request.status, request.csrf));
+        })
+        .await;
+        assert_eq!(
+            told(),
+            ("View.Failed".to_owned(), json!({ "screen": "s1", "status": 419, "message": "CSRF token mismatch." }))
+        );
+        assert_eq!(csrf.into_inner().unwrap(), Some((403, true)), "the dev console hears Laravel's 403");
+        act(&browser, &Phone, tap(json!({ "type": "submit", "url": "/refused" }), json!({})), &|_| {}).await;
+        assert_eq!(told(), ("View.Failed".to_owned(), json!({ "screen": "s1", "status": 403 })));
 
         // A search loads the screen again, with what's typed in its query string...
         let search = json!({ "type": "search", "name": "q", "value": "the falls" });

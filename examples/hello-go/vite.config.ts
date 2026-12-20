@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
@@ -25,8 +25,9 @@ export default defineConfig({
         vue(),
         tailwindcss(),
     ]),
+    ssr: isSsrBuild ? { noExternal: true } : undefined,
     server: {
         host: 'localhost',
         watch: { ignored: ['**/storage/**'] },
     },
-});
+}));

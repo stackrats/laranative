@@ -418,7 +418,7 @@ mod tests {
         let root = dir.path();
         std::fs::write(
             root.join("Cargo.toml"),
-            "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.1\"\n",
+            "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.4\"\n",
         )
         .unwrap();
         let native = root.join("native");

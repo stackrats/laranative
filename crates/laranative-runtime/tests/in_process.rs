@@ -98,7 +98,8 @@ async fn saves_a_note_through_an_inertia_form() {
         .body(Bytes::from_static(br#"{"body":"forged"}"#))
         .unwrap();
     let rejected = native.handle(forged).await;
-    assert_eq!(rejected.status().as_u16(), 419, "{}", body(&rejected));
+    assert_eq!(rejected.status(), StatusCode::FORBIDDEN, "{}", body(&rejected));
+    assert_eq!(rejected.headers()["x-csrf-error"], "token-mismatch", "{}", body(&rejected));
 }
 
 #[tokio::test(flavor = "multi_thread")]

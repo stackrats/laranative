@@ -602,7 +602,7 @@ impl Push {
 /// # Errors
 ///
 /// Returns an error when the table can't be made.
-pub async fn migrate(tx: &mut laravel::db::AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
     if !tx.schema().has_table(TOKENS).await? {
         return tx
             .schema()

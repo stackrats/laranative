@@ -443,7 +443,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("go.mod"),
-            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n",
+            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n",
         )
         .unwrap();
         let apple = dir.path().join("native/gen/apple");

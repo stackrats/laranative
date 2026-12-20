@@ -20,6 +20,7 @@ mod feed;
 mod go_app;
 mod host;
 mod mirror;
+mod secure;
 mod simulators;
 
 use std::collections::VecDeque;
@@ -33,7 +34,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use base64::Engine;
 use laranative_dev_protocol::{ConnectLink, EntryKind};
 use notify::{EventKind, RecursiveMode, Watcher};
 use url::Url;
@@ -139,8 +139,10 @@ pub fn run(project: &Project, options: &Options, stop: &AtomicBool, reporter: &d
         .map_err(|error| Error::Serve(format!("couldn't listen for phones on USB: {error}")))?;
     let usb_port = usb.local_addr().map_err(|error| Error::Serve(error.to_string()))?.port();
 
-    let url = Url::parse(&format!("http://{ip}:{}", options.port)).map_err(|error| Error::Serve(error.to_string()))?;
-    let mut link = ConnectLink::new(url, token(&project.dir)?);
+    let url = Url::parse(&format!("https://{ip}:{}", options.port)).map_err(|error| Error::Serve(error.to_string()))?;
+    let dir = laranative_dev_protocol::dev_dir(&project.dir).map_err(|error| Error::Serve(error.to_string()))?;
+    let (mut link, tls) = secure::pair(&dir, url)
+        .map_err(|error| Error::Serve(format!("couldn't prepare an encrypted preview: {error}")))?;
     // (A Laravel Go app has no Cargo.toml of its own.)
     let manifest = crate::project::read_manifest(&project.manifest()).ok();
     if let Some(entry) = manifest
@@ -165,7 +167,7 @@ pub fn run(project: &Project, options: &Options, stop: &AtomicBool, reporter: &d
     host.set_public(&project.dir.join("public"));
     let console = runtime.block_on(host::console(&host)).map_err(|error| Error::Serve(error.to_string()))?;
     let (shutdown, stopping) = tokio::sync::oneshot::channel::<()>();
-    runtime.spawn(Arc::clone(&host).serve(console, listeners, Some(usb), async {
+    runtime.spawn(Arc::clone(&host).serve(console, listeners, Some(usb), Some(tls), async {
         let _ = stopping.await;
     }));
     runtime.spawn(Arc::clone(&host).follow_app());
@@ -366,7 +368,7 @@ fn serve_frontend(
 
     host.building("Starting Vite for the frontend");
     reporter.report(Event::Step { title: "Starting Vite for the frontend".to_owned() });
-    match frontend::Vite::start(project, host.link.url.as_str().trim_end_matches('/'), printed) {
+    match frontend::Vite::start(project, host.link.preview_url().as_str().trim_end_matches('/'), printed) {
         Ok(Some(vite)) => {
             host.set_vite(vite_for(&vite));
             let message = format!(
@@ -419,29 +421,6 @@ fn private_address() -> Result<SocketAddr, Error> {
     std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .and_then(|listener| listener.local_addr())
         .map_err(|error| Error::Serve(format!("couldn't find a free port for the app: {error}")))
-}
-
-/// The token phones connect with, kept outside the app (see [`laranative_dev_protocol::dev_dir`]),
-/// so a phone reconnects after `laranative dev` restarts.
-fn token(app_dir: &Path) -> Result<String, Error> {
-    let dir = laranative_dev_protocol::dev_dir(app_dir)
-        .map_err(|source| Error::Write { path: app_dir.join(laranative_dev_protocol::LEGACY_DEV_DIR), source })?;
-    let path = dir.join(laranative_dev_protocol::TOKEN_FILE);
-    if let Ok(token) = std::fs::read_to_string(&path)
-        && !token.trim().is_empty()
-    {
-        return Ok(token.trim().to_owned());
-    }
-
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).map_err(|error| Error::Serve(format!("couldn't make a token: {error}")))?;
-    let token: String = base64::engine::general_purpose::STANDARD_NO_PAD
-        .encode(bytes)
-        .chars()
-        .filter(char::is_ascii_alphanumeric)
-        .collect();
-    laranative_dev_protocol::write_private(&path, &token).map_err(|source| Error::Write { path, source })?;
-    Ok(token)
 }
 
 /// The connect code as an image, for sharing or printing, beside the token: it holds it.
@@ -608,7 +587,7 @@ fn spawn_app(
 ) -> Result<Child, Error> {
     let env: [(&str, OsString); 3] = [
         ("LARANATIVE_DEV_LISTEN", host.app.to_string().into()),
-        ("LARANATIVE_DEV_URL", host.link.url.as_str().trim_end_matches('/').into()),
+        ("LARANATIVE_DEV_URL", host.link.preview_url().as_str().trim_end_matches('/').into()),
         ("LARANATIVE_DEV_TOKEN", host.link.token.clone().into()),
     ];
     let program = command.get_program().to_string_lossy().into_owned();
@@ -700,7 +679,7 @@ mod tests {
     }
 
     fn go_app(dir: &Path) -> Project {
-        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n")
+        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n")
             .unwrap();
         for (path, text) in [
             ("routes/web.go", "package routes"),

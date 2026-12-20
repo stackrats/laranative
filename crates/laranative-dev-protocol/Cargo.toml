@@ -11,7 +11,12 @@ readme.workspace = true
 keywords.workspace = true
 categories = ["development-tools", "network-programming"]
 
+[features]
+tls = ["dep:tokio-rustls"]
+
 [dependencies]
+base64 = "0.22"
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"], optional = true }
 # The dev server proves it holds the connect link's token before a phone sends it through USB.
 hmac = "0.13"
 serde = { version = "1", features = ["derive"] }

@@ -766,7 +766,7 @@ edition = "2024"
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }
+laravel-rust = { version = "0.4", features = ["database-postgres", "redis"] }
 serde = "1"
 "#;
 
@@ -815,7 +815,7 @@ serde = "1"
 
         let manifest = std::fs::read_to_string(project.manifest()).unwrap();
         assert!(
-            manifest.contains(r#"laravel-rust = { version = "0.1", features = ["database-sqlite"] }"#),
+            manifest.contains(r#"laravel-rust = { version = "0.4", features = ["database-sqlite"] }"#),
             "{manifest}"
         );
         assert!(
@@ -859,7 +859,7 @@ serde = "1"
         let project = app(
             &dir.path().join("apps/demo"),
             &APP.replace(
-                r#"laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }"#,
+                r#"laravel-rust = { version = "0.4", features = ["database-postgres", "redis"] }"#,
                 "laravel-rust.workspace = true",
             ),
         );
@@ -896,7 +896,7 @@ serde = "1"
         let dir = tempfile::tempdir().unwrap();
         let config = "lint: {\n    ignorePatterns: ['public/**', 'storage/**'],\n},\nfmt: {\n    ignorePatterns: ['**/*.md'],\n},\n";
         std::fs::write(dir.path().join("vite.config.ts"), config).unwrap();
-        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.1\"\n").unwrap();
+        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.4\"\n").unwrap();
         let project = Project::find(dir.path()).unwrap();
 
         leave_native_to_cargo(&project, &crate::events::ignore()).unwrap();
@@ -911,7 +911,7 @@ serde = "1"
         let dir = tempfile::tempdir().unwrap();
         let app = dir.path().join("hello");
         std::fs::create_dir_all(&app).unwrap();
-        std::fs::write(app.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n")
+        std::fs::write(app.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n")
             .unwrap();
         std::fs::create_dir_all(app.join("bootstrap")).unwrap();
         let project = Project::find(&app.join("bootstrap")).unwrap();
@@ -968,7 +968,7 @@ serde = "1"
         std::fs::create_dir_all(&app_dir).unwrap();
         std::fs::write(
             app_dir.join("go.mod"),
-            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.2.0\n",
+            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n",
         )
         .unwrap();
         let project = Project::find(&app_dir).unwrap();

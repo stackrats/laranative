@@ -530,6 +530,7 @@ impl Hub {
                         duration_us: telemetry::micros(fetched.started),
                         inertia: false,
                         location: fetched.location,
+                        csrf: fetched.csrf,
                     });
                 };
                 crate::screens::act(&browser, &phone, payload, &record).await;

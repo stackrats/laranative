@@ -354,7 +354,7 @@ pub struct NewCheckpoint {
     title: String,
     #[validate(required, max_length(500))]
     clue: String,
-    #[validate(required, one_of("scan", "photo", "answer", "voice"))]
+    #[validate(required, one_of(["scan", "photo", "answer", "voice"]))]
     kind: String,
     #[validate(required_if(kind, "answer"), max_length(200))]
     answer: Option<String>,

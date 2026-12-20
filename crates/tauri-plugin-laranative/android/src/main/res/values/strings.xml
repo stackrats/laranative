@@ -57,7 +57,7 @@
     <string name="laranative_not_allowed">That isn\'t allowed.</string>
     <!-- ...a 404 -->
     <string name="laranative_not_here">That\'s not here any more.</string>
-    <!-- ...a 419, when the session's CSRF token has expired -->
+    <!-- ...a 419, when the session's CSRF token has expired (Laravel's 403 with X-CSRF-Error) -->
     <string name="laranative_expired">The page expired: try again.</string>
     <!-- A tab's or a sheet's first screen that didn't come -->
     <string name="laranative_couldnt_open">Couldn’t open it</string>

@@ -243,10 +243,15 @@ impl Host {
         console: axum::Router,
         listeners: Vec<tokio::net::TcpListener>,
         usb: Option<tokio::net::TcpListener>,
+        tls: Option<tokio_rustls::TlsAcceptor>,
         shutdown: impl Future<Output = ()> + Send + 'static,
     ) -> std::io::Result<()> {
         use futures_util::FutureExt as _;
 
+        let installer = self
+            .dev_app
+            .as_ref()
+            .map(|_| axum::Router::new().route(DEV_APP_PATH, get(dev_app)).with_state(self.clone()));
         let router = axum::Router::new()
             .route(DEV_APP_PATH, get(dev_app))
             .route(SESSION_PATH, get(session))
@@ -260,27 +265,38 @@ impl Host {
             .layer(axum::Extension(Console(console)))
             .with_state(self);
 
-        let shutdown = shutdown.shared();
-        let mut served: futures_util::stream::FuturesUnordered<BoxFuture<'static, std::io::Result<()>>> = listeners
-            .into_iter()
-            .map(|listener| {
-                axum::serve(listener, router.clone().into_make_service_with_connect_info::<SocketAddr>())
-                    .with_graceful_shutdown(shutdown.clone())
-                    .into_future()
-                    .boxed()
-            })
-            .collect();
+        let mut served: futures_util::stream::FuturesUnordered<BoxFuture<'static, std::io::Result<()>>> =
+            futures_util::stream::FuturesUnordered::new();
+        for listener in listeners {
+            if !listener.local_addr()?.ip().is_loopback() {
+                let Some(tls) = tls.clone() else {
+                    return Err(std::io::Error::other("network previews require TLS"));
+                };
+                served.push(super::secure::serve(listener, tls, router.clone(), installer.clone()).boxed());
+            } else {
+                served.push(
+                    axum::serve(listener, router.clone().into_make_service_with_connect_info::<SocketAddr>())
+                        .into_future()
+                        .boxed(),
+                );
+            }
+        }
         if let Some(usb) = usb {
             let router = router.layer(axum::Extension(ThroughUsb));
-            served.push(
-                axum::serve(usb, router.into_make_service_with_connect_info::<SocketAddr>())
-                    .with_graceful_shutdown(shutdown.clone())
-                    .into_future()
-                    .boxed(),
-            );
+            match tls {
+                Some(tls) => served.push(super::secure::serve(usb, tls, router, None).boxed()),
+                #[cfg(not(test))]
+                None => return Err(std::io::Error::other("USB previews require TLS")),
+                #[cfg(test)]
+                None => served.push(
+                    axum::serve(usb, router.into_make_service_with_connect_info::<SocketAddr>()).into_future().boxed(),
+                ),
+            }
         }
-        // Whichever stops first, which is all of them when `shutdown` completes...
-        served.next().await.unwrap_or(Ok(()))
+        tokio::select! {
+            () = shutdown => Ok(()),
+            result = served.next() => result.unwrap_or(Ok(())),
+        }
     }
 
     /// Notice when the app is up, then follow what it does, for as long as `laranative dev` runs.
@@ -372,7 +388,7 @@ impl Host {
 
 /// Where a phone on the network downloads LaraNative Dev's APK.
 fn dev_app_url(link: &ConnectLink) -> String {
-    format!("{}{DEV_APP_PATH}", link.url.as_str().trim_end_matches('/'))
+    format!("http://{}{DEV_APP_PATH}", link.address())
 }
 
 pub(crate) fn qr_svg(text: &str) -> Option<String> {
@@ -1142,7 +1158,7 @@ mod tests {
         let address = listener.local_addr().unwrap();
         let usb = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let usb_address = usb.local_addr().unwrap();
-        tokio::spawn(Arc::clone(&host).serve(console, vec![listener], Some(usb), std::future::pending()));
+        tokio::spawn(Arc::clone(&host).serve(console, vec![listener], Some(usb), None, std::future::pending()));
         tokio::spawn(Arc::clone(&host).follow_app());
         host.building("src/main.rs changed");
 
@@ -1344,7 +1360,7 @@ mod tests {
         host.set_vite(Some(Vite { address: vite_address, origin: origin.clone() }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        tokio::spawn(Arc::clone(&host).serve(axum::Router::new(), vec![listener], None, std::future::pending()));
+        tokio::spawn(Arc::clone(&host).serve(axum::Router::new(), vec![listener], None, None, std::future::pending()));
 
         let module = get_path(address, "/resources/js/app.ts").await;
         assert!(module.starts_with("HTTP/1.1 200"), "{module}");
@@ -1401,7 +1417,7 @@ mod tests {
         let console = console(&host).await.unwrap();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        tokio::spawn(Arc::clone(&host).serve(console, vec![listener], None, std::future::pending()));
+        tokio::spawn(Arc::clone(&host).serve(console, vec![listener], None, None, std::future::pending()));
 
         // The console lists it, beside the devices `adb` sees...
         let page = get_path(address, "/_laranative").await;
