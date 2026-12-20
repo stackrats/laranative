@@ -5,18 +5,18 @@ Publish each distribution by hand.
 | What | Where | How |
 | --- | --- | --- |
 | The crates | crates.io | Publish the workspace, then `laranative-cli` |
-| The `laranative` command | GitHub releases, for `cargo binstall` | A `v0.1.0` tag; the Release workflow drafts it |
-| LaraNative for Go | `laranative.com/go` | A `go/v0.1.0` tag, and laranative.com deployed |
+| The `laranative` command | GitHub releases, for `cargo binstall` | Push `v<version>` to draft the release |
+| LaraNative for Go | `laranative.com/go` | Deploy laranative.com and tag `go/v<version>` |
 | LaraNative Dev | Google Play, the App Store | `laranative dev-app build --store`, and the Mac |
 
-## Before the first release
+## Before a release
 
 - **The repository is public.** `go get`, `cargo binstall`'s downloads and the crates' links all
   need it. Check it holds nothing private first: `git grep` for keys, tokens and addresses, as
   `scripts/check` doesn't.
 - **One version.** Every crate has `[workspace.package] version`, and `[workspace.dependencies]`
   repeats it for the crates' own dependencies on each other. LaraNative Dev has its own in
-  `apps/dev-app/native/tauri.conf.json`. The Go module's tag is the same number.
+  `apps/dev-app/native/tauri.conf.json`. The Go module's tag uses the workspace version.
 - **Everything passes:** `scripts/check` (with `LARANATIVE_GO_DATABASE_URL` set to a disposable Postgres, for
   the Laravel Go example's tests), and CI on `main`, including the starter kit, macOS and Windows
   jobs.
@@ -28,6 +28,27 @@ Publish each distribution by hand.
 - **From a clean clone:** `git clone` the repository afresh and run `scripts/check` there, so
   nothing the checkout has but Git doesn't (an ignored test fixture, a generated file) hides a
   failure.
+
+## Matching the CLI, phone and website
+
+For CLI 0.2.0, the Go tag is `go/v0.2.0` and the companion is LaraNative Dev 0.1.3.
+Use the same tested commit for the CLI and Go tags. The commands below use the workspace
+version from the checkout. Run them from the repository root in the same shell.
+
+```sh
+version=$(cargo run --locked -q -p laranative-cli -- --version | awk '{print $2}')
+echo "$version"
+```
+
+1. Update the compatibility and upgrade instructions in `docs/guide`, including what to do if
+   Google Play still offers the previous build. In the website checkout, run `scripts/docs` to
+   copy the guide, then `pnpm run build` and `cargo test --locked` before deploying.
+2. Verify a fresh Connect link opens the app directly and through the website fallback.
+   Check the address, server key and optional starting route survive the handoff. Keep the
+   link and QR code private.
+3. Publish the matching Go module and supporting crates before making the CLI available.
+   Verify a fresh download, then pair the new Android build over Wi-Fi and USB. Check that
+   an old code or an incorrect server key fails before submitting the phone update.
 
 ## The crates
 
@@ -50,13 +71,13 @@ Nine crates go up: `laranative`, `laranative-runtime`,
 and Swift package, which `laranative plugin add` adds to apps at the bridge's version. The
 examples and LaraNative Dev have `publish = false`.
 
-Once they're up, `laranative install` writes the version (`laranative-runtime = "0.1"`) rather than
+Once they're up, `laranative install` writes the version (`laranative-runtime = "0.2"`) rather than
 a path to a checkout, and `laranative new` works anywhere.
 
 ## The `laranative` command
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0
+git tag "v${version:?}" && git push origin "v$version"
 ```
 
 The Release workflow (`.github/workflows/release.yml`) checks the tag is the crates' version,
@@ -83,12 +104,12 @@ the code is: this repository's `go/` folder.
 2. Tag the module. Its tags are prefixed with its folder:
 
    ```sh
-   git tag go/v0.1.0 && git push origin go/v0.1.0
+   git tag "go/v${version:?}" && git push origin "go/v$version"
    ```
-3. Check: `GOPROXY=direct go list -m laranative.com/go@v0.1.0`. The Go module proxy and
+3. Check: `GOPROXY=direct go list -m "laranative.com/go@v$version"`. The Go module proxy and
    pkg.go.dev pick it up the first time it's fetched.
 
-`laranative install` adds `require laranative.com/go v0.1.0` to a Laravel Go app's `go.mod`, the
+`laranative install` adds `require laranative.com/go v0.2.0` to a Laravel Go app's `go.mod`, the
 crates' version, so the tag has to exist before the crates are used for Go apps.
 
 ## LaraNative Dev
@@ -128,14 +149,15 @@ crates' version, so the tag has to exist before the crates are used for Go apps.
 
 ### Its links: laranative.com/connect
 
-The dev console's QR code is `https://laranative.com/connect#url=…&token=…&key=…`. A phone's camera
-opens LaraNative Dev with it once laranative.com says the app may (until then, laranative.com's
-page opens, with a button that opens the app):
+The console's Connect code uses `https://laranative.com/connect#url=…&token=…&key=…` with an
+optional `entry`. If the browser opens the link, the website's **Open LaraNative Dev** button
+must preserve all these fields in the app link. Keep them in the fragment of the web URL.
 
-- **Android**: once the app is on Play, copy the **app signing key**'s SHA-256 (Play Console →
-  Test and release → App integrity) into laranative.com's `LARANATIVE_ANDROID_CERT_SHA256`, with
-  `LARANATIVE_ANDROID_PACKAGE=com.laranative.dev`. Android checks it when the app is installed:
-  `adb shell pm get-app-links com.laranative.dev` says whether it did.
+- **Android** App Links use the SHA-256 fingerprint of Play's **app signing key certificate**.
+  In Play Console, open Test and release → App integrity and copy that fingerprint into
+  laranative.com's `LARANATIVE_ANDROID_CERT_SHA256`. The separate upload key signs bundles
+  before upload. Set `LARANATIVE_ANDROID_PACKAGE=com.laranative.dev`. Check the installed Play build with
+  `adb shell pm get-app-links com.laranative.dev`.
 - **iOS**: the App ID `com.laranative.dev` needs the **Associated Domains** capability (the app
   asks for `applinks:laranative.com`), and laranative.com needs `LARANATIVE_IOS_APP_ID` (the team
   ID, then `.com.laranative.dev`). `LARANATIVE_IOS_PATHS=/connect,/connect/*` keeps the rest of the

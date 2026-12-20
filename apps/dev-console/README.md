@@ -1,10 +1,15 @@
 # The LaraNative dev console
 
 The console `laranative dev` serves at `http://localhost:8000/_laranative`: what the app does
-(requests, native calls, the phone's console, logs, builds), the QR codes that connect a phone and
-install LaraNative Dev, and the phones and emulators `adb` sees, with a live preview of their
+(requests, native calls, the phone's console, logs, builds), a private **Connect** code, an optional
+**Get the app** code for a local APK, and the phones and emulators `adb` sees, with a live preview of their
 screens and Chrome's DevTools for their webviews; on a Mac, the iOS simulators booted there too,
 with a preview of their screens, view only.
+
+The Connect code includes the server address, private token and project public key in the
+link fragment. **Copy link** must preserve them and the optional starting route. For CLI 0.2.0,
+use LaraNative Dev 0.1.3. The phone verifies the key over TLS on Wi-Fi and USB. Use the
+[connection guide](../../docs/guide/dev-mode.md#troubleshooting) to diagnose pairing failures.
 
 It's a Laravel Rust app with Vue pages, through Inertia, as `laranative new --vue` makes an app's
 pages. The dev server (`crates/laranative-engine`) keeps the plumbing and mounts the console's

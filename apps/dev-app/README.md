@@ -15,20 +15,32 @@ as any app is: a Laravel Rust app for its own screens, and a phone shell in `nat
   going (`Shell::status`), loading again each time it moves on (`ConnectionChanged`). The shell
   reports an app opened (`AppOpened`), which the app keeps as a recent dev server.
 
+## Pairing
+
+Use [LaraNative Dev on Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
+or a matching local build. CLI 0.2.0 and LaraNative Dev 0.1.3 pair over TLS 1.3 on Wi-Fi and USB.
+After upgrading, restart `laranative dev` and scan **Connect** again. Only approve your own server.
+
+`native/src/transport.rs` checks the public key from the pairing code before passing traffic
+from the phone's loopback address to the computer. The WebView, WebSocket and file transfers
+share that relay. The Android network security configuration allows cleartext only for the
+local relay and embedded pages. See [troubleshooting](../../docs/guide/dev-mode.md#troubleshooting).
+
 ## Building it
 
-From the repository's root:
+Run the CLI from the repository root.
 
 ```sh
-laranative dev-app build               # for phones, into ~/.laranative/dev-client/, which `laranative dev` offers
-laranative dev-app build --store       # for Google Play: docs/publishing.md
+cargo run --locked -p laranative-cli -- dev-app build          # for phones, into ~/.laranative/dev-client/, which `laranative dev` offers
+cargo run --locked -p laranative-cli -- dev-app build --store  # for Google Play: docs/publishing.md
 ```
 
 `cargo test -p laranative-dev` tests the screens with a stand-in for the shell. On a computer,
-they show in a browser, as any app's screens do:
+you can run the home screen in a browser from the app directory.
 
 ```sh
-cp .env.example .env
+cd apps/dev-app
+cp -n .env.example .env
 cargo run -p laranative-dev -- key:generate
 cargo run -p laranative-dev -- migrate
 cargo run -p laranative-dev                # http://localhost:8000

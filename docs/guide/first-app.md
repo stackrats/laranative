@@ -40,7 +40,7 @@ cargo run                              # the server
 laranative run android --native-only   # the phone app, in another terminal: sign in on its Account tab
 ```
 
-For a phone rather than the emulator, set `NATIVE_SERVER_URL` to your computer's address on the network, such as `http://192.168.1.20:8000`, and serve on it with `cargo run -- serve --host 0.0.0.0`.
+On a physical phone, set `NATIVE_SERVER_URL` to the HTTPS address of your test server. The starter's sign-in and sync requests use this address independently of the encrypted preview connection. Use test accounts and test data for local development.
 
 `laranative new my-app --go --starter` makes the same app in Laravel Go, with its screens as Go templates. Its server needs a Postgres or MySQL database, which you give it as you run it, so the app on your phone keeps its own SQLite:
 
@@ -59,8 +59,9 @@ laranative dev
 
 The dev console opens in your browser. On your Android phone:
 
-1. Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev).
-2. Open LaraNative Dev and scan **Connect**.
+1. Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). For CLI 0.2.0, check that the phone has [LaraNative Dev 0.1.3](installation.md#laranative-dev-for-your-phone).
+2. In LaraNative Dev, tap **Scan QR code** and scan **Connect** in the console.
+3. Check the address on the phone. Tap **Connect** only if you started that server yourself.
 
 Your app opens on the phone. Keep the phone on the same Wi-Fi as your computer, or plug it in with USB debugging on. [Dev mode](dev-mode.md) has the details.
 

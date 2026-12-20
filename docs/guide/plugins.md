@@ -149,9 +149,10 @@ a Laravel Go app requires it in its `go.mod` (with a `replace` for a folder on t
 
 ```sh
 laranative plugin add ./plugins/battery-saver                 # a folder, from where laranative runs
-laranative plugin add laranative-plugin-battery-saver@0.1     # a crate on crates.io, with its version
 laranative plugin remove battery-saver                        # takes away all add brought
 ```
+
+The battery-saver example is local. For a plugin published on crates.io, pass `<crate-name>@<version>` in place of the folder path.
 
 Adding one lists it in `native/Cargo.toml` (`[package.metadata.laranative] plugins`), adds its crate
 to `native/Cargo.toml`'s mobile builds' dependencies (and, for a Laravel Rust app, to the app's own

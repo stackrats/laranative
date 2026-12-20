@@ -32,30 +32,32 @@ LaraNative is at 0.x. Fixes go into the latest release only.
   change under you. Problems in someone else's plugin are theirs to fix; LaraNative's own, in
   `plugins/`, are in scope.
 
-- **`laranative dev` is for development.** Its dev server listens on your computer's address on
-  the local network, so your phone can reach it, and on `localhost`. It shows your app, and Vite's
-  frontend modules, only to this computer at `http://localhost:<port>` and to phones that have its
-  token, which the console's QR code carries. Anyone else on the network gets a refusal, LaraNative
-  Dev's APK, the files in your app's `public` folder (anyone can have those from your server too),
-  and whether the app is building, without the compiler's output. Anyone who scans
-  that code can open your app as your phone's signed-in user, so don't share it, and don't run
-  the dev server on a network you don't trust.
+- **Only pair with a server you started.** During a preview the project runs on your computer.
+  It receives taps, logs and results from the phone, including files and location when allowed.
+  Check the address before approving a connection. Treat the entire Connect link and its QR code
+  as credentials. Anyone with the code can open the preview.
+- **Wi-Fi and USB previews use TLS 1.3.** Starting with CLI 0.2.0 and LaraNative Dev 0.1.3,
+  the phone verifies the project's public key from the pairing link before sending the token.
+  The app refuses old codes and a server that can't prove it holds the matching private key.
+  The localhost console and the phone's local relay use HTTP on their respective devices.
+  If you offer an APK, the separate **Get the app** download uses HTTP on your network.
+  Use Google Play or a build you trust. Keep sensitive files out of your app's `public` folder.
 - **Vite only listens on this computer.** `laranative dev` starts it on `127.0.0.1` and passes its
   modules and hot reload on, behind the same token, so the network can't read your project's files
   through it. A Vite you started yourself with `--host` serves every file in the project to the
   network: `laranative dev` won't use one.
-- **The token lives outside your project**, in
-  `~/.laranative/dev/<project name>-<hash of its path>/`, with the connect code and the phone's
-  cookies, readable by you only. Delete that folder for a new token. Older versions kept these in
-  the project's `storage/laranative`: `laranative dev` moves them out the first time it runs.
+- **The project identity is private.** The CLI normally stores the token and private key together
+  in `~/.laranative/dev/<project name>-<hash of its path>/preview-tls.key`. The same directory
+  contains the QR code and cookies. Keep it out of shared folders and source control. To revoke
+  leaked codes, stop the server, remove that project's `preview-tls.key`, restart and pair again.
 - **The dev console's pages are its own.** Each time `laranative dev` starts, it unpacks them into
   a new folder in the system's temporary directory, with a random name and readable by you only,
   and removes it when it stops. Another account on the computer can't put scripts there for the
   console to run.
 - **LaraNative Dev asks before it connects.** A link or QR code for a dev server you haven't
   connected to before shows the server's address and asks; one that isn't on your local network
-  gets a stronger warning. It remembers the servers you said yes to, by address and token, so
-  reconnecting asks nothing. Each dev server's secure storage is its own, so one app's account
+  gets a stronger warning. Approval covers the server's origin, token and public key. Changing
+  any of them requires fresh approval. Each dev server's secure storage is its own, so one app's account
   tokens can't be read by another dev server. Each call keeps the connection it came on: when that
   connection ends, its calls still running stop, and their answers go nowhere, not to a dev server
   connected since. It only sends the laptop files that its native code made (photos, recordings,

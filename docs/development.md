@@ -2,7 +2,7 @@
 
 ## First-time setup on Android
 
-Use a LaraNative checkout with Rust via rustup, Node.js with npm, Tauri CLI v2, and the Android
+Use a LaraNative checkout with Rust 1.99 or later via rustup, Node.js with npm, Tauri CLI v2, and the Android
 SDK, NDK, and JDK. Android Studio includes a JDK. [Tauri toolchain setup](https://v2.tauri.app/start/prerequisites/)
 
 Run these commands from the checkout root.
@@ -19,11 +19,14 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-In the dev console, click **Get the app** and scan its install QR using the phone's camera.
-Install LaraNative Dev, then go back to **Connect** and [connect your phone](../README.md#get-started). For later sessions,
-run `laranative dev`.
+The CLI and phone need matching preview support. CLI 0.2.0 pairs with LaraNative Dev 0.1.3.
+Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
+or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
+network. Only install a build you trust. The Play build and a local debug-signed APK use
+different signing keys. Use a separate test device or emulator for local builds.
 
-
+In LaraNative Dev, scan **Connect** and verify the computer's address. Restart `laranative dev`
+and scan a new code after upgrading from CLI 0.1.x. [Troubleshooting](guide/dev-mode.md#troubleshooting)
 
 ## iPhone simulator, USB, or Mast
 
@@ -38,10 +41,8 @@ run `laranative dev`.
   - A scanned QR code tries the Wi-Fi first. When the laptop doesn't answer there (another
     network, a guest Wi-Fi that keeps devices apart, or Nearby devices denied), LaraNative Dev
     tries USB by itself.
-  - Before the phone sends the token through USB, the dev server proves it holds it (an HMAC of a
-    nonce, at `/_laranative/usb`), because any app on the phone could be listening on its
-    loopback. What comes through USB never reaches the dev console: it's a separate port that
-    the console refuses.
+  - The phone verifies the same project key over TLS 1.3 on both routes before sending
+    credentials. USB traffic reaches a separate listener that always refuses console access.
 - **Mast** imports the **Preview Quest on phone** command when you add the
   `examples/quest` folder. Start it after the Android setup above, then open the dev console
   URL from the command output.
@@ -127,9 +128,9 @@ server's parts are a `server` feature, on by default, which the phone app leaves
 The phone signs in to `NATIVE_SERVER_URL` in `.env`, where the app is deployed. The phone app has
 no `.env`, so `laranative-build` builds `.env`'s `NATIVE_*` settings in as the app's built. It
 starts as `APP_URL`, the server on your computer, which the Android emulator reaches at `10.0.2.2`.
-For a phone, set `NATIVE_SERVER_URL` to your computer's address on the network, such as
-`http://192.168.1.20:8000`, and serve on it with `cargo run -- serve --host 0.0.0.0` (in Go,
-`go run . serve --host 0.0.0.0`). While developing:
+On a physical phone, set `NATIVE_SERVER_URL` to your test server's HTTPS address. Requests to
+that API travel separately from the encrypted preview. Use test accounts and test data for local
+development.
 
 ```sh
 cargo run -- migrate:fresh --seed      # the server's database, with test@example.com, password `password`
@@ -204,7 +205,7 @@ seconds, Rust included, `laranative dev` with LaraNative Dev builds on the lapto
 | `crates/tauri-plugin-laranative` | The native bridge, a Tauri mobile plugin. Its Kotlin and Swift run the phone's features by name, from one registry with the plugins', and stream their events back to Rust. `ios-api` is the plugin interface's Swift package, `LaraNative`; on Android it's the bridge's `NativePlugin`. |
 | `plugins/` | **LaraNative's own plugins**, a crate each (`laranative-plugin-scanner`...): its manifest, Android library and Swift package. See "Writing a plugin". |
 | `examples/plugins/battery-saver` | A plugin of someone else's, as an example: Kotlin, Swift, a Rust API and a Go API. Gallery includes it. |
-| `crates/laranative-dev-protocol` | The messages between the dev server and LaraNative Dev, and the connect link the QR code holds: `https://laranative.com/connect#url=…&token=…`, its details in the fragment, which browsers never send to the server; or `laranative-dev://connect?url=…&token=…` in the app's own scheme. |
+| `crates/laranative-dev-protocol` | The messages between the dev server and LaraNative Dev, and the connect link the QR code holds: `https://laranative.com/connect#url=…&token=…&key=…`, its details in the fragment, which browsers never send to the server; or `laranative-dev://connect?url=…&token=…&key=…` in the app's own scheme. |
 | `crates/laranative-engine` | **Everything the tooling does, as a library any client can drive**: `doctor`, `toolchain` (finds the SDK, NDK, JDK and devices), `project` (recognises a Laravel Rust app and its workspace), `new` (the skeleton, on SQLite, installed), `install` (writes `native/` from its `templates/native`, edits `Cargo.toml`), `frontend`, `android` (generate, debug and release builds, install, launch), `signing` (upload key, Gradle signing), `dev` (owns the port phones use and runs the app behind it, restarting it on changes; serves the dev console, LaraNative Dev's APK, and the device tools: `adb` devices and their webviews, live preview, Chrome's DevTools, the phone's console, and on a Mac the iOS simulators' screens). Jobs report progress as `Event`s and never print. Apps never depend on it. |
 | `apps/dev-console` | **The dev console**, which `laranative dev` serves at `/_laranative`: a Laravel Rust app with Vue pages through Inertia. Its built pages are committed, and embedded in `laranative`. See "Seeing what the app is doing". |
 | `apps/cli` | **`laranative`**: a thin client of the engine. `new`, `install`, `doctor`, `run android`, `run ios`, `dev`, `icon`, `version`, `signing android`, `build android`, `build ios`, `dev-app build [--store]`, `dev-app signing`. |
@@ -228,7 +229,7 @@ BuildBridge's engine, and docs at laranative.com.
 
 ```
 my-app/                    a normal Laravel Rust app, still deployable to a server
-  Cargo.toml               + laranative = "0.1"
+  Cargo.toml               + laranative = "0.2"
   .env                     + the phone app's ID and version (NATIVE_APP_ID, NATIVE_APP_VERSION)
   src/app.rs               + LaraNative's service provider: its settings, and the laranative:* commands
   src/…                    handlers call laranative::dialog::alert(..), listeners get NativeEvent
@@ -670,9 +671,10 @@ a Laravel Go app requires it in its `go.mod` (with a `replace` for a folder on t
 
 ```sh
 laranative plugin add ./plugins/battery-saver                 # a folder, from where laranative runs
-laranative plugin add laranative-plugin-battery-saver@0.1     # a crate on crates.io, with its version
 laranative plugin remove battery-saver                        # takes away all add brought
 ```
+
+The battery-saver example is local. For a plugin published on crates.io, pass `<crate-name>@<version>` in place of the folder path.
 
 Adding one lists it in `native/Cargo.toml` (`[package.metadata.laranative] plugins`), adds its crate
 to `native/Cargo.toml`'s mobile builds' dependencies (and, for a Laravel Rust app, to the app's own
@@ -946,8 +948,8 @@ the screens: its builds can omit the frontend entirely. Tauri's own plugins that
 WebView need the WebView.
 
 For LaraNative Dev, `[package.metadata.laranative]` can set `dev-entry = "/?view=native"` in the
-application's Cargo manifest to give the QR code a starting route. Older LaraNative Dev installs
-open the project's default URL. Use `laranative dev --build-client` to offer the matching client.
+application's Cargo manifest to give the QR code a starting route. The pairing link carries it as
+`entry`. A CLI built from the checkout can offer a matching APK with `laranative dev --build-client`.
 
 How it works: a page load that gets a screen gets a tiny page holding the screen's JSON
 (`#laranative-screen`), which the plugin reads as the page finishes loading and draws over the
@@ -1231,7 +1233,7 @@ with the compiler's errors when it fails, and what phones' webviews print to the
 
 - **The dev console**, at `http://localhost:8000/_laranative` (this computer only), shows it all
   live, and keeps it across the app's restarts: whether the app is building, running or failed,
-  the QR code to connect (and one to install LaraNative Dev), the connected phone, tabs for
+  the Connect code and an optional APK download code, the connected phone, tabs for
   requests, native calls, the phone's console and logs, details for any entry, and the problems
   seen most explained with what to do. Light or dark, as the computer is.
 - **It's a Laravel Rust app with Vue pages**, through Inertia, as `laranative new --vue` makes
@@ -1282,10 +1284,11 @@ with the compiler's errors when it fails, and what phones' webviews print to the
 ## Dev mode: run the app from your laptop, on your phone
 
 ```
-laptop: laranative dev                                phone: LaraNative Dev
-  http://<LAN IP>:8000, kept up by laranative dev,
-  passing requests to the app on a private port ◄── HTTP ──  webview shows the app from the laptop
-  /_native/dev WebSocket               ◄── calls ──►  native bridge (LaraNative's Kotlin)
+computer                                              phone
+  localhost:8000/_laranative  (local console)
+  laranative dev on the LAN or adb reverse ◄── TLS 1.3 ──► local relay on 127.0.0.1
+  ├─ app on a private port                                ├─ WebView and file requests
+  └─ Vite on loopback                                     └─ native bridge WebSocket
   laranative::dialog::toast(..) ── Call ───────────►  Dialog.Toast
   #[listener] NativeEvent     ◄── Event ────────────  alert button tapped
   page reloads after listeners ── PageEvent ───────►  `native-event` DOM event
@@ -1296,18 +1299,15 @@ laptop: laranative dev                                phone: LaraNative Dev
    on this computer's network address and on `localhost`, and runs the app behind it, so the
    console stays up while the app restarts, and pages asked for meanwhile wait for it; if the app
    doesn't build, they show the compiler's errors and reload once it's fixed.
-2. No LaraNative Dev on the phone yet? In the dev console, **Get the app** shows a second code:
-   scan it with the phone's camera and the dev server sends LaraNative Dev's APK over the Wi-Fi,
-   no USB needed. Allow the browser to install unknown apps when Android asks. The dev server
-   offers `LARANATIVE_DEV_APK` if set, otherwise `~/.laranative/dev-client/LaraNative-Dev.apk`,
-   otherwise the one built in this checkout (`apps/dev-app/native`, see "Running it"). Use
-   `laranative dev --build-client` to build and serve the matching ARM64 APK in one command.
-   The developer console itself answers this computer only.
-3. On the phone, same Wi-Fi: open LaraNative Dev, **Scan QR code**. Scanning with the phone's own
-   camera works too: the code is a `https://laranative.com/connect#…` link, which opens
-   LaraNative Dev (an App Link, or a Universal Link, once the app is in the stores); without it,
-   laranative.com's page says how to get it, and opens it with the same link. The server
-   address and token are the link's fragment, which the browser keeps to itself.
+2. Install [LaraNative Dev](guide/installation.md#laranative-dev-for-your-phone). For local
+   builds, the **Get the app** code downloads the APK. The CLI looks for `LARANATIVE_DEV_APK`,
+   then `~/.laranative/dev-client/LaraNative-Dev.apk`, then the checkout's universal debug APK.
+   The optional installer route only serves the APK. It cannot serve a preview over plain HTTP.
+3. On the phone, select **Scan QR code** in LaraNative Dev and scan **Connect**. The console
+   code also works with the phone's camera. The `https://laranative.com/connect#…` fragment
+   carries the server address, token, public key and optional starting route. The website
+   receives no fragment in its HTTP request. If the browser opens, the page passes these
+   fields to the app through `laranative-dev://connect`.
    With the phone plugged in (or paired for wireless debugging), **Open in LaraNative Dev** under
    Devices in the console does the same without scanning.
 
@@ -1315,8 +1315,8 @@ laptop: laranative dev                                phone: LaraNative Dev
    connecting lets the app on that computer use the phone's camera, location, files and the rest.
    A dev server that isn't on the local network (a private, link-local or loopback address, or a
    `.local` name) gets a warning that someone may be trying to get at the phone. LaraNative Dev
-   remembers the dev servers you said yes to, by address and token, so it doesn't ask again for
-   the same one, after a restart either; a new address (another Wi-Fi) asks once more.
+   remembers a fingerprint of the server origin, token and public key. A change to any of them
+   requires a fresh approval. The secure storage for a pairing uses that fingerprint too.
 
    The phone immediately shows that it's connecting, then whether it's waiting for the first
    build or opening the preview. When the app is visible, the phone confirms the connection
@@ -1341,22 +1341,27 @@ Use **Open in LaraNative Dev** under **Devices** in the console for Android. On 
 run `cargo tauri ios dev` from `apps/dev-app/native`, then pass the complete QR link to
 `xcrun simctl openurl booted`. If iOS asks to open LaraNative Dev the first time, tap **Open**.
 
-The token in the code is kept outside the app, in `~/.laranative/dev/<app>-<hash of its path>/`
-with the connect code and the cookies the app set for the phone, readable by you only, so a
-phone reconnects across restarts and nothing that serves the app's files can serve the token.
-Delete that folder for a new token. An app an older version ran keeps these in
-`storage/laranative`: the first run moves them out. `laranative dev --port 8001` serves on another
+The CLI normally stores the project's private key and token in
+`~/.laranative/dev/<app>-<hash of its path>/preview-tls.key`. The QR code and cookies in the
+same directory are private as well. Restarting preserves the identity. To revoke all pairings
+for one project, stop the server, remove its `preview-tls.key`, then restart and pair again.
+
+`laranative dev --port 8001` serves on another
 port than 8000. While a phone is connected, `laranative::is_available()` is true for every
 request, including from a browser on the laptop. Ctrl+C stops the app, removes the ports forwarded
 to phones, and leaves emulators running.
 
-Who gets the app: this computer, at `http://localhost:8000` (not its network address), and
-phones with the token. LaraNative Dev's webview opens `/_laranative/session?token=…&to=<page>`
-first, which sets an HttpOnly `laranative_dev_session` cookie and sends it on to the page; its
-own requests, and scripts of yours, can send the token as an `X-LaraNative-Dev-Token` header
-instead. Anyone else on the network gets a 403 saying where the app is, LaraNative Dev's APK, and
-`/_laranative/status` without the message (the compiler's errors stay with this computer and the
-phone). The phone's WebSocket and its file uploads carry the token themselves, and a file the
+The CLI serves the local browser at `http://localhost:8000`. For phone traffic it accepts
+TLS 1.3 on the LAN and the dedicated USB listener. The phone checks the raw public key from
+the pairing code before sending credentials. It exposes a local HTTP relay on `127.0.0.1` for
+the WebView, WebSocket and file transfers. Every relay connection uses TLS to reach the CLI.
+The inner app server uses `LARANATIVE_DEV_URL` to generate links for that local origin.
+
+The WebView opens `/_laranative/session?token=…&to=<page>` through the relay. A valid token
+sets the HttpOnly `laranative_dev_session` cookie and redirects to the page. Native requests
+can use the `X-LaraNative-Dev-Token` header. The preview and Vite require authorization.
+Keep sensitive files out of `public/`. The status route omits build details for unauthenticated
+requests. The phone's WebSocket and its file uploads carry the token themselves, and a file the
 phone downloads has an address of its own that only that call named, which works once, for ten
 minutes. Files stream either way, up to 512 MB each, a few at a time, and within two minutes; one
 that doesn't make it is removed, on the phone and the laptop. Each of the dev server's calls keeps
@@ -1425,7 +1430,8 @@ laranative run android
 | The earlier showcase in dev mode (emulator) | Location (via the geolocation module), a photo from the emulator's camera uploaded to the laptop and thumbnailed by the queue, a voice note, the vault (key in the Keystore, note sealed in SQLite), the radar, share, copy, the in-app browser, a reminder notification that arrives a minute later, the delete confirmation, and scanning cancelled with back. Biometrics reports "not set up" (no fingerprint enrolled). |
 | The earlier showcase as its own app (emulator, `laranative run android`) | Laravel inside the app; location and haptics through their modules; a photo from the camera kept and thumbnailed by the in-app queue; a reminder that, tapped, opens its waypoint, with the app open or stopped; the Phone page reporting push as needing Firebase. |
 | iOS simulator (iPhone 17 Pro) | LaraNative Dev opened the QR link and rendered the earlier showcase's SwiftUI screens. |
-| LaraNative Dev through USB (emulator) | A code whose Wi-Fi address didn't answer fell back to USB (`adb reverse`, after the dev server proved it held the token): the notes page loaded from 127.0.0.1, with the phone's device info, and a note saved. The console's Open in LaraNative Dev connected through adb; stopping the dev server removed the reverse. |
+| Encrypted previews (Android 16 emulator, 21 December 2026) | Upgraded 0.1.2 to 0.1.3, rejected a legacy link and an incorrect server key, opened Gallery over the network and adb reverse, used a native control and reconnected after restarting CLI 0.2.0. |
+| Legacy LaraNative Dev through USB (emulator, before 0.1.3) | A code whose Wi-Fi address didn't answer fell back to USB (`adb reverse`, after the dev server proved it held the token): the notes page loaded from 127.0.0.1, with the phone's device info, and a note saved. The console's Open in LaraNative Dev connected through adb; stopping the dev server removed the reverse. |
 | Links (emulator) | `waypoint://about` started Waypoint on the Phone screen; a link while it ran pushed the Vault; an https link (App Link filter, explicit intent) started it on Waypoint sync. |
 | The earlier showcase's walk-throughs on iOS (`scripts/e2e --ios`, iPhone 17 Pro simulator, iOS 26.5, on the Mac builder) | Pass, with the same flows: drop, fill in, save and delete on SwiftUI screens; save one with the server out of reach, then once the SSH tunnel opens it arrives exactly once. Links: `waypoint://vault` while running pushed the Vault, `waypoint://about` started it on Phone. The background task registers at launch; the simulator has no background tasks, so `when_online` quietly isn't scheduled there. |
 | Streamed responses (emulator) | The notes page's clock, server-sent events from Laravel inside the app, updated every second through the IPC channel; a streamed `fetch` got its first event in 0.1 s and the next a second later, and aborting raised `AbortError`. In dev mode, through `laranative dev`, the same page streamed from the laptop. |
@@ -1560,8 +1566,10 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
 - **A webview's DevTools socket answers HTTP/1.1 only.** An HTTP/1.0 request to `/json/list`
   gets no answer at all.
 - **Hand edits in `apps/dev-app/native/gen/android`**, which Tauri's config can't express:
-  `usesCleartextTraffic` is true in release builds too (the dev server is plain HTTP on the LAN),
-  the manifest declares `ACCESS_LOCAL_NETWORK`, and the theme's `windowBackground` is the connect
+  keep `usesCleartextTraffic` false and reference `@xml/network_security_config` from the manifest.
+  The base policy denies cleartext. The only exceptions are `127.0.0.1`, `laravel.localhost` and
+  `tauri.localhost`, each with `includeSubdomains="false"`. The manifest declares
+  `ACCESS_LOCAL_NETWORK`, and the theme's `windowBackground` is the connect
   screen's (`values*/colors.xml`), so it doesn't flash white first. Reapply them if the project is
   regenerated; its icons come from `apps/dev-app/native/icons/source` (`cargo tauri icon`).
   (`laranative dev-app build` adds its own: release builds signed with the debug key, or with the
@@ -1589,8 +1597,8 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
   has no account signed in; buying needs a signed-in Play account and products in Play Console
   (or App Store Connect, or a StoreKit configuration in Xcode). Saving to Photos needs Android 10.
 
-- The dev server uses HTTP and WebSocket on a trusted local network. The phone bridge uses a
-  pairing token, and the dev console opens on the computer running it. Keep the Connect QR private.
+- Keep the Connect code private. The encrypted connection covers the phone preview. The
+  local browser console, optional APK download and your own API have separate transports.
 - With no WebView (`--native-only`), links that open the app on Android come through LaraNative's
   own Kotlin, as the deep-link plugin's start with the WebView; on iOS they come as the app's own.
 - Push is built and runs without a Firebase project on Android (`push::register` says

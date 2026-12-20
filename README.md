@@ -16,15 +16,15 @@ pub async fn quests() -> Screen {
 }
 ```
 
-A tap is a request to your routes, and the redirect that follows decides what shows next. There's
-no server in between: a tap never leaves the phone. A screen can also be a template in
+In an installed app, Laravel handles taps on the phone. The redirect from a route decides
+what shows next. A screen can also be a template in
 `resources/views`, with loops and conditions, as a page's view is.
 
 **[Read the docs](https://laranative.com/docs)** to build an app.
 
 ## Get started
 
-You need Rust and Android Studio. `laranative doctor` checks the rest and says how to fix what's
+You need Rust 1.99 or later and Android Studio. `laranative doctor` checks the rest and says how to fix what's
 missing.
 
 ```sh
@@ -35,12 +35,18 @@ cd my-app
 laranative dev
 ```
 
-The dev console opens in your browser. Open LaraNative Dev on your phone and scan **Connect**: your
-app opens on the phone, and reloads as you save. `laranative run android` (or `run ios`, on a Mac)
-installs it as an app of its own.
+Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
+and scan **Connect** in the dev console. During a preview your computer runs the app and the phone
+shows it, reloading as you save. To install your own app, use `laranative run android` or, on a Mac,
+`laranative run ios`.
 
-Build LaraNative Dev from a checkout of this repository. `laranative dev` then offers it to your
-phone under **Get the app**.
+**Upgrading the CLI from 0.1.x?** CLI 0.2.0 pairs with LaraNative Dev 0.1.3. Update both, restart
+`laranative dev` and scan a fresh code. The phone verifies the server key and uses TLS 1.3
+over Wi-Fi and USB. See [upgrading an existing app](https://laranative.com/docs/installation#upgrading-an-existing-app)
+for the Laravel Rust and Go 0.4 changes.
+
+To build the companion APK yourself, run this in a matching LaraNative checkout. The console
+then offers the APK under **Get the app**.
 
 ```sh
 cargo run --locked -p laranative-cli -- dev-app build
