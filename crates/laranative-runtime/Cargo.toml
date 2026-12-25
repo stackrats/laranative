@@ -63,7 +63,7 @@ tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
 tauri = { version = "2", optional = true }
 tauri-plugin-laranative = { workspace = true, optional = true }
-base64 = "0.22"
+base64 = "0.23"
 httpdate = "1"
 httparse = { version = "1", optional = true }
 libloading = { version = "0.9", optional = true }

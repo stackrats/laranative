@@ -24,7 +24,7 @@ sync = ["laravel-rust", "dep:yrs", "dep:base64", "dep:similar", "dep:tokio"]
 push-server = ["laravel-rust", "dep:base64", "dep:reqwest", "dep:ring"]
 
 [dependencies]
-base64 = { version = "0.22", optional = true }
+base64 = { version = "0.23", optional = true }
 laranative-catalog.workspace = true
 similar = { version = "2", optional = true }
 yrs = { version = "0.27", optional = true }
