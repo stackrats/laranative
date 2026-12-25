@@ -81,7 +81,7 @@ tauri-plugin-deep-link = { version = "2.6", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # Tauri's own version, for the background work's calls between Kotlin and Rust.
-jni = { version = "0.21", optional = true }
+jni = { version = "0.22", optional = true }
 paranoid-android = { version = "0.2", optional = true }
 
 [target.'cfg(target_os = "ios")'.dependencies]
