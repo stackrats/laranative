@@ -121,7 +121,7 @@ jobs:
                       apps/dev-app/native/gen/android/**/*.gradle*
                       apps/dev-app/native/gen/android/gradle/wrapper/gradle-wrapper.properties
 
-            - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+            - uses: cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222 # v1.31.0
             - name: Tauri's CLI
               run: cargo binstall -y --force "tauri-cli@$TAURI_CLI_VERSION"
 
@@ -189,7 +189,7 @@ jobs:
                   cache: macos
                   targets: aarch64-apple-ios-sim
 
-            - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+            - uses: cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222 # v1.31.0
             # Tauri's Apple-silicon CLI is a zip, where its binstall settings say tgz; without the
             # format, binstall falls back to the Intel one, whose Homebrew calls fail under Rosetta...
             - name: Tauri's CLI, and the tools its iOS project needs
