@@ -16,7 +16,7 @@
         "tailwindcss": "^4.3.3",
         "typescript": "^5.9.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-        "vue": "^3.5.47"
+        "vue": "^3.5.48"
     },
     "devDependencies": {
         "@types/node": "^22.13.5",
