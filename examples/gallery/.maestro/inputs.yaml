@@ -18,6 +18,8 @@ name: Inputs, sent
       timeout: 15000
 # Nothing changed yet: the screen's own values (the app's middleware makes "" null, as Laravel's
 # does)...
+- scrollUntilVisible:
+      element: 'Send'
 # On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
 - runFlow:
       when:
@@ -30,6 +32,10 @@ name: Inputs, sent
 - extendedWaitUntil:
       visible: 'Sent at: "14:30", colour: null, day: "2026-12-08", distance: 25, guests: 2, size: "m", starts: null, terms: false'
       timeout: 15000
+- scrollUntilVisible:
+      element:
+          id: 'size'
+      direction: UP
 - tapOn:
       id: 'size'
 - tapOn: 'Large'
@@ -52,6 +58,8 @@ name: Inputs, sent
 - tapOn: '.*Increment'
 - tapOn: '.*Increment'
 - tapOn: '.*Decrement'
+- scrollUntilVisible:
+      element: 'Send'
 # On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
 - runFlow:
       when:
@@ -78,14 +86,8 @@ name: Inputs, sent
           - tapOn: '.*December 20, 2026'
           - tapOn: 'Next'
           - tapOn: 'OK'
-          # On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
-          - runFlow:
-                when:
-                    platform: iOS
-                commands:
-                    - scrollUntilVisible:
-                          element: 'Send'
-                          centerElement: true
+          - scrollUntilVisible:
+                element: 'Send'
           - tapOn: 'Send'
           - extendedWaitUntil:
                 visible: 'Sent at: "14:30", colour: "teal", day: "2026-12-15", distance: ${output.distance}, guests: 3, size: "l", starts: "2026-12-20T\d\d:\d\d", terms: true'

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Gallery's walk-throughs, with Maestro (examples/gallery/.maestro): every kind of screen, and the
+# phone's own features, on an Android phone or emulator, or, on a Mac, an iPhone simulator.
+#
+#   scripts/e2e-gallery                  on the one Android device adb sees
+#   scripts/e2e-gallery --device SERIAL  on that one, when several are connected
+#   scripts/e2e-gallery --ios UDID       on a Mac: on the simulator UDID (`xcrun simctl list`)
+#   scripts/e2e-gallery --installed      the Gallery that's on it already, rather than a new build
+#   scripts/e2e-gallery --flow NAME      just one walk-through, such as outside
+#
+# It builds Gallery with no WebView, installs it, and leaves it there. Needs Maestro
+# (https://maestro.mobile.dev) and what `laranative doctor` asks for.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+
+device=""
+ios=""
+build=true
+flow=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --device) device=$2; shift 2 ;;
+        --ios) ios=$2; shift 2 ;;
+        --installed) build=false; shift ;;
+        --flow) flow=$2; shift 2 ;;
+        *) echo "Unknown option $1" >&2; exit 2 ;;
+    esac
+done
+
+step() { printf '\n\033[1;33m›\033[0m %s\n' "$*"; }
+fail() { printf '\n\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
+
+maestro=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
+[[ -x "$maestro" ]] || fail "Maestro isn't installed: curl -fsSL https://get.maestro.mobile.dev | bash"
+export MAESTRO_DISABLE_UPDATE_CHECK=true
+if [[ -z "${JAVA_HOME:-}" && -d /opt/android-studio/jbr ]]; then
+    export JAVA_HOME=/opt/android-studio/jbr
+fi
+if [[ -n "$ios" ]]; then
+    [[ $(uname) == Darwin ]] || fail "--ios runs on a Mac: the simulator is there."
+    xcrun simctl bootstatus "$ios" -b >/dev/null || fail "The simulator $ios doesn't boot."
+    device=$ios
+    # (scripts/capped measures Linux's memory.)
+    export LARANATIVE_BUILD_MEMORY=${LARANATIVE_BUILD_MEMORY:-infinity}
+elif [[ -z "$device" ]]; then
+    devices=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+    [[ -n "$devices" ]] || fail "No Android device: start an emulator, or plug in a phone with USB debugging on."
+    [[ $(wc -l <<<"$devices") -eq 1 ]] || fail "Several devices are connected: choose one with --device."
+    device=$devices
+fi
+
+id=com.laranative.gallery
+mkdir -p target/e2e
+log=$root/target/e2e/gallery-run.log
+running=""
+cleanup() { [[ -n "$running" ]] && kill "$running" 2>/dev/null || true; }
+trap cleanup EXIT
+
+if $build; then
+    step "Building and installing Gallery"
+    scripts/capped cargo build --quiet -p laranative-cli
+    cd examples/gallery
+    if [[ -n "$ios" ]]; then
+        xcrun simctl uninstall "$ios" "$id" >/dev/null 2>&1 || true
+        # It follows what the app prints until the app's closed...
+        "$root/target/debug/laranative" run ios --native-only --simulator "$ios" >"$log" 2>&1 &
+        running=$!
+        until xcrun simctl get_app_container "$ios" "$id" >/dev/null 2>&1; do
+            kill -0 "$running" 2>/dev/null || { tail -60 "$log"; fail "Gallery didn't build."; }
+            sleep 2
+        done
+        sleep 5
+    else
+        "$root/scripts/capped" "$root/target/debug/laranative" run android --native-only --device "$device" >"$log" 2>&1 ||
+            { tail -60 "$log"; fail "Gallery didn't build."; }
+    fi
+    cd "$root"
+fi
+
+# Each walk-through starts the app afresh, so one that fails doesn't stop the rest...
+failed=()
+for path in examples/gallery/.maestro/*.yaml; do
+    name=$(basename "$path" .yaml)
+    [[ -z "$flow" || "$flow" == "$name" ]] || continue
+    step "Walking through: $name"
+    "$maestro" --device "$device" test "$path" || failed+=("$name")
+done
+[[ ${#failed[@]} -eq 0 ]] || fail "Failed: ${failed[*]}. The screenshots are in ~/.maestro/tests/."
+
+printf '\n\033[1;32m✓ Gallery passed on %s\033[0m\n' "${ios:+the simulator }$device"

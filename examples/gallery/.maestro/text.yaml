@@ -21,6 +21,11 @@ name: Text, typed and sent
 - tapOn:
       id: 'email'
 - inputText: 'ada@example.com'
+# (A smaller screen has the keyboard over it...)
+- hideKeyboard
+- scrollUntilVisible:
+      element:
+          id: 'age'
 - tapOn:
       id: 'age'
 - inputText: '36'

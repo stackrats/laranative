@@ -2,10 +2,12 @@ name: CI
 
 # Every push and pull request: scripts/check on Linux (with a Postgres, for the Laravel Go example's
 # tests), and LaraNative Dev and Gallery (with a plugin of its own) built for Android. Pushes to
-# main, and runs started by hand: the starter kit as `laranative new --starter` makes it, the
-# laranative command on macOS and Windows, and LaraNative Dev built for the iPhone simulator, which
-# compiles the bridge's Swift. Mac and Windows minutes cost more, so they wait for main. Started by
-# hand only: updates over the air, published to a new app on the iPhone simulator, which takes longest.
+# main, and runs started by hand: the starter kit as `laranative new --starter` makes it; a new app's
+# release build started on an Android emulator, and Gallery's walk-throughs there; the laranative
+# command on macOS and Windows; and LaraNative Dev built for the iPhone simulator, which compiles the
+# bridge's Swift. Mac and Windows minutes cost more, so they wait for main. Started by hand only, as
+# they take longest: updates over the air, published to a new app on the iPhone simulator, and
+# Gallery's walk-throughs there.
 on:
     push:
         branches: [main]
@@ -27,6 +29,8 @@ env:
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: 0
     TAURI_CLI_VERSION: 2.13.1
+    MAESTRO_VERSION: 2.14.0
+    MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
 
 jobs:
     check:
@@ -156,6 +160,115 @@ jobs:
               if: always()
               run: sccache --show-stats
 
+    emulator:
+        name: Android · a new app's release, and Gallery, on an emulator
+        if: github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        env:
+            SCCACHE_GHA_ENABLED: 'true'
+            RUSTC_WRAPPER: sccache
+            SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Room for the build
+              run: |
+                  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+                  df -h /
+
+            - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: emulator
+                  targets: x86_64-linux-android
+
+            - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+              with:
+                  distribution: temurin
+                  java-version: 17
+
+            - uses: cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222 # v1.31.0
+            - name: Tauri's CLI, and Maestro
+              run: |
+                  cargo binstall -y --force "tauri-cli@$TAURI_CLI_VERSION"
+                  curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+                  echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+                  unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+                  echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
+
+            # As a user would: a new app, whose Android project is as Tauri's CLI makes them today.
+            # A release build's code is minified, so what R8 took out of it shows only as it runs...
+            - run: cargo build --locked -p laranative-cli
+            - name: A new app's release build
+              run: |
+                  target/debug/laranative new "$RUNNER_TEMP/fresh" --identifier com.example.fresh --path .
+                  cd "$RUNNER_TEMP/fresh"
+                  "$GITHUB_WORKSPACE/target/debug/laranative" build android --target x86_64
+
+            - name: An emulator
+              run: |
+                  # (The runner's user may use its hardware for it...)
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --name-match=kvm
+                  tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+                  (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" >/dev/null
+                  echo no | "$tools/avdmanager" create avd --name check --package "$SYSTEM_IMAGE" --device pixel_8
+                  echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+                  nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-snapshot \
+                      -memory 4096 -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
+                  "$ANDROID_HOME/platform-tools/adb" wait-for-device
+                  for _ in $(seq 120); do
+                      [[ $("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && exit 0
+                      sleep 3
+                  done
+                  tail -50 "$RUNNER_TEMP/emulator.log"
+                  exit 1
+
+            - name: The new app, as it opens
+              run: |
+                  built=$(find "$RUNNER_TEMP/fresh/native/gen/android/app/build/outputs/apk" -name '*release*.apk' | head -1)
+                  tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+                  keytool -genkeypair -keystore "$RUNNER_TEMP/check.jks" -storepass checking -alias check \
+                      -keyalg RSA -dname CN=check 2>/dev/null
+                  "$tools/zipalign" -f -P 16 4 "$built" "$RUNNER_TEMP/fresh.apk"
+                  "$tools/apksigner" sign --ks "$RUNNER_TEMP/check.jks" --ks-pass pass:checking "$RUNNER_TEMP/fresh.apk"
+                  adb install "$RUNNER_TEMP/fresh.apk"
+                  cat >"$RUNNER_TEMP/opens.yaml" <<'YAML'
+                  appId: com.example.fresh
+                  ---
+                  - launchApp
+                  - extendedWaitUntil:
+                        visible: 'Your Laravel app, on your phone'
+                        timeout: 60000
+                  YAML
+                  "$MAESTRO" test "$RUNNER_TEMP/opens.yaml"
+              env:
+                  MAESTRO_CLI_NO_ANALYTICS: 1
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+
+            - name: Gallery's walk-throughs
+              run: scripts/e2e-gallery
+              env:
+                  LARANATIVE_BUILD_MEMORY: infinity
+                  MAESTRO_CLI_NO_ANALYTICS: 1
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+
+            - name: What the emulator showed and logged
+              if: failure()
+              run: |
+                  mkdir -p "$RUNNER_TEMP/android"
+                  cp -R ~/.maestro/tests "$RUNNER_TEMP/android/maestro" || true
+                  adb exec-out screencap -p > "$RUNNER_TEMP/android/screen.png" || true
+                  adb logcat -d > "$RUNNER_TEMP/android/logcat.txt" || true
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: failure()
+              with:
+                  name: android-emulator
+                  path: ${{ runner.temp }}/android
+
     starter:
         name: Linux · the starter kit, as laranative new makes it
         if: github.event_name != 'pull_request'
@@ -247,13 +360,14 @@ jobs:
                   done
 
     iphone:
-        name: macOS · updates over the air, on an iPhone simulator
+        name: macOS · ${{ matrix.what }}, on an iPhone simulator
         if: github.event_name == 'workflow_dispatch'
         runs-on: macos-latest
         timeout-minutes: 120
-        env:
-            MAESTRO_VERSION: 2.14.0
-            MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        strategy:
+            fail-fast: false
+            matrix:
+                what: [updates over the air, Gallery]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -296,13 +410,22 @@ jobs:
                   xcrun simctl list devices booted
                   echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
 
-            - name: An app with Vue pages
+            - name: Gallery's walk-throughs
+              if: matrix.what == 'Gallery'
+              run: scripts/e2e-gallery --ios "$SIMULATOR"
+              env:
+                  MAESTRO_CLI_NO_ANALYTICS: 1
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+
+            - name: Updates, for an app with Vue pages
+              if: matrix.what == 'updates over the air'
               run: scripts/e2e-updates --ios "$SIMULATOR"
               env:
                   MAESTRO_CLI_NO_ANALYTICS: 1
                   MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
 
-            - name: An app with React pages
+            - name: Updates, for an app with React pages
+              if: matrix.what == 'updates over the air'
               run: scripts/e2e-updates --ios "$SIMULATOR" --react
               env:
                   MAESTRO_CLI_NO_ANALYTICS: 1
@@ -319,7 +442,7 @@ jobs:
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: failure()
               with:
-                  name: iphone-simulator
+                  name: iphone-simulator-${{ matrix.what }}
                   path: ${{ runner.temp }}/iphone
 
     windows:
