@@ -679,7 +679,7 @@ mod tests {
     }
 
     fn go_app(dir: &Path) -> Project {
-        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n")
+        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.6.0\n")
             .unwrap();
         for (path, text) in [
             ("routes/web.go", "package routes"),

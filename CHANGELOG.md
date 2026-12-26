@@ -5,6 +5,14 @@ version (0.2) can change how apps are written, and says how to update in its not
 
 ## Unreleased
 
+LaraNative is built for Laravel Rust 0.6 and Laravel Go 0.6. Update an app's `laravel-rust` (or
+`go.laravel.com`) to 0.6 with LaraNative, following Laravel's upgrade guide for 0.5 and 0.6
+([Rust](https://laravel.com/rust/docs/upgrading), [Go](https://laravel.com/go/docs/upgrading)).
+What's likeliest to matter to a phone app: a few models' tables have new names by default (`Feedback`
+is `feedback` now, not `feedbacks`), so name the old table on the model if the phones that have your
+app have the old one; dispatching a job returns an `Option`; and signing in is held to five attempts
+a minute. `laranative new` starts from Laravel's 0.6 skeletons.
+
 - **Updates over the air.** An app can take new web pages (`public/`, with the frontend's build) and
   views from your own web server, without a build from the stores, on Android and iOS alike:
   `laranative updates on https://example.com/updates`, a release, then `laranative updates publish`.

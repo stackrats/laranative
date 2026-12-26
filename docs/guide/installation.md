@@ -33,7 +33,7 @@ For an app with no web pages, `laranative doctor --native-only` leaves Node.js o
 
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev) to preview your app on Android. Check the version at the bottom of its home screen.
 
-**CLI 0.2.0 pairs with LaraNative Dev 0.1.3.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
+**CLI 0.3.0 pairs with LaraNative Dev 0.1.4.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
 
 If your phone still has 0.1.2 and Play doesn't offer the update yet, use `laranative run android` to install your own app on a connected device, or build the matching companion yourself.
 
@@ -55,10 +55,14 @@ If the CLI was built from that checkout, `laranative dev --build-client` builds 
 
 ## Upgrading an existing app
 
-Updating the CLI leaves your project's dependencies unchanged. LaraNative 0.2 targets Laravel Rust 0.4 and Laravel Go 0.4. Follow the [release notes](https://github.com/stackrats/laranative/releases/tag/v0.2.0) and the upgrade guide for each Laravel version you cross.
+Updating the CLI leaves your project's dependencies unchanged. LaraNative 0.3 targets Laravel Rust 0.6 and Laravel Go 0.6. Follow the [release notes](https://github.com/stackrats/laranative/releases/tag/v0.3.0) and the upgrade guide for each Laravel version you cross.
 
-- **Rust apps** should update `laravel-rust` to `0.4` and the LaraNative crates in `Cargo.toml` and `native/Cargo.toml` to `0.2`, including the build crate, runtime, Tauri bridge and first-party plugins. Migrations now take `&mut Transaction<'_>`. A custom `RequestGuard` takes `&mut Request`. See [upgrading Laravel Rust](https://laravel.com/rust/docs/upgrading).
-- **Go apps** should update `go.laravel.com` to the 0.4 series and `laranative.com/go` to `v0.2.0`. Update the LaraNative crates in `native/Cargo.toml` as above. The user model now implements `auth.Authenticatable`. See [upgrading Laravel Go](https://laravel.com/go/docs/upgrading).
+- **Rust apps** should update `laravel-rust` to `0.6` and the LaraNative crates in `Cargo.toml` and `native/Cargo.toml` to `0.3`, including the build crate, runtime, Tauri bridge and first-party plugins. A few models' tables have new names by default, such as `feedback` for `Feedback`, so name the old table on the model if yours is one: the phones that have your app have the old one. Dispatching a job returns an `Option`. See [upgrading Laravel Rust](https://laravel.com/rust/docs/upgrading).
+- **Go apps** should update `go.laravel.com` to the 0.6 series and `laranative.com/go` to `v0.3.0`. Update the LaraNative crates in `native/Cargo.toml` as above. See [upgrading Laravel Go](https://laravel.com/go/docs/upgrading).
+
+Laravel now allows five attempts to sign in a minute, for each login and network, unless your app says otherwise.
+
+Coming from LaraNative 0.1, also follow [0.2's release notes](https://github.com/stackrats/laranative/releases/tag/v0.2.0).
 
 Run your [tests](testing.md), then try a fresh preview and a build of your own app.
 

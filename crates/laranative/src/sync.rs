@@ -41,7 +41,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use yrs::types::text::YChange;
 use yrs::updates::decoder::Decode;
-use yrs::{Any, Doc, GetString, OffsetKind, Options, Out, ReadTxn, Text, Transact, Update};
+use yrs::{Any, Doc, GetString, Number, OffsetKind, Options, Out, ReadTxn, Text, Transact, Update};
 
 /// A synced document changed on the phone with others' edits: its `document`. A screen that shows
 /// one reloads on it with [`Screen::reload_on`](crate::view::Screen::reload_on).
@@ -347,7 +347,7 @@ fn any(value: &Value) -> Any {
     match value {
         Value::Bool(value) => Any::Bool(*value),
         Value::Number(number) => {
-            number.as_i64().map_or_else(|| Any::Number(number.as_f64().unwrap_or(0.0)), Any::BigInt)
+            Any::Number(number.as_i64().map_or_else(|| Number::Float(number.as_f64().unwrap_or(0.0)), Number::Int))
         }
         Value::String(text) => Any::String(Arc::from(text.as_str())),
         _ => Any::Null,
@@ -360,10 +360,12 @@ fn attributes_json(attributes: &HashMap<Arc<str>, Any>) -> Map<String, Value> {
         .filter_map(|(key, value)| {
             let value = match value {
                 Any::Bool(true) => Value::Bool(true),
-                // Yjs keeps numbers as floats: a heading's level is still a whole one...
-                Any::Number(number) if number.fract() == 0.0 && number.abs() < 1e15 => json!(*number as i64),
-                Any::Number(number) => json!(number),
-                Any::BigInt(number) => json!(number),
+                Any::Number(Number::Int(number)) => json!(number),
+                // Yjs may keep a number as a float: a heading's level is still a whole one...
+                Any::Number(Number::Float(number)) if number.fract() == 0.0 && number.abs() < 1e15 => {
+                    json!(*number as i64)
+                }
+                Any::Number(Number::Float(number)) => json!(number),
                 Any::String(text) => Value::String(text.to_string()),
                 _ => return None,
             };

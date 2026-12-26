@@ -680,7 +680,7 @@ mod tests {
         fn new() -> Self {
             Self::with(
                 "Cargo.toml",
-                "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.4\"\n",
+                "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.6\"\n",
             )
         }
 

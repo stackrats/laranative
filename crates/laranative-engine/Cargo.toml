@@ -14,10 +14,10 @@ categories = ["development-tools", "command-line-utilities"]
 [dependencies]
 aws-lc-rs = { version = "1", default-features = false, features = ["non-fips", "alloc"] }
 axum = { version = "0.8", features = ["ws"] }
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 futures-util = "0.3"
-getrandom = "0.3"
+getrandom = "0.4"
 http = "1"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "server", "http1"] }
@@ -27,7 +27,7 @@ laranative-catalog = { workspace = true, features = ["manifest", "updates-signin
 laranative-dev-protocol = { workspace = true, features = ["tls"] }
 # The dev console, a Laravel Rust app with Vue pages, which the dev server mounts at /_laranative.
 laranative-dev-console.workspace = true
-notify = "8"
+notify = "9"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 # Use the same rustls provider as Laravel, even when DevTools starts before the app.
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
@@ -47,4 +47,4 @@ url = "2"
 
 [dev-dependencies]
 # Reads the terminal's QR code back, as a phone's camera would.
-rqrr = "0.9"
+rqrr = "0.11"
