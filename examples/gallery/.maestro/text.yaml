@@ -21,22 +21,37 @@ name: Text, typed and sent
 - tapOn:
       id: 'email'
 - inputText: 'ada@example.com'
-# (A smaller screen has the keyboard over it...)
-- hideKeyboard
+# (Each of the rest is behind the keyboard, on some screens. Android's goes away for them; iOS's
+# stays, and the field comes up from behind it...)
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
 - scrollUntilVisible:
       element:
           id: 'age'
+      centerElement: true
 - tapOn:
       id: 'age'
 - inputText: '36'
-- hideKeyboard
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
 - scrollUntilVisible:
       element:
           id: 'token'
+      centerElement: true
 - tapOn:
       id: 'token'
 - inputText: 'abc123'
-- hideKeyboard
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
 - scrollUntilVisible:
       element: 'Send'
 # On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.

@@ -28,6 +28,10 @@ name: Panes, sent
       visible: 'Sent page: 0, view: "list"'
       timeout: 15000
 # The other tab...
+- scrollUntilVisible:
+      element: 'Map'
+      direction: UP
+      centerElement: true
 - tapOn: 'Map'
 - extendedWaitUntil:
       visible: 'A map would be here.'

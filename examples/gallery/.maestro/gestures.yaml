@@ -55,6 +55,7 @@ name: Gestures
                 above: 'Press and hold me'
 # Pressed and held, a row's menu...
 - longPressOn: 'Press and hold me'
+- waitForAnimationToEnd
 - tapOn: 'Delete'
 - extendedWaitUntil:
       notVisible: 'Press and hold me'
@@ -67,6 +68,7 @@ name: Gestures
       timeout: 15000
 # ...and the menu's Start again, which brings back the rows there were.
 - tapOn: 'More'
+- waitForAnimationToEnd
 - tapOn: 'Start again'
 - extendedWaitUntil:
       visible: 'Delete me'
