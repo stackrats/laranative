@@ -37,6 +37,8 @@ a minute. `laranative new` starts from Laravel's 0.6 skeletons.
 - **LaraNative Dev puts the phone back** as you leave a preview: the torch, the privacy screen, the
   screen held upright or awake, following the phone, and audio all stop with it.
 - **A file the owner picked can be shared** with `share::file`, on both platforms.
+- **Fixed: in dev mode, a file by its path from the app's base path** (`config().app.base_path`) couldn't be
+  shared, as that's `.` on your computer: the phone was asked for one of its own.
 - **Fixed: the keyboard left a gap above it on Android**, as tall as the tab bar, on screens that have
   one.
 - **Fixed: HTTPS from an app's Rust on Android.** Every call to an `https://` server with

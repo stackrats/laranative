@@ -85,10 +85,13 @@ impl Files {
         let now = Instant::now();
         offered.retain(|_, ticket| ticket.until > now);
         replace_strings(parameters, &mut |text| {
+            // (Laravel's own base path is `.` here, where on a phone it's the whole of it, so that's
+            // what paths made from it start with. Any other text is only text.)
             let path = Path::new(text);
-            if !path.is_absolute() {
+            if !path.is_absolute() && !path.starts_with(".") {
                 return None;
             }
+            let path = self.app_dir.join(path);
             let path = path.canonicalize().ok().filter(|path| path.is_file() && path.starts_with(&self.app_dir))?;
             let name = path.file_name()?.to_string_lossy().into_owned();
             // The URL is a capability for this file alone, for one download, for a while. It does
@@ -319,7 +322,10 @@ mod tests {
         let outside = tempfile::NamedTempFile::new().unwrap();
 
         let files = Files::new(app.path().to_owned(), &"http://preview.test:8000".parse().unwrap());
-        let mut parameters = serde_json::json!({ "path": photo, "other": outside.path(), "text": "/not/a/file" });
+        let mut parameters = serde_json::json!({
+            "path": photo, "other": outside.path(), "text": "/not/a/file", "photo": "storage/app/photo 1.jpg",
+            "from the base path": "./storage/app/photo 1.jpg", "above": "./../photo 1.jpg",
+        });
         files.offer(&mut parameters);
 
         let url = parameters["path"].as_str().unwrap();
@@ -336,6 +342,10 @@ mod tests {
         assert_ne!(repeated, parameters["path"]);
         assert_eq!(parameters["other"], serde_json::json!(outside.path()));
         assert_eq!(parameters["text"], "/not/a/file");
+        assert_eq!(parameters["photo"], "storage/app/photo 1.jpg");
+        assert_eq!(parameters["above"], "./../photo 1.jpg");
+        let url = parameters["from the base path"].as_str().unwrap();
+        assert_eq!(files.offered(url.split('/').rev().nth(1).unwrap()).unwrap(), photo.canonicalize().unwrap());
     }
 
     #[tokio::test]
