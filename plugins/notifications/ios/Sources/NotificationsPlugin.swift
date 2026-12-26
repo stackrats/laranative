@@ -12,8 +12,8 @@ private let tapped = "LaraNative\\Notifications\\NotificationTapped"
 private let pushReceived = "LaraNative\\Notifications\\PushReceived"
 
 /// Notifications now, later, or every day or week, even with the app closed: `Notifications.*`, with
-/// the phone's notification centre. This is its delegate from the app's start, so the tap that opened the app
-/// comes too, once Rust listens.
+/// the phone's notification centre. This is its delegate from the app's start, so the tap that opened
+/// the app comes too, once Rust listens.
 ///
 /// There's one notification centre to answer, so pushes that arrive or are tapped come here too,
 /// though the push plugin registers for them: a push while the app's open is shown and sent as

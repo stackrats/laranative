@@ -8,9 +8,9 @@ import UniformTypeIdentifiers
 /// The phone's own pickers and screens, which the owner uses and the app hears back from: the file
 /// picker (`File.Pick`), the contact picker (`Contacts.Pick`), and the calendar's screen for a new
 /// event (`Calendar.Add`). None needs a permission: the app sees only what the owner picks or adds.
-/// And iOS's own viewer, for a file of the app's (`File.Open`), and the screen: kept awake (`System.KeepAwake`), and held upright or sideways
-/// (`System.Orientation`). Each is a function in the registry, like any other, which answers once
-/// the owner's done.
+/// And iOS's own viewer, for a file of the app's (`File.Open`), and the screen: kept awake
+/// (`System.KeepAwake`), and held upright or sideways (`System.Orientation`). Each is a function in
+/// the registry, like any other, which answers once the owner's done.
 final class SystemUi: NSObject {
     /// Which ways the app's own screens may turn: all, unless the app holds them one way. A view
     /// controller of LaraNative's own (the screens' window, with no web view) answers with it.
