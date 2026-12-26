@@ -205,6 +205,8 @@ jobs:
               run: |
                   target/debug/laranative new "$RUNNER_TEMP/fresh" --identifier com.example.fresh --path .
                   cd "$RUNNER_TEMP/fresh"
+                  # (Out here, Rust is the runner's own, not the one the checkout pins...)
+                  rustup target add x86_64-linux-android
                   "$GITHUB_WORKSPACE/target/debug/laranative" build android --target x86_64
 
             - name: An emulator
