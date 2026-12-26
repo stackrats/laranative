@@ -209,7 +209,9 @@ jobs:
               run: |
                   (cd examples/notes && npm ci && npm run build)
                   cargo test -p laranative-runtime --features updates --test updates
-                  cargo check -p laranative-runtime --features tauri,updates --target aarch64-apple-ios-sim
+                  # (Tauri sets the oldest iOS an app runs on; the bridge's Swift needs 16.)
+                  IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+                      cargo check -p laranative-runtime --features tauri,updates --target aarch64-apple-ios-sim
 
             # The Xcode project isn't kept in Git: Tauri makes it. A simulator build needs no signing...
             - name: LaraNative Dev for the iPhone simulator
