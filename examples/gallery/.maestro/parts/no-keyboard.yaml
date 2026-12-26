@@ -1,0 +1,13 @@
+# The keyboard put away: Android's by going back, and iOS's, which has no such thing, by Return.
+appId: ${APP_ID}
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - pressKey: Enter

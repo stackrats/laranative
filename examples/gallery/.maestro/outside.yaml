@@ -19,14 +19,14 @@ name: Out and about
       visible: 'Follow me'
       timeout: 15000
 
-# Each move is on the screen as the phone makes it... (On iOS a toggle's switch turns it on, at the
-# end of its row, and its label doesn't.)
+# Each move is on the screen as the phone makes it...
 - setLocation:
       latitude: -36.8485
       longitude: 174.7622
-- tapOn:
-      text: 'Follow me'
-      point: '91%,50%'
+- runFlow:
+      file: parts/switch.yaml
+      env:
+          LABEL: 'Follow me'
 - extendedWaitUntil:
       visible: '-36.8485, 174.7622'
       timeout: 60000
@@ -38,18 +38,20 @@ name: Out and about
       timeout: 60000
 
 # ...and, kept private, the app's covered while the owner's away, and there when they're back.
-- tapOn:
-      text: 'Keep it private'
-      point: '91%,50%'
+- runFlow:
+      file: parts/switch.yaml
+      env:
+          LABEL: 'Keep it private'
 - pressKey: Home
 - launchApp:
       stopApp: false
 - extendedWaitUntil:
       visible: 'For \d+ seconds'
       timeout: 30000
-- tapOn:
-      text: 'Keep it private'
-      point: '91%,50%'
+- runFlow:
+      file: parts/switch.yaml
+      env:
+          LABEL: 'Keep it private'
 
 # The leaflet, which the app made, over the app and gone again...
 - tapOn: 'Read the leaflet'
@@ -71,9 +73,7 @@ name: Out and about
       timeout: 15000
 
 # A reminder for every day, then for Mondays in its place, then none.
-- scrollUntilVisible:
-      element: 'Stop reminding me'
-      centerElement: true
+- runFlow: parts/foot.yaml
 - tapOn: 'Remind me'
 # (The simulator's permissions are set as the app starts, all but this one...)
 - runFlow:

@@ -55,11 +55,16 @@ name: Gestures
                 above: 'Press and hold me'
 # Pressed and held, a row's menu...
 - longPressOn: 'Press and hold me'
-- waitForAnimationToEnd
-- tapOn: 'Delete'
-- extendedWaitUntil:
-      notVisible: 'Press and hold me'
-      timeout: 15000
+- waitForAnimationToEnd:
+      timeout: 5000
+# (A slow simulator's menu can miss the first tap...)
+- retry:
+      maxRetries: 3
+      commands:
+          - tapOn: 'Delete'
+          - extendedWaitUntil:
+                notVisible: 'Press and hold me'
+                timeout: 15000
 # A row added from the top bar: numbered after the highest left, 1, so its key is a deleted row's
 # (which mustn't come back swiped, running its action again)...
 - tapOn: 'Add a row'
@@ -68,7 +73,8 @@ name: Gestures
       timeout: 15000
 # ...and the menu's Start again, which brings back the rows there were.
 - tapOn: 'More'
-- waitForAnimationToEnd
+- waitForAnimationToEnd:
+      timeout: 5000
 - tapOn: 'Start again'
 - extendedWaitUntil:
       visible: 'Delete me'

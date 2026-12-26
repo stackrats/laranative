@@ -1,0 +1,13 @@
+# To the foot of the screen, where Send is: clear, on iOS 26, of the tab bar that floats over it.
+# Swiped at the edge, past the end of the sliders and pickers that'd take a swipe for themselves, and
+# from above a keyboard.
+appId: ${APP_ID}
+---
+- repeat:
+      times: 3
+      commands:
+          - swipe:
+                start: '97%,50%'
+                end: '97%,12%'
+- waitForAnimationToEnd:
+      timeout: 5000

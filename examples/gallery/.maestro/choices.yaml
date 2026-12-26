@@ -15,23 +15,12 @@ name: Choices, sent
       visible: 'Plan'
       timeout: 15000
 # The screen's own values: none of the single chips is on, which the app's middleware makes null...
-# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
-- runFlow:
-      when:
-          platform: iOS
-      commands:
-          - scrollUntilVisible:
-                element: 'Send'
-                centerElement: true
+- runFlow: parts/foot.yaml
 - tapOn: 'Send'
 - extendedWaitUntil:
       visible: 'Sent mood: null, plan: "free", range: "week", tags: \["home"\]'
       timeout: 15000
-# (From the top, where the segments are clear of the bar...)
-- scrollUntilVisible:
-      element: 'Month'
-      direction: UP
-      centerElement: true
+- runFlow: parts/top.yaml
 - tapOn: 'Month'
 - tapOn: 'Pro'
 # Work on, Home off, Travel on: the list in the chips' order...
@@ -41,28 +30,14 @@ name: Choices, sent
 # One at most: Calm in place of Busy...
 - tapOn: 'Busy'
 - tapOn: 'Calm'
-# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
-- runFlow:
-      when:
-          platform: iOS
-      commands:
-          - scrollUntilVisible:
-                element: 'Send'
-                centerElement: true
+- runFlow: parts/foot.yaml
 - tapOn: 'Send'
 - extendedWaitUntil:
       visible: 'Sent mood: "calm", plan: "pro", range: "month", tags: \["work","travel"\]'
       timeout: 15000
 # ...and off again, with none on.
 - tapOn: 'Calm'
-# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
-- runFlow:
-      when:
-          platform: iOS
-      commands:
-          - scrollUntilVisible:
-                element: 'Send'
-                centerElement: true
+- runFlow: parts/foot.yaml
 - tapOn: 'Send'
 - extendedWaitUntil:
       visible: 'Sent mood: null, plan: "pro", range: "month", tags: \["work","travel"\]'

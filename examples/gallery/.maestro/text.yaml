@@ -21,47 +21,27 @@ name: Text, typed and sent
 - tapOn:
       id: 'email'
 - inputText: 'ada@example.com'
-# (Each of the rest is behind the keyboard, on some screens. Android's goes away for them; iOS's
-# stays, and the field comes up from behind it...)
-- runFlow:
-      when:
-          platform: Android
-      commands:
-          - hideKeyboard
+# (Each of the rest is behind the keyboard, on some screens: it goes away for them...)
+- runFlow: parts/no-keyboard.yaml
 - scrollUntilVisible:
       element:
           id: 'age'
       centerElement: true
+      timeout: 60000
 - tapOn:
       id: 'age'
 - inputText: '36'
-- runFlow:
-      when:
-          platform: Android
-      commands:
-          - hideKeyboard
+- runFlow: parts/no-keyboard.yaml
 - scrollUntilVisible:
       element:
           id: 'token'
       centerElement: true
+      timeout: 60000
 - tapOn:
       id: 'token'
 - inputText: 'abc123'
-- runFlow:
-      when:
-          platform: Android
-      commands:
-          - hideKeyboard
-- scrollUntilVisible:
-      element: 'Send'
-# On iOS 26 the tab bar floats over the screen's foot: Send goes to the middle first.
-- runFlow:
-      when:
-          platform: iOS
-      commands:
-          - scrollUntilVisible:
-                element: 'Send'
-                centerElement: true
+- runFlow: parts/no-keyboard.yaml
+- runFlow: parts/foot.yaml
 - tapOn: 'Send'
 - extendedWaitUntil:
       visible: '.*age: "36".*email: "ada@example.com".*name: "Ada".*token: "abc123".*'

@@ -1,0 +1,11 @@
+# Back to the top of the screen, as parts/foot.yaml goes to its foot.
+appId: ${APP_ID}
+---
+- repeat:
+      times: 3
+      commands:
+          - swipe:
+                start: '97%,30%'
+                end: '97%,80%'
+- waitForAnimationToEnd:
+      timeout: 5000

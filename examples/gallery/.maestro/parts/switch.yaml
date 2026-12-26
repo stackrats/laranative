@@ -1,0 +1,16 @@
+# The toggle that says LABEL, switched: on Android anywhere on its row does, and on iOS only the
+# switch itself, which says whether it's on ("0" or "1").
+appId: ${APP_ID}
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - tapOn: ${LABEL}
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: '[01]'
+                rightOf: ${LABEL}
