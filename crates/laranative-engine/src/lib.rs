@@ -17,6 +17,7 @@
 //! - [`plugins`]: the native features an app includes, with what each needs on Android and iOS.
 //! - [`links`]: the links that open the app: its website's (App Links, Universal Links), or its
 //!   own scheme's.
+//! - [`updates`]: updates over the air: new web files and views for the phones that have the app.
 //! - [`new`]: creates a Laravel Rust app with LaraNative installed.
 //! - [`starter`]: the starter kit `new --starter` adds: Tasks and Account tabs, synced with the
 //!   app's server.
@@ -46,6 +47,7 @@ pub mod signing;
 pub mod starter;
 mod template;
 pub mod toolchain;
+pub mod updates;
 pub mod vue;
 
 use std::path::PathBuf;

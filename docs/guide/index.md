@@ -48,4 +48,5 @@
 ## Shipping
 
 - [Building for Android and iOS](building.md)
+- [Updates over the air](updates.md)
 - [App settings](settings.md)

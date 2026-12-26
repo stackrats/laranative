@@ -529,6 +529,8 @@ pub fn feature_of(function: &str) -> Option<&'static Feature> {
 
 #[cfg(any(test, feature = "manifest"))]
 pub mod manifest;
+#[cfg(any(test, feature = "updates"))]
+pub mod updates;
 
 #[cfg(test)]
 mod tests {

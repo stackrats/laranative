@@ -9,7 +9,7 @@ use crate::Error;
 use crate::events::{Event, Reporter};
 use crate::project::Project;
 use crate::toolchain::{Device, Toolchain};
-use crate::{frontend, process, signing};
+use crate::{frontend, process, signing, updates};
 
 /// Where Tauri writes a debug APK.
 const DEBUG_APK: &str = "gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk";
@@ -162,6 +162,7 @@ pub fn build_release(
 ) -> Result<Vec<PathBuf>, Error> {
     prepare_build(project, toolchain, native_only, true, reporter)?;
     signing::patch_gradle(project, reporter)?;
+    let code = updates::compiled_if_on(project, reporter)?;
 
     reporter.report(Event::Step { title: format!("Building the release for {}", targets.join(", ")) });
     let started = SystemTime::now();
@@ -187,6 +188,7 @@ pub fn build_release(
     if made.is_empty() {
         return Err(Error::Read { path: outputs, source: std::io::Error::from(std::io::ErrorKind::NotFound) });
     }
+    updates::record(project, updates::Platform::Android, native_only, code, reporter)?;
     Ok(made)
 }
 
@@ -228,7 +230,9 @@ pub fn build(
         args.extend(["--target", target]);
     }
     tauri_kotlin(project, toolchain, targets, reporter)?;
-    process::run("cargo", &args, &project.native_dir(), &toolchain.android_env(), reporter)?;
+    let mut env = toolchain.android_env();
+    env.extend(updates::try_env());
+    process::run("cargo", &args, &project.native_dir(), &env, reporter)?;
 
     let apk = project.native_dir().join(DEBUG_APK);
     if apk.is_file() {

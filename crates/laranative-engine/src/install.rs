@@ -690,7 +690,7 @@ pub(crate) fn relative_path(from: &Path, to: &Path) -> String {
 }
 
 /// `path` with symbolic links resolved as far as it exists; the rest, not made yet, as it is.
-fn resolved(path: &Path) -> PathBuf {
+pub(crate) fn resolved(path: &Path) -> PathBuf {
     let mut existing = path;
     let mut rest = Vec::new();
     loop {

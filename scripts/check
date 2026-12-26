@@ -32,9 +32,9 @@ started=$SECONDS
 step() { printf '\n\033[1;33m›\033[0m %s\n' "$*"; }
 skip() { printf '  \033[2mskipped: %s\033[0m\n' "$*"; }
 
-# The runtime's optional parts (the dev server, the Tauri adapter, applications in libraries) are
-# linted and tested too...
-features="laranative-runtime/dev,laranative-runtime/tauri,laranative-runtime/library"
+# The runtime's optional parts (the dev server, the Tauri adapter, applications in libraries, updates
+# over the air) are linted and tested too...
+features="laranative-runtime/dev,laranative-runtime/tauri,laranative-runtime/library,laranative-runtime/updates"
 
 # ktlint, pinned and checked against its release's SHA-256, kept with the build output...
 KTLINT_VERSION=1.8.0
@@ -136,7 +136,7 @@ scripts/capped cargo clippy --workspace --all-targets --features "$features" --q
 # The shell every framework shares has to build with no framework at all: a second language
 # plugs in through laranative_runtime::backend, so nothing else may lean on Laravel Rust...
 step "The runtime without Laravel Rust"
-scripts/capped cargo clippy -p laranative-runtime --no-default-features --features dev,tauri,library --quiet -- -D warnings
+scripts/capped cargo clippy -p laranative-runtime --no-default-features --features dev,tauri,library,updates --quiet -- -D warnings
 
 step "Go: LaraNative for Go (vet, the conformance suite), and the Laravel Go example"
 if [[ -z "$go" ]]; then

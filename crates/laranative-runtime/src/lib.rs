@@ -40,6 +40,8 @@ mod screens;
 pub mod shell;
 #[cfg(feature = "tauri")]
 pub mod tauri;
+#[cfg(feature = "updates")]
+pub mod updates;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -74,6 +76,10 @@ pub struct Options {
     origin: String,
     bundle: Option<Bundle>,
     env: Vec<(String, String)>,
+    #[cfg(feature = "updates")]
+    updates: Option<updates::Updates>,
+    #[cfg_attr(not(feature = "updates"), allow(dead_code))]
+    in_background: bool,
 }
 
 impl Options {
@@ -85,6 +91,9 @@ impl Options {
             origin: origin.into().trim_end_matches('/').to_owned(),
             bundle: None,
             env: Vec::new(),
+            #[cfg(feature = "updates")]
+            updates: None,
+            in_background: false,
         }
     }
 
@@ -99,6 +108,23 @@ impl Options {
     #[must_use]
     pub fn env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.env.push((key.into(), value.into()));
+        self
+    }
+
+    /// Take updates over the air: web files and views newer than the [`bundle`](Options::bundle)'s,
+    /// downloaded while the application runs and installed when it next starts.
+    #[cfg(feature = "updates")]
+    #[must_use]
+    pub fn updates(mut self, updates: updates::Updates) -> Self {
+        self.updates = Some(updates);
+        self
+    }
+
+    /// The application starts with none of the app's screens, as for its time in the background on
+    /// Android: it runs what's installed, and leaves trying an update to a start that can show it.
+    #[must_use]
+    pub fn in_background(mut self) -> Self {
+        self.in_background = true;
         self
     }
 }
@@ -144,6 +170,17 @@ pub struct NativeApp {
     last_crash: Option<String>,
     /// The phone's features, once [`connect`](NativeApp::connect)ed.
     phone: OnceLock<Arc<dyn laranative::Bridge>>,
+    #[cfg(feature = "updates")]
+    updates: Option<Updating>,
+}
+
+/// The application's updates over the air, while it runs.
+#[cfg(feature = "updates")]
+struct Updating {
+    store: Arc<updates::Store>,
+    /// The update it's running for the first time.
+    trial: Option<Arc<updates::Trial>>,
+    _watch: Option<updates::Watch>,
 }
 
 impl NativeApp {
@@ -164,6 +201,23 @@ impl NativeApp {
             .ok_or_else(|| Error::Origin(options.origin.clone()))?;
 
         let base_path = options.data_dir.join("laravel");
+        #[cfg(feature = "updates")]
+        let mut options = options;
+        #[cfg(feature = "updates")]
+        let updates = match options.updates.take() {
+            Some(updates) => {
+                let store = updates::Store::new(&options.data_dir, &base_path, &updates, options.bundle.take());
+                let start = store
+                    .start(options.in_background)
+                    .map_err(|source| Error::Files { path: base_path.clone(), source })?;
+                // What the app runs, for it to show beside its version...
+                let running = start.running.as_deref().map(updates::short).unwrap_or_default();
+                tracing::info!(update = running, on_trial = start.on_trial, "the app starts with its updates");
+                options.env.push(("NATIVE_UPDATE".to_owned(), running.to_owned()));
+                Some((Arc::new(store), start))
+            }
+            None => None,
+        };
         prepare_files(&base_path, options.bundle.as_ref())?;
         let logs = base_path.join("storage/logs");
         let last_crash = crash::report_last(&logs);
@@ -171,16 +225,78 @@ impl NativeApp {
 
         let setup =
             Setup { base_path: base_path.clone(), origin: options.origin.clone(), mode: Mode::Phone, env: options.env };
-        let backend = framework.start(setup).await?;
+        #[cfg(feature = "updates")]
+        let updates = updates.map(|(store, start)| {
+            let trial = start.running.filter(|_| start.on_trial);
+            let trial = trial.map(|id| Arc::new(updates::Trial::new(Arc::clone(&store), id)));
+            let watch = (!options.in_background).then(|| updates::Watch::start(Arc::clone(&store)));
+            Updating { store, trial, _watch: watch }
+        });
+        let started = framework.start(setup).await;
+        #[cfg(feature = "updates")]
+        if let (Err(error), Some(trial)) = (&started, updates.as_ref().and_then(|updates| updates.trial.as_ref())) {
+            trial.fails(&error.to_string());
+        }
+        let backend = started?;
 
         let cookies = CookieJar::persistent(base_path.join("storage/framework/cookies"));
+        let browser = Browser::new(Arc::clone(&backend), options.origin, host, cookies);
+        #[cfg(feature = "updates")]
+        let browser = browser.on_trial(updates.as_ref().and_then(|updates| updates.trial.clone()));
         Ok(Self {
-            browser: Browser::new(Arc::clone(&backend), options.origin, host, cookies),
+            browser,
             backend,
             base_path,
             last_crash,
             phone: OnceLock::new(),
+            #[cfg(feature = "updates")]
+            updates,
         })
+    }
+
+    /// Look for an update over the air now, rather than when the app next does (as it starts, then
+    /// each hour), and download it. The app has it when it next starts.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the updates can't be reached, or the newest isn't one the app can use.
+    #[cfg(feature = "updates")]
+    pub async fn check_for_updates(&self) -> Result<updates::Found, updates::CheckError> {
+        match &self.updates {
+            Some(updates) => updates.store.check().await,
+            None => Ok(updates::Found::Nothing),
+        }
+    }
+
+    /// Whether the app started with an update it hasn't run before, which its shell says the end of
+    /// with [`end_trial`](NativeApp::end_trial).
+    #[cfg(feature = "updates")]
+    pub fn is_on_trial(&self) -> bool {
+        self.updates.as_ref().is_some_and(|updates| updates.trial.is_some())
+    }
+
+    /// Whether the app can be seen, while it's trying an update: said by its shell as the app starts
+    /// and when it changes. A start in the background, as iOS makes, doesn't count as a try.
+    #[cfg(feature = "updates")]
+    pub fn trial_is_seen(&self, seen: bool) {
+        if let Some(trial) = self.updates.as_ref().and_then(|updates| updates.trial.as_ref()) {
+            trial.is_seen(seen);
+        }
+    }
+
+    /// The app's first page is up with the update it's trying, so it's kept; or can't be, for the
+    /// reason given, so the app goes back to what it had when it next starts. (Native screens say
+    /// so by themselves.) Returns whether this is what has it go back: only the first word counts.
+    #[cfg(feature = "updates")]
+    pub fn end_trial(&self, outcome: Result<(), &str>) -> bool {
+        match (self.updates.as_ref().and_then(|updates| updates.trial.as_ref()), outcome) {
+            (Some(trial), Ok(())) => {
+                trial.works();
+                false
+            }
+            (Some(trial), Err(reason)) => trial.fails(reason),
+            (None, _) => false,
+        }
     }
 
     /// Send the application's native calls, and what native screens show, to `phone`: the

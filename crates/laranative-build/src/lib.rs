@@ -52,6 +52,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use laranative_catalog::manifest::{self, Manifest};
+use laranative_catalog::updates;
 
 /// The Go app's library, on a phone: its name, which the app's own libraries are searched for.
 pub const ANDROID_LIBRARY: &str = "libgoapp.so";
@@ -62,6 +63,7 @@ pub const ANDROID_LIBRARY: &str = "libgoapp.so";
 pub fn rust_app() {
     watch_bundle();
     phone_settings();
+    phone_updates();
     link_plugins();
     tauri_build::build();
 }
@@ -77,6 +79,7 @@ pub fn rust_app() {
 pub fn go_app() {
     watch_bundle();
     phone_settings();
+    phone_updates();
     link_plugins();
     // A Laravel Go app embeds its views, so its release build doesn't carry them twice
     // (`laranative_runtime::app!`)...
@@ -326,6 +329,46 @@ fn phone_settings_from(file: &str, environment: impl Iterator<Item = (String, St
         }
     }
     settings
+}
+
+/// Where the app looks for updates over the air, from its `native/updates.json` (`laranative
+/// updates on`): as `LARANATIVE_UPDATES`, for the shell. A debug build, which runs what's on this
+/// computer, takes none, unless [`updates::TRY`] is set.
+#[cfg(feature = "app")]
+fn phone_updates() {
+    let native = PathBuf::from(var("CARGO_MANIFEST_DIR"));
+    let (updates, conf) = (native.join(updates::FILE), native.join("tauri.conf.json"));
+    // (Cargo builds again each time while a file it watches is missing: until there's one, it's the
+    // crate's own manifest that says, as turning updates on changes that too.)
+    if !updates.is_file() {
+        println!("cargo::rerun-if-changed={}", native.join("Cargo.toml").display());
+        return;
+    }
+    println!("cargo::rerun-if-changed={}", updates.display());
+    println!("cargo::rerun-if-changed={}", conf.display());
+    let tries = [updates::TRY, updates::TRY_IN_BUILD].iter().any(|variable| {
+        println!("cargo::rerun-if-env-changed={variable}");
+        std::env::var_os(variable).is_some_and(|value| value == "1")
+    });
+    let updates = std::fs::read_to_string(updates).unwrap_or_default();
+    let conf = std::fs::read_to_string(conf).unwrap_or_default();
+    let phone = phone_updates_from(&updates, &conf).unwrap_or_else(|error| panic!("native/updates.json: {error}"));
+    if tries || var("PROFILE") == "release" {
+        println!("cargo::rustc-env=LARANATIVE_UPDATES={phone}");
+    }
+}
+
+/// What the phone needs of `updates`, the app's `updates.json`, and `conf`, its `tauri.conf.json`:
+/// checked here, as an app that went out unable to find its updates could never be told.
+fn phone_updates_from(updates: &str, conf: &str) -> Result<String, String> {
+    let config: updates::Config = serde_json::from_str(updates).map_err(|error| error.to_string())?;
+    updates::check_url(&config.url)?;
+    let conf: serde_json::Value = serde_json::from_str(conf).map_err(|error| format!("tauri.conf.json: {error}"))?;
+    let app = conf.get("identifier").and_then(serde_json::Value::as_str).ok_or("tauri.conf.json has no identifier")?;
+    let build = updates::build_number(&conf)
+        .ok_or("tauri.conf.json has no build number: give it a version such as 1.2.3 (`laranative version`)")?;
+    let phone = updates::Phone { app: app.to_owned(), build, url: config.url, key: config.key };
+    serde_json::to_string(&phone).map_err(|error| error.to_string())
 }
 
 /// The web files and views the phone app carries, from `../public` and `../resources/views`.
@@ -730,6 +773,21 @@ mod tests {
                 ("NATIVE_EMPTY".to_owned(), String::new()),
             ]
         );
+    }
+
+    #[test]
+    fn the_phone_gets_where_its_updates_are_and_not_its_releases() {
+        let updates = r#"{"url":"https://example.com/updates","key":"AAAA","builds":{"7":{"version":"1.2.3"}}}"#;
+        let conf = r#"{"identifier":"com.example.notes","version":"1.2.3","bundle":{"android":{"versionCode":7}}}"#;
+        assert_eq!(
+            phone_updates_from(updates, conf).unwrap(),
+            r#"{"app":"com.example.notes","build":7,"url":"https://example.com/updates","key":"AAAA"}"#
+        );
+        // An app that couldn't find its updates doesn't build...
+        assert!(phone_updates_from(&updates.replace("https", "http"), conf).unwrap_err().contains("https://"));
+        assert!(phone_updates_from(updates, "{}").unwrap_err().contains("identifier"));
+        assert!(phone_updates_from(updates, r#"{"identifier":"a.b"}"#).unwrap_err().contains("build number"));
+        assert!(phone_updates_from("{}", conf).is_err());
     }
 
     #[test]

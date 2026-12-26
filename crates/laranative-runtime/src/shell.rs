@@ -30,18 +30,27 @@ pub struct Shell {
     start: Option<&'static str>,
     native_only: bool,
     settings: &'static str,
+    #[cfg_attr(not(feature = "updates"), allow(dead_code))]
+    updates: Option<&'static str>,
 }
 
 impl Shell {
     /// The app called `name`, whose Cargo package (for its log's tag) is `package`.
     pub const fn new(name: &'static str, package: &'static str) -> Self {
-        Self { name, package, bundle: None, start: None, native_only: false, settings: "[]" }
+        Self { name, package, bundle: None, start: None, native_only: false, settings: "[]", updates: None }
     }
 
     /// The app's own settings, which `laranative-build` builds in from its `.env`'s `NATIVE_*`
     /// keys: JSON pairs, given to the app's Laravel over its defaults as it starts.
     pub const fn settings(mut self, settings: &'static str) -> Self {
         self.settings = settings;
+        self
+    }
+
+    /// Where the app looks for updates over the air, which `laranative-build` builds in from its
+    /// `native/updates.json`: JSON. It's for the runtime's `updates` feature, and nothing without.
+    pub const fn updates(mut self, updates: Option<&'static str>) -> Self {
+        self.updates = updates;
         self
     }
 
@@ -72,6 +81,10 @@ impl Shell {
             .env("APP_DEBUG", cfg!(debug_assertions).to_string());
         for (key, value) in serde_json::from_str::<Vec<(String, String)>>(self.settings).unwrap_or_default() {
             options = options.env(key, value);
+        }
+        #[cfg(feature = "updates")]
+        if let Some(updates) = self.updates.and_then(crate::updates::Updates::from_build) {
+            options = options.updates(updates);
         }
         match self.bundle {
             Some(bundle) => options.bundle(bundle),
@@ -197,14 +210,15 @@ macro_rules! app {
                 .settings(match option_env!("LARANATIVE_PHONE_SETTINGS") {
                     Some(settings) => settings,
                     None => "[]",
-                });
+                })
+                .updates(option_env!("LARANATIVE_UPDATES"));
             $(let shell = shell.start_on_screen($start);)?
             $crate::__app_shell!(shell $(, $native_only)?)
         }
 
         $crate::background!(|data_dir| async move {
             $crate::shell::init_logging(env!("CARGO_PKG_NAME"));
-            $crate::NativeApp::start($framework, __laranative_shell().options(data_dir)).await
+            $crate::NativeApp::start($framework, __laranative_shell().options(data_dir).in_background()).await
         });
 
         #[cfg_attr(mobile, tauri::mobile_entry_point)]

@@ -11,7 +11,7 @@ readme.workspace = true
 keywords.workspace = true
 categories = ["gui", "web-programming", "development-tools"]
 # Integration tests that embed or depend on `examples/notes` stay out of the published tarball.
-exclude = ["/tests/dev_server.rs", "/tests/in_process.rs", "/tests/runtime_suite.rs"]
+exclude = ["/tests/dev_server.rs", "/tests/in_process.rs", "/tests/runtime_suite.rs", "/tests/updates.rs"]
 
 [features]
 default = ["laravel-rust"]
@@ -43,6 +43,9 @@ links = ["tauri", "dep:tauri-plugin-deep-link"]
 ## Android: run the application in the background with the app closed, for the `background`
 ## plugin's WorkManager work. The app's library says how it starts: `background!`.
 background = ["dep:jni", "tokio/rt-multi-thread"]
+## Updates over the air: web files and views newer than the app's own, downloaded while it runs and
+## installed when it next starts: `laranative updates on`.
+updates = ["dep:laranative-catalog", "dep:reqwest", "dep:serde", "dep:webpki-root-certs", "tokio/rt", "tokio/time"]
 ## Serve the application on this computer's network for a phone running the dev client.
 dev = ["dep:laranative-dev-protocol", "dep:getrandom", "dep:qrcode", "dep:url", "dep:tracing-subscriber", "axum/ws", "tokio/io-util", "tokio/net", "tokio/rt-multi-thread", "tokio/time", "tokio/signal", "tokio/macros"]
 
@@ -50,6 +53,7 @@ dev = ["dep:laranative-dev-protocol", "dep:getrandom", "dep:qrcode", "dep:url", 
 laravel-rust = { workspace = true, optional = true }
 laravel-core = { workspace = true, optional = true }
 laranative = { workspace = true, default-features = false }
+laranative-catalog = { workspace = true, features = ["updates-signing"], optional = true }
 serde_json = "1"
 axum = "0.8"
 bytes = "1"
@@ -71,6 +75,9 @@ getrandom = { version = "0.3", optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 url = { version = "2", optional = true }
 laranative-dev-protocol = { workspace = true, optional = true }
+# Updates' downloads, over the rustls Laravel Rust brings, with the web's certificate authorities.
+reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
+webpki-root-certs = { version = "1", optional = true }
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"], optional = true }
 # Streamed responses' bodies.
 futures-util = "0.3"
@@ -95,11 +102,16 @@ tempfile = "3"
 tokio-tungstenite = "0.30"
 futures-util = "0.3"
 laranative-dev-protocol.workspace = true
+laranative-catalog = { workspace = true, features = ["updates-signing"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [[test]]
 name = "dev_server"
 required-features = ["dev"]
+
+[[test]]
+name = "updates"
+required-features = ["laravel-rust", "updates"]
 
 [[test]]
 name = "library_abi"

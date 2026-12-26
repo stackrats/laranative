@@ -76,6 +76,9 @@ laranative logs android                # the app's log on the phone: its logs, i
 
 laranative links add https://example.com   # links to the app's website open the app (App Links, Universal Links): docs/guide/links.md
 
+laranative updates on https://example.com/updates # releases look there for new web pages and views: docs/guide/updates.md
+laranative updates publish             # builds the frontend and signs an update, in native/updates, for the web server
+
 laranative icon icon.png --background "#1b1b18" # the app's icon, every size, from one square image
 laranative version patch               # 1.2.0 becomes 1.2.1 in .env, and the build number goes up with it
 
@@ -208,7 +211,7 @@ seconds, Rust included, `laranative dev` with LaraNative Dev builds on the lapto
 | `crates/laranative-dev-protocol` | The messages between the dev server and LaraNative Dev, and the connect link the QR code holds: `https://laranative.com/connect#url=…&token=…&key=…`, its details in the fragment, which browsers never send to the server; or `laranative-dev://connect?url=…&token=…&key=…` in the app's own scheme. |
 | `crates/laranative-engine` | **Everything the tooling does, as a library any client can drive**: `doctor`, `toolchain` (finds the SDK, NDK, JDK and devices), `project` (recognises a Laravel Rust app and its workspace), `new` (the skeleton, on SQLite, installed), `install` (writes `native/` from its `templates/native`, edits `Cargo.toml`), `frontend`, `android` (generate, debug and release builds, install, launch), `signing` (upload key, Gradle signing), `dev` (owns the port phones use and runs the app behind it, restarting it on changes; serves the dev console, LaraNative Dev's APK, and the device tools: `adb` devices and their webviews, live preview, Chrome's DevTools, the phone's console, and on a Mac the iOS simulators' screens). Jobs report progress as `Event`s and never print. Apps never depend on it. |
 | `apps/dev-console` | **The dev console**, which `laranative dev` serves at `/_laranative`: a Laravel Rust app with Vue pages through Inertia. Its built pages are committed, and embedded in `laranative`. See "Seeing what the app is doing". |
-| `apps/cli` | **`laranative`**: a thin client of the engine. `new`, `install`, `doctor`, `run android`, `run ios`, `dev`, `icon`, `version`, `signing android`, `build android`, `build ios`, `dev-app build [--store]`, `dev-app signing`. |
+| `apps/cli` | **`laranative`**: a thin client of the engine. `new`, `install`, `doctor`, `run android`, `run ios`, `dev`, `icon`, `version`, `signing android`, `build android`, `build ios`, `updates`, `dev-app build [--store]`, `dev-app signing`. |
 | `crates/laranative-engine/templates` | What `laranative install` writes into an app's `native/`: `name.tmpl` files have their `{{placeholders}}` filled. |
 | `apps/dev-app` | **LaraNative Dev** (`com.laranative.dev`), built with LaraNative, as any app is: its own screens are a Laravel Rust app (the home screen, a template; recent dev servers, a model), and `native/` is its phone shell. Scan a dev server's QR code and the shell runs that app from your laptop in place of its own, with native calls tunnelled back; back from the app's first screen, its own come back. The app asks the shell to connect, and the shell reports how it's going, through `app::connection`; the runtime's `tauri::connect_while` gives its own app the taps only while no laptop's app is showing. Install it once; use it with any project. |
 | `examples/notes` | A Laravel Rust app from the official skeleton, switched to SQLite, with a notes page (Inertia + Vue) that uses native features. Laid out as a LaraNative app (below). |
@@ -280,7 +283,8 @@ with Xcode's automatic signing, for Transporter or `xcrun altool --upload-app`.
 **Its commands are in its console**, as Laravel's are, named after the package as Horizon's and
 Reverb's are: LaraNative's service provider, which `laranative install` adds to `src/app.rs`, adds
 `laranative:dev`, `laranative:run`, `laranative:build`, `laranative:plugin`, `laranative:links`,
-`laranative:signing`, `laranative:logs` and `laranative:doctor`, so they show in `laravel list`.
+`laranative:updates`, `laranative:signing`, `laranative:logs` and `laranative:doctor`, so they show in
+`laravel list`.
 `laravel laranative:run android --native-only`, or `cargo run -- laranative:run android
 --native-only`, is `laranative run android --native-only`: each passes what it's given to the
 `laranative` CLI (from the `PATH`, or `LARANATIVE`), so `laranative:run --help` lists what it
@@ -1223,6 +1227,40 @@ has the routes, a token guard (`auth.Via`) and tests.
 (`tests/accounts.rs`, and `tests/phone.rs`, two people signing in on the same phone in turn). Shared rich text, which several people edit at once, is `laranative::sync`'s,
 below.
 
+## Updates over the air
+
+`laranative updates` ([the guide](guide/updates.md)) publishes `public/` and `resources/views/` to the
+phones that have a release. Everything the phone does is Rust shared by Android and iOS, in
+`laranative-runtime`'s `updates` feature, which apps have off until they turn updates on.
+
+| Part | Where |
+| --- | --- |
+| What an update is, signing one, and checking one | `laranative-catalog`, `updates` (the format) and `updates-signing` |
+| Finding, downloading, installing and leaving them | `laranative-runtime/src/updates.rs` |
+| Saying a page is up, or can't be | `laranative-runtime/src/update_shim.js`, in the webview while an update is on trial |
+| Building the address and key into the app | `laranative-build`, from `native/updates.json`, as `LARANATIVE_UPDATES` |
+| Turning them on, and publishing | `laranative-engine/src/updates.rs` |
+
+- **They install as the app starts, before Laravel does.** A release build reads Vite's manifest and
+  its templates once and keeps them, so files changed under a running app would leave its pages
+  asking for scripts that aren't there. It's also why an update that fails goes back at the next
+  start, and not there and then.
+- **The files go where the app's own do.** `Bundle` stamps the folder with what's in it: the app's own
+  fingerprint, or `update:<id>`. The stamp goes first and comes back last, so an install that's cut
+  short is done again. A build with other files has another fingerprint, which leaves every update.
+- **An update is for one build number**, as its pages count on that build's routes. `publish` compares
+  a digest of the code compiled in (`src/`, `database/`, `native/`, the manifests) with the one each
+  release build writes into `native/updates.json`.
+- **A start is a try.** Two that show nothing leave the update. One in the background doesn't count:
+  on Android that start is `background!`'s, which never tries an update, and on iOS it's the whole
+  app with its webview out of sight, which the shim says.
+- **TLS trusts the certificate authorities built into the app** (`webpki-root-certs`), on every
+  platform, as the phone's own need Android's Java to be set up for them first.
+
+`crates/laranative-runtime/tests/updates.rs` starts the notes example as a phone would, a process for
+each start, with a web server of its own: an update found, kept, broken, taken back, and outdated by
+a new build. `laranative-engine`'s tests publish them.
+
 ## Seeing what the app is doing
 
 While `laranative dev` runs, it records what the app does: each request (method, path, status,
@@ -1449,6 +1487,7 @@ laranative run android
 | Notebook on iOS (`run ios --native-only`, iPhone 17 Pro simulator, iOS 26.5, on the Mac builder, 8 December 2026) | Pass, the same walk-through on SwiftUI screens: the editor (TextKit 1, drawing the lists' bullets and numbers), saving as it's typed, synced through an SSH tunnel to the laptop's server; the other phone's line arrived in the open note, and the iPhone's typing at the same moment stayed too. `run ios` builds for the simulator with no development team. |
 | Screen templates, settings and commands (Android emulator and iPhone 17 Pro simulator, 8 December 2026) | Gallery's screens as templates make the same JSON their builders did, each screen and state compared; its walk-throughs pass on `run android --native-only` and `run ios --native-only`, the templates carried by the app. `NATIVE_APP_VERSION=0.2.0 NATIVE_APP_VERSION_CODE=2 APP_NAME="Gallery Demo"` built an APK of version 0.2.0, build 2, labelled Gallery Demo, installed over build 1000. `cargo run -- laranative:dev` served the app from its console, and `laravel laranative:plugin list` ran through Laravel's CLI. |
 | LaraNative Dev built with LaraNative, the dev console in Vue (Android emulator, 8 December 2026) | LaraNative Dev's home screen is its own Laravel app's, a template, inside it. A link that isn't a dev server's code was refused under its field; a pasted link (and one that opened the app) connected, and Gallery opened from the laptop; back from Gallery's first screen, the home screen listed the dev server as recent, and a tap opened it again; a swipe forgot it. Scan opened LaraNative's scanner; the camera refused, the screen said so with Open app settings. The dev console, Laravel Rust with Vue pages, showed the phone connecting, its taps and screens live, its webview's preview and the emulator's actions. |
+| Updates over the air (`scripts/e2e-updates`, Android 16 emulator, 24 December 2026) | Pass, for an app with Vue pages and one with React: an update arrived with the next start and stayed; one whose page broke said so, and the start after had the one before it, without downloading the broken one again; `updates revert` went back to the app's own files, and another update came after it. A release build (0.1.2, signed with the debug key) took one as well, downloading only the files that changed, and `publish` refused while the app's Rust wasn't what was released. A new build left the last one's update behind. Over HTTPS, an expired certificate and a self-signed one were refused. Not tried on iOS yet: the same Rust, with a step of CI's macOS job for it. |
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
 
 ## Running it
@@ -1479,6 +1518,15 @@ nothing arrived, brings it within reach and passes once the leaderboard has the 
 once. On Android "out of reach" is airplane mode, and the phone reaches the server through
 `adb reverse`. The simulator has no airplane mode, so the server is just unreachable until an SSH
 tunnel gives the Mac its port.
+
+`scripts/e2e-updates` does the same for [updates over the air](#updates-over-the-air), with an app it
+makes itself (`--react` for one with React pages): an update that arrives and stays, one that breaks
+its page and is gone back from, `updates revert`, and another after it.
+
+```sh
+scripts/e2e-updates --device emulator-5554
+scripts/e2e-updates --ios <simulator UDID>    # on the Mac itself, from a checkout there
+```
 
 For the simulator, the Mac needs Xcode, Maestro with a JDK (`MAC_JAVA_HOME` if `java_home`
 doesn't know it) and Quest's debug build installed: `laranative run ios` in `examples/quest` there

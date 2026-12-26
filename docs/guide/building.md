@@ -95,6 +95,8 @@ laranative version build      # the same version, with the next build number
 
 Each writes the new version to `.env`. The build number goes up with it: by one, where `.env` sets `NATIVE_APP_VERSION_CODE`, or else with the version (1.2.3 is 1002003). Use `build` to upload the same version again, such as after a store turned a build down.
 
+A change to the frontend or views alone doesn't need a new version: an app can take those as [updates over the air](updates.md).
+
 ## The icon and the splash screen
 
 ```sh

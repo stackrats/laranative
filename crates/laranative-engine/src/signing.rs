@@ -109,7 +109,7 @@ pub fn create(project: &Project, toolchain: &Toolchain, reporter: &dyn Reporter)
 const PASSWORD_VARIABLE: &str = "LARANATIVE_UPLOAD_KEY_PASSWORD";
 
 /// Only this user may read `path`: the key's folder, the key, and its password.
-fn private(path: &std::path::Path, mode: u32) -> Result<(), Error> {
+pub(crate) fn private(path: &std::path::Path, mode: u32) -> Result<(), Error> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

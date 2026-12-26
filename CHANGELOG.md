@@ -3,6 +3,16 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## Unreleased
+
+- **Updates over the air.** An app can take new web pages (`public/`, with the frontend's build) and
+  views from your own web server, without a build from the stores, on Android and iOS alike:
+  `laranative updates on https://example.com/updates`, a release, then `laranative updates publish`.
+  Each update is signed with your key, is for one build number, and installs the next time the app
+  starts. One that doesn't show anything is left, and the phone goes back to what it had. Off unless
+  you turn it on: an app without it has none of its code, and builds as before. See
+  [the guide](docs/guide/updates.md).
+
 ## 0.2.0
 
 **Update both sides of a phone preview.** LaraNative Dev 0.1.3 and CLI 0.2.0 use TLS 1.3

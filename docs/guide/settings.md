@@ -72,6 +72,7 @@ When iOS asks the owner for a permission, it says why, from `native/Info.ios.pli
 | --- | --- |
 | `native/tauri.conf.json` | The app's ID, name and version from `.env`; your Apple development team, as `bundle.iOS.developmentTeam`, for running on an iPhone; and the [links that open the app](links.md), which `laranative links` writes |
 | `native/Cargo.toml` | The phone app's crates, and the app's plugins, under `[package.metadata.laranative]` |
+| `native/updates.json` | Where the app's [updates over the air](updates.md) are, the public half of their key, and the releases they can be for, which `laranative updates` and each release build write |
 | `native/google-services.json` | The app's Firebase project, for [push](notifications.md#push) on Android, from the Firebase console |
 
 ## The website's settings
@@ -85,6 +86,8 @@ A website that lets the app open its links names the apps in its own `.env`: `LA
 | `ANDROID_HOME`, `NDK_HOME`, `JAVA_HOME` | Where the Android SDK, the NDK and a JDK are, if they're not where they're usually installed |
 | `LARANATIVE` | Where the `laranative` command is, for the `laranative:*` commands in an app's console, if it's not on the `PATH` |
 | `LARANATIVE_DEV_APK` | The LaraNative Dev build that `laranative dev` offers phones, in place of the one in `~/.laranative/dev-client/` |
+| `LARANATIVE_UPDATES_KEY` | The file with the key that signs the app's [updates](updates.md), if it's not in `~/.laranative/keys/<app id>/` |
+| `LARANATIVE_TRY_UPDATES` | `1` has a debug build take [updates](updates.md#try-it-first) too |
 | `LARAVEL_CLI` | Where Laravel's CLI is, for `laranative new --go` |
 | `GO` | Where Go is |
 | `APPLE_DEVELOPMENT_TEAM` | Your Apple team's ID, for iOS builds, if `native/tauri.conf.json` doesn't name it |

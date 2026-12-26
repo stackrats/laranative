@@ -4,7 +4,8 @@ name: CI
 # tests), and LaraNative Dev and Gallery (with a plugin of its own) built for Android. Pushes to
 # main, and runs started by hand: the starter kit as `laranative new --starter` makes it, the
 # laranative command on macOS and Windows, and LaraNative Dev built for the iPhone simulator, which
-# compiles the bridge's Swift. Mac and Windows minutes cost more, so they wait for main.
+# compiles the bridge's Swift. Mac and Windows minutes cost more, so they wait for main. Started by
+# hand only: updates over the air, published to a new app on the iPhone simulator, which takes longest.
 on:
     push:
         branches: [main]
@@ -201,6 +202,15 @@ jobs:
             - name: The laranative command's tests
               run: cargo test -p laranative-cli -p laranative-engine -p laranative-dev-protocol -p laranative-catalog
 
+            # Updates over the air are the same Rust on Android and iOS. Here, that they install and go
+            # back as they should on Apple's filesystem, and build for an iPhone. (The iphone job
+            # publishes them to an app on the simulator.)
+            - name: Updates over the air
+              run: |
+                  (cd examples/notes && npm ci && npm run build)
+                  cargo test -p laranative-runtime --features updates --test updates
+                  cargo check -p laranative-runtime --features tauri,updates --target aarch64-apple-ios-sim
+
             # The Xcode project isn't kept in Git: Tauri makes it. A simulator build needs no signing...
             - name: LaraNative Dev for the iPhone simulator
               working-directory: apps/dev-app/native
@@ -233,6 +243,82 @@ jobs:
                               -Xcc -target -Xcc "$target"
                       )
                   done
+
+    iphone:
+        name: macOS · updates over the air, on an iPhone simulator
+        if: github.event_name == 'workflow_dispatch'
+        runs-on: macos-latest
+        timeout-minutes: 120
+        env:
+            MAESTRO_VERSION: 2.13.0
+            MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: iphone
+                  targets: aarch64-apple-ios-sim
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            # Maestro runs on Java...
+            - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+              with:
+                  distribution: temurin
+                  java-version: 17
+
+            - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+            - name: Tauri's CLI, the tools its iOS project needs, and Maestro
+              run: |
+                  cargo binstall -y --force --targets aarch64-apple-darwin --pkg-fmt zip "tauri-cli@$TAURI_CLI_VERSION"
+                  brew install xcodegen libimobiledevice
+                  curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+                  echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+                  unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+                  echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
+
+            # The newest iPhone the runner has...
+            - name: A simulator
+              run: |
+                  udid=$(xcrun simctl list devices available --json | python3 -c '
+                  import json, re, sys
+                  runtimes = json.load(sys.stdin)["devices"]
+                  version = lambda name: [int(part) for part in re.findall(r"\d+", name)]
+                  ios = sorted((name for name in runtimes if ".iOS-" in name), key=version, reverse=True)
+                  print(next(phone["udid"] for name in ios for phone in runtimes[name] if phone["name"].startswith("iPhone")))
+                  ')
+                  xcrun simctl bootstatus "$udid" -b
+                  xcrun simctl list devices booted
+                  echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+            - name: An app with Vue pages
+              run: scripts/e2e-updates --ios "$SIMULATOR"
+              env:
+                  MAESTRO_CLI_NO_ANALYTICS: 1
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+
+            - name: An app with React pages
+              run: scripts/e2e-updates --ios "$SIMULATOR" --react
+              env:
+                  MAESTRO_CLI_NO_ANALYTICS: 1
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+
+            - name: What the simulator showed and logged
+              if: failure()
+              run: |
+                  mkdir -p "$RUNNER_TEMP/iphone"
+                  cp -R ~/.maestro/tests "$RUNNER_TEMP/iphone/maestro" || true
+                  xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/iphone/screen.png" || true
+                  xcrun simctl spawn "$SIMULATOR" log show --last 15m --style compact \
+                      --predicate 'processImagePath CONTAINS "/Bundle/Application/"' > "$RUNNER_TEMP/iphone/app.log" || true
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: failure()
+              with:
+                  name: iphone-simulator
+                  path: ${{ runner.temp }}/iphone
 
     windows:
         name: Windows · laranative

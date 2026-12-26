@@ -59,6 +59,10 @@ onBeforeUnmount(() => document.removeEventListener('native-event', reload));
 
 `laranative dev` starts Vite for the phone, so an edit in `resources/` updates the page on the phone as you save, without reloading it. Stop a Vite you started yourself (`npm run dev`) first, as it would send phones to `localhost`. `laranative dev --no-hot` builds the frontend instead, and again before each restart. [Dev mode](dev-mode.md)
 
+## Changing a page once it's out
+
+A new page, or a fix to one, can reach the phones that have the app without a build from the stores: [Updates over the air](updates.md).
+
 ## Inspecting a page
 
 The dev console opens Chrome's DevTools on an Android phone's WebView, with its Elements, Console, Network and Sources: [The dev console](dev-console.md#devices).

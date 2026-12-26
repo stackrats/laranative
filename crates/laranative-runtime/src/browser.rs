@@ -32,6 +32,9 @@ pub(crate) struct Browser {
     over_http: bool,
     /// A page a native screen already fetched, which the webview gets when it loads it next.
     kept: Mutex<Option<Kept>>,
+    /// An update over the air the application is running for the first time.
+    #[cfg(feature = "updates")]
+    trial: Option<Arc<crate::updates::Trial>>,
 }
 
 /// A page kept for the webview: `response`, fetched for `path`, until `until`.
@@ -48,7 +51,23 @@ impl Browser {
     /// A browser for the application `backend`, served at `origin` (such as
     /// `http://laravel.localhost`), whose host is `host`, keeping its cookies in `cookies`.
     pub(crate) fn new(backend: Arc<dyn Backend>, origin: String, host: HeaderValue, cookies: CookieJar) -> Self {
-        Self { backend, origin, host, cookies, over_http: false, kept: Mutex::new(None) }
+        Self {
+            backend,
+            origin,
+            host,
+            cookies,
+            over_http: false,
+            kept: Mutex::new(None),
+            #[cfg(feature = "updates")]
+            trial: None,
+        }
+    }
+
+    /// The same, saying of the update `trial` whether what it answers can be shown.
+    #[cfg(feature = "updates")]
+    pub(crate) fn on_trial(mut self, trial: Option<Arc<crate::updates::Trial>>) -> Self {
+        self.trial = trial;
+        self
     }
 
     /// The same, for a webview that reaches it over real HTTP, which follows redirects by itself.
@@ -123,6 +142,17 @@ impl Browser {
         }
         if screen && redirected {
             response.headers_mut().insert(REDIRECTED_HEADER, HeaderValue::from_static("1"));
+        }
+
+        // An update's views that can't be rendered fail it, and a native screen shows it works. A
+        // page is the webview's to say, once it's drawn (`update_shim.js`)...
+        #[cfg(feature = "updates")]
+        if let Some(trial) = self.trial.as_ref().filter(|_| screen || page) {
+            if response.status().is_server_error() {
+                trial.fails(&format!("{path} answered {}", response.status()));
+            } else if screens::is_screen(&response) && response.status().is_success() {
+                trial.works();
+            }
         }
 
         if !screens::is_screen(&response) {

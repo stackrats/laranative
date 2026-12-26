@@ -78,6 +78,7 @@ laravel laranative:run android --native-only
 | `laranative:build` | Builds a release, for the stores |
 | `laranative:plugin` | Adds, removes and lists the app's native features |
 | `laranative:links` | The links that open the app |
+| `laranative:updates` | Publishes updates over the air: the app's web pages and views |
 | `laranative:signing` | Sets up signing for releases |
 | `laranative:logs` | Follows the app's log on a phone |
 | `laranative:doctor` | Checks the computer has what LaraNative needs |

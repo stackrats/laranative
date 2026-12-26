@@ -23,7 +23,7 @@ http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "server", "http1"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio", "service"] }
 include_dir = "0.7"
-laranative-catalog = { workspace = true, features = ["manifest"] }
+laranative-catalog = { workspace = true, features = ["manifest", "updates-signing"] }
 laranative-dev-protocol = { workspace = true, features = ["tls"] }
 # The dev console, a Laravel Rust app with Vue pages, which the dev server mounts at /_laranative.
 laranative-dev-console.workspace = true

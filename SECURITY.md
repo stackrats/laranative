@@ -64,6 +64,12 @@ LaraNative is at 0.x. Fixes go into the latest release only.
   picked files), and keeps files the dev server sends in its cache. Files go either way up to
   512 MB each, a few at a time, and within two minutes; a file that doesn't make it is removed. An
   address the laptop gives the phone for one of the app's files works once, for ten minutes.
+- **Updates over the air are signed.** An app that has them on (`laranative updates`) takes web files
+  and views only from the address it was built with, over HTTPS, signed with your Ed25519 key, for
+  its own app ID and build, and newer than the last. It checks each file's SHA-256 before it installs
+  any, and writes to `public/` and `resources/views/` alone. The key is in
+  `~/.laranative/keys/<app id>/updates.key`, readable by you only: whoever has it, and can write to
+  your web server, can change your app's pages, so keep it as you keep your upload key.
 - **Phones sign in with device tokens.** The server keeps only each token's SHA-256, and the phone
   keeps the token in its Keychain or Keystore. Serve your API over HTTPS.
 - **Sync is scoped to the signed-in user.** `tables` only reads and writes the columns your server

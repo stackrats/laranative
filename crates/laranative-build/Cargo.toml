@@ -18,7 +18,7 @@ default = ["app"]
 app = ["dep:tauri-build", "dep:tauri-utils"]
 
 [dependencies]
-laranative-catalog = { workspace = true, features = ["manifest"] }
+laranative-catalog = { workspace = true, features = ["manifest", "updates"] }
 serde_json = "1"
 tauri-build = { version = "2", features = [], optional = true }
 # Swift packages, built and linked: plugins' on iOS.

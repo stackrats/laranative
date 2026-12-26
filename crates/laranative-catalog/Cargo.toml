@@ -15,11 +15,21 @@ categories = ["development-tools"]
 # `manifest`: reading plugins' manifests, `laranative-plugin.toml`, for the tooling and build scripts.
 serde = { version = "1", features = ["derive"], optional = true }
 toml = { version = "1", optional = true }
+serde_json = { version = "1", optional = true }
+# `updates-signing`: signing and checking updates over the air, with the crypto rustls already brings.
+aws-lc-rs = { version = "1", default-features = false, features = ["non-fips", "alloc"], optional = true }
+base64 = { version = "0.22", optional = true }
 
 [features]
 default = []
 manifest = ["dep:serde", "dep:toml"]
+## Updates over the air: where they are and what one may hold.
+updates = ["dep:serde", "dep:serde_json"]
+updates-signing = ["updates", "dep:aws-lc-rs", "dep:base64"]
 
 [dev-dependencies]
+aws-lc-rs = { version = "1", default-features = false, features = ["non-fips", "alloc"] }
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 toml = "1"

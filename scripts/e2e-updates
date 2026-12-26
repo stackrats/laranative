@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Updates over the air, from a new app to a phone, with Maestro: on an Android phone or emulator,
+# or, on a Mac, an iPhone simulator.
+#
+#   scripts/e2e-updates                  on the one Android device adb sees
+#   scripts/e2e-updates --device SERIAL  on that one, when several are connected
+#   scripts/e2e-updates --ios UDID       on a Mac: on the simulator UDID (`xcrun simctl list`)
+#   scripts/e2e-updates --react          an app with React pages, rather than Vue's
+#   scripts/e2e-updates --keep           leave the app, for a look
+#
+# It makes an app as `laranative new` does, turns updates on at this computer's own address, and
+# runs a debug build that takes them. Then it publishes an update, which the app has the next time
+# it starts, and keeps; one that breaks the page, which the app goes back from by itself; and word
+# to go back to the files it was built with. The Android device reaches this computer with `adb
+# reverse`, and the simulator is on it. Needs Maestro (https://maestro.mobile.dev), Node and what
+# `laranative doctor` asks for.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+
+device=""
+ios=""
+frontend=vue
+pages=Vue
+keep=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --device) device=$2; shift 2 ;;
+        --ios) ios=$2; shift 2 ;;
+        --react) frontend=react; pages=React; shift ;;
+        --keep) keep=true; shift ;;
+        *) echo "Unknown option $1" >&2; exit 2 ;;
+    esac
+done
+
+step() { printf '\n\033[1;33m›\033[0m %s\n' "$*"; }
+fail() { printf '\n\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
+
+maestro=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
+[[ -x "$maestro" ]] || fail "Maestro isn't installed: curl -fsSL https://get.maestro.mobile.dev | bash"
+if [[ -z "${JAVA_HOME:-}" && -d /opt/android-studio/jbr ]]; then
+    export JAVA_HOME=/opt/android-studio/jbr
+fi
+if [[ -n "$ios" ]]; then
+    [[ $(uname) == Darwin ]] || fail "--ios runs on a Mac: the simulator is there."
+    xcrun simctl bootstatus "$ios" -b >/dev/null || fail "The simulator $ios doesn't boot."
+    device=$ios
+    # (scripts/capped measures Linux's memory.)
+    export LARANATIVE_BUILD_MEMORY=${LARANATIVE_BUILD_MEMORY:-infinity}
+elif [[ -z "$device" ]]; then
+    devices=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+    [[ -n "$devices" ]] || fail "No Android device: start an emulator, or plug in a phone with USB debugging on."
+    [[ $(wc -l <<<"$devices") -eq 1 ]] || fail "Several devices are connected: choose one with --device."
+    device=$devices
+fi
+
+id=com.laranative.e2e.updates
+# Outside the checkout, or the app would join its workspace...
+work=$(mktemp -d)
+app=$work/app
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+# Apart from the person's own keys, and the checkout's builds...
+export LARANATIVE_UPDATES_KEY=$work/updates.key
+export CARGO_TARGET_DIR=$root/target/e2e-updates
+export LARANATIVE_TRY_UPDATES=1
+export MAESTRO_DISABLE_UPDATE_CHECK=true
+laranative=$root/target/debug/laranative
+files=0
+
+server=""
+running=""
+cleanup() {
+    [[ -n "$server" ]] && kill "$server" 2>/dev/null || true
+    [[ -n "$running" ]] && kill "$running" 2>/dev/null || true
+    if [[ -n "$ios" ]]; then
+        $keep || xcrun simctl uninstall "$ios" "$id" >/dev/null 2>&1 || true
+    else
+        adb -s "$device" reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+        $keep || adb -s "$device" uninstall "$id" >/dev/null 2>&1 || true
+    fi
+    if $keep; then
+        echo "  The app is in $app"
+    else
+        rm -rf "$work"
+    fi
+}
+trap cleanup EXIT
+
+step "Making an app with $pages pages"
+(unset CARGO_TARGET_DIR && scripts/capped cargo build --quiet -p laranative-cli)
+"$laranative" new "$app" --"$frontend" --identifier "$id" --path "$root"
+cd "$app"
+
+# What the app's page says, which is how each step tells which one it's showing...
+page() {
+    if [[ $frontend == vue ]]; then
+        printf '<template>\n    <main><h1>%s</h1></main>\n</template>\n' "$1" >resources/js/pages/Welcome.vue
+    else
+        printf 'export default function Welcome() {\n    return (\n        <main>\n            <h1>%s</h1>\n        </main>\n    );\n}\n' "$1" >resources/js/pages/Welcome.tsx
+    fi
+}
+entry=$(ls resources/js/app.ts*)
+
+cat >"$work/open.yaml" <<YAML
+appId: $id
+---
+- launchApp
+- extendedWaitUntil:
+      visible: \${TEXT}
+      timeout: 60000
+YAML
+# Open the app afresh, and wait for it to say this...
+opens() {
+    "$maestro" --device "$device" test "$work/open.yaml" -e TEXT="$1" >"$work/maestro.log" 2>&1 || {
+        tail -20 "$work/maestro.log"
+        fail "The app doesn't show \"$1\": the screenshots are in ~/.maestro/tests/."
+    }
+    echo "  It shows \"$1\""
+}
+# Publish an update, or a revert, with the app closed: an app that's open could find it as it's
+# published, a start sooner than the steps below expect.
+publishes() {
+    if [[ -n "$ios" ]]; then
+        xcrun simctl terminate "$ios" "$id" >/dev/null 2>&1 || true
+    else
+        adb -s "$device" shell am force-stop "$id"
+    fi
+    "$laranative" updates "$@" --build "$build" --force >"$work/publish.log" 2>&1 || {
+        cat "$work/publish.log"
+        fail "laranative updates $* failed."
+    }
+    grep '✓' "$work/publish.log" || true
+}
+# Open the app, showing this, and wait for it to have looked for an update (5 s after it starts) and
+# downloaded it: it asks for the manifest, then for the files it doesn't have, and then for nothing.
+asked() { tail -n "+$((before + 1))" "$work/server.log" | grep -c "GET /$1" || true; }
+downloads() {
+    local before size
+    before=$(wc -l <"$work/server.log")
+    opens "$1"
+    for _ in $(seq 60); do
+        [[ $(asked "$build.json") -gt 0 ]] && break
+        sleep 1
+    done
+    [[ $(asked "$build.json") -gt 0 ]] || fail "The app didn't look for an update."
+    size=-1
+    while [[ $size -ne $(wc -l <"$work/server.log") ]]; do
+        size=$(wc -l <"$work/server.log")
+        sleep 3
+    done
+    files=$(asked files/)
+    echo "  It looked for an update, and downloaded $files files"
+}
+
+step "Building it to look for updates at http://127.0.0.1:$port"
+page "As it was built"
+"$laranative" updates on "http://127.0.0.1:$port"
+build=$("$laranative" version | sed -E 's/.*build ([0-9]+).*/\1/')
+mkdir -p native/updates
+python3 -u -m http.server "$port" --bind 127.0.0.1 --directory native/updates >"$work/server.log" 2>&1 &
+server=$!
+if [[ -n "$ios" ]]; then
+    xcrun simctl uninstall "$ios" "$id" >/dev/null 2>&1 || true
+    # It follows what the app prints until the app's closed...
+    "$laranative" run ios --simulator "$ios" >"$work/run.log" 2>&1 &
+    running=$!
+    until xcrun simctl get_app_container "$ios" "$id" >/dev/null 2>&1; do
+        kill -0 "$running" 2>/dev/null || { tail -40 "$work/run.log"; fail "The app didn't build."; }
+        sleep 2
+    done
+    sleep 5
+else
+    adb -s "$device" uninstall "$id" >/dev/null 2>&1 || true
+    adb -s "$device" reverse "tcp:$port" "tcp:$port" >/dev/null
+    "$root/scripts/capped" "$laranative" run android --device "$device"
+fi
+opens "As it was built"
+
+step "Publishing an update"
+page "Update one"
+publishes publish
+downloads "As it was built"
+opens "Update one"
+opens "Update one"
+
+step "Publishing one that breaks its page"
+cp "$entry" "$work/entry"
+printf "throw new Error('broken by scripts/e2e-updates');\n" | cat - "$work/entry" >"$entry"
+publishes publish
+downloads "Update one"
+opens "Something went wrong.*"
+opens "Update one"
+cp "$work/entry" "$entry"
+# (It doesn't take the broken one again...)
+downloads "Update one"
+[[ $files -eq 0 ]] || fail "The app downloaded the broken update again."
+opens "Update one"
+
+step "Going back to the files it was built with"
+publishes revert
+downloads "Update one"
+opens "As it was built"
+
+step "Publishing again, after all that"
+page "Update two"
+publishes publish
+downloads "As it was built"
+opens "Update two"
+
+printf '\n\033[1;32m✓ Updates over the air passed on %s, with %s pages\033[0m\n' "${ios:+the simulator }$device" "$pages"

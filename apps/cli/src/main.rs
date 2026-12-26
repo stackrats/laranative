@@ -128,6 +128,12 @@ enum Command {
         #[command(subcommand)]
         action: Option<LinksAction>,
     },
+    /// Updates over the air: new web pages and views for the phones that have the app, with no new
+    /// build from the stores.
+    Updates {
+        #[command(subcommand)]
+        action: Option<UpdatesAction>,
+    },
     /// LaraNative Dev, the phone app that runs apps from `laranative dev`.
     DevApp {
         #[command(subcommand)]
@@ -203,6 +209,43 @@ enum LinksAction {
     },
     /// The links that open the app.
     List,
+}
+
+#[derive(Subcommand)]
+enum UpdatesAction {
+    /// Have release builds look for updates in a folder on your web server, such as
+    /// `https://example.com/updates`, and make the key that signs them.
+    On { url: String },
+    /// Stop new builds looking for updates.
+    Off,
+    /// Build the frontend, and write it and the views as a signed update, in native/updates, for
+    /// your web server.
+    Publish {
+        /// The build number of the release it's for. The newest one's unless it's set.
+        #[arg(long, value_name = "NUMBER")]
+        build: Option<u32>,
+        /// Write it to this folder instead of native/updates.
+        #[arg(long, value_name = "DIR")]
+        to: Option<PathBuf>,
+        /// Publish it even though the code compiled into the release isn't what's here now, or the
+        /// release isn't in native/updates.json.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Send the phones that have a release back to the files it was built with.
+    Revert {
+        /// The build number of the release. The newest one's unless it's set.
+        #[arg(long, value_name = "NUMBER")]
+        build: Option<u32>,
+        /// Write it to this folder instead of native/updates.
+        #[arg(long, value_name = "DIR")]
+        to: Option<PathBuf>,
+        /// Do it for a release that isn't in native/updates.json.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Where the app's updates are, and the releases they can be for.
+    Status,
 }
 
 #[derive(Subcommand)]
@@ -309,6 +352,7 @@ fn main() -> ExitCode {
         Command::DevApp { action: DevAppAction::Signing } => dev_app_signing(&output),
         Command::Plugin { action } => plugin(&here, action, &output),
         Command::Links { action } => links(&here, action.unwrap_or(LinksAction::List), &output),
+        Command::Updates { action } => updates(&here, action.unwrap_or(UpdatesAction::Status), &output),
     }
 }
 
@@ -1012,6 +1056,126 @@ fn links(here: &Path, action: LinksAction, output: &Output) -> ExitCode {
         );
     }
     println!("  Rebuild the app (`laranative run android`) for the change to reach the phone.");
+    ExitCode::SUCCESS
+}
+
+fn updates(here: &Path, action: UpdatesAction, output: &Output) -> ExitCode {
+    use laranative_engine::updates;
+
+    let project = match Project::find(here) {
+        Ok(project) => project,
+        Err(error) => return fail(&error),
+    };
+    let show = |event| output.show(event);
+    let folder = |to: Option<PathBuf>| to.map(|to| if to.is_absolute() { to } else { here.join(to) });
+    let (published, reverted) = match action {
+        UpdatesAction::On { url } => match updates::on(&project, &url, &show) {
+            Ok(status) => {
+                println!("\n✓ Release builds look for updates at {}", status.config.url);
+                match status.key {
+                    Some(key) => println!(
+                        "  The key that signs them is {}.\n  \
+                         Back it up, and keep it out of Git: phones only take updates it signed.",
+                        key.display()
+                    ),
+                    None => println!(
+                        "  The key that signs them isn't on this computer: copy it here to publish them \
+                         ({} says where it is).",
+                        updates::KEY_VARIABLE
+                    ),
+                }
+                println!(
+                    "\n  Next: a new release for the stores, as phones only look for updates with one built from now on.\n  \
+                     Then `laranative updates publish`. docs/guide/updates.md has the rest."
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => return fail(&error),
+        },
+        UpdatesAction::Off => match updates::off(&project, &show) {
+            Ok(()) => {
+                println!(
+                    "✓ New builds don't look for updates. Phones that have one that does still will: to send them \
+                     back to\n  the files they were built with, use `laranative updates revert` before turning \
+                     updates off."
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => return fail(&error),
+        },
+        UpdatesAction::Status => return updates_status(&project),
+        UpdatesAction::Publish { build, to, force } => {
+            (updates::publish(&project, &updates::Options { build, to: folder(to), force }, &show), false)
+        }
+        UpdatesAction::Revert { build, to, force } => {
+            (updates::revert(&project, &updates::Options { build, to: folder(to), force }, &show), true)
+        }
+    };
+    let published = match published {
+        Ok(published) => published,
+        Err(error) => {
+            output.replay();
+            return fail(&error);
+        }
+    };
+
+    let version = published.version.map(|version| format!(" ({version})")).unwrap_or_default();
+    println!();
+    if published.unchanged {
+        println!("✓ Build {}{version} has this already: nothing changed since it was last published.", published.build);
+    } else if reverted {
+        println!("✓ Build {}{version} goes back to the files it was built with.", published.build);
+    } else {
+        println!(
+            "✓ An update for build {}{version}: {} files, {:.1} MB, {} of them new here.",
+            published.build,
+            published.files,
+            published.bytes as f64 / 1_000_000.0,
+            published.added
+        );
+    }
+    println!(
+        "  Copy what's in {} to your web server,\n  for phones to find it at {}.\n  \
+         They look while the app is open, and have it the next time it starts.",
+        published.dir.display(),
+        published.url
+    );
+    ExitCode::SUCCESS
+}
+
+fn updates_status(project: &Project) -> ExitCode {
+    let status = match laranative_engine::updates::status(project) {
+        Ok(Some(status)) => status,
+        Ok(None) => {
+            println!(
+                "The app doesn't have updates on. `laranative updates on https://example.com/updates` turns them on, \
+                 with where on\nyour web server they'll be."
+            );
+            return ExitCode::SUCCESS;
+        }
+        Err(error) => return fail(&error),
+    };
+    println!("✓ Release builds look for updates at {}", status.config.url);
+    match status.key {
+        Some(key) => println!("✓ The key that signs them is {}", key.display()),
+        None => println!("! The key that signs them isn't on this computer, so it can't publish any"),
+    }
+    if status.config.builds.is_empty() {
+        println!("  No release has been built since they were turned on.");
+    }
+    for (build, release) in status.config.builds.iter().rev() {
+        let platforms: Vec<&str> = [("Android", &release.android), ("iOS", &release.ios)]
+            .into_iter()
+            .filter(|(_, code)| code.is_some())
+            .map(|(platform, _)| platform)
+            .collect();
+        println!(
+            "  Build {build} ({}), {}{}",
+            release.version,
+            platforms.join(" and "),
+            if release.native_only { ", native-only" } else { "" }
+        );
+    }
     ExitCode::SUCCESS
 }
 

@@ -35,6 +35,8 @@ struct NativeLauncher {
 const STASH_COMMAND: &str = "laranative_stash_body";
 const STREAM_COMMAND: &str = "laranative_stream";
 const STREAM_CANCEL_COMMAND: &str = "laranative_stream_cancel";
+#[cfg(feature = "updates")]
+const TRIAL_COMMAND: &str = "laranative_update_trial";
 const REQUEST_ID_HEADER: &str = "x-laranative-request-id";
 
 const MAX_STASHED_BODIES: usize = 64;
@@ -421,7 +423,12 @@ fn window_at<'a, R: Runtime, M: Manager<R>>(
         if cfg!(target_os = "android") { builder.initialization_script(include_str!("body_shim.js")) } else { builder };
     // ...and none streams a custom scheme's response, so streaming requests go over IPC (after the
     // body shim, as they carry their bodies themselves).
-    Ok(builder.initialization_script(include_str!("stream_shim.js")))
+    let builder = builder.initialization_script(include_str!("stream_shim.js"));
+    // An update over the air is kept once a page is up with it...
+    #[cfg(feature = "updates")]
+    let builder =
+        if native.is_on_trial() { builder.initialization_script(include_str!("update_shim.js")) } else { builder };
+    Ok(builder)
 }
 
 /// The URL a webview loads the custom scheme from.
@@ -493,9 +500,32 @@ pub fn invoke_handler<R: Runtime>(invoke: Invoke<R>) -> bool {
         STASH_COMMAND => stash_body(invoke),
         STREAM_COMMAND => start_stream(invoke),
         STREAM_CANCEL_COMMAND => cancel_stream(invoke),
+        #[cfg(feature = "updates")]
+        TRIAL_COMMAND => trial(invoke),
         _ => return false,
     }
     true
+}
+
+/// What the page says of the update that's on trial (`update_shim.js`): whether it can be seen, or
+/// that it's up, or can't be. Answers whether that has the app go back to what it had.
+#[cfg(feature = "updates")]
+fn trial<R: Runtime>(invoke: Invoke<R>) {
+    let native = invoke.message.webview_ref().try_state::<Arc<NativeApp>>().map(|native| Arc::clone(&native));
+    let left = match (native, invoke.message.payload()) {
+        (Some(native), InvokeBody::Json(said)) => {
+            if let Some(seen) = said["seen"].as_bool() {
+                native.trial_is_seen(seen);
+            }
+            match said["works"].as_bool() {
+                Some(true) => native.end_trial(Ok(())),
+                Some(false) => native.end_trial(Err(said["reason"].as_str().unwrap_or("its page stayed blank"))),
+                None => false,
+            }
+        }
+        _ => false,
+    };
+    invoke.resolver.resolve(left);
 }
 
 fn stash_body<R: Runtime>(invoke: Invoke<R>) {

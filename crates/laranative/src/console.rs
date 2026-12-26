@@ -8,6 +8,7 @@
 //! | `laranative:build` | Builds a release, for the stores |
 //! | `laranative:plugin` | Adds, removes and lists the app's native features |
 //! | `laranative:links` | The links that open the app |
+//! | `laranative:updates` | Updates over the air: publishes the app's web pages and views to phones |
 //! | `laranative:signing` | Sets up signing for releases |
 //! | `laranative:logs` | Follows the app's log on a phone |
 //! | `laranative:doctor` | Checks this computer has what LaraNative needs |
@@ -26,6 +27,7 @@ pub(crate) fn register(commands: &mut Commands) {
         .add::<Build>()
         .add::<Plugin>()
         .add::<Links>()
+        .add::<Updates>()
         .add::<Signing>()
         .add::<Logs>()
         .add::<Doctor>();
@@ -57,6 +59,7 @@ laranative_commands! {
     Build => "laranative:build", "build", "Build a release, ready for the app stores";
     Plugin => "laranative:plugin", "plugin", "The app's native features: add, remove and list them";
     Links => "laranative:links", "links", "The links that open the app";
+    Updates => "laranative:updates", "updates", "Updates over the air: publish the app's web pages and views to phones";
     Signing => "laranative:signing", "signing", "Set up signing for release builds";
     Logs => "laranative:logs", "logs", "Follow the app's log on a phone or emulator";
     Doctor => "laranative:doctor", "doctor", "Check this computer has what LaraNative needs";

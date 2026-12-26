@@ -13,7 +13,7 @@ use std::process::Command;
 
 use crate::events::{Event, Reporter};
 use crate::project::{Language, Project};
-use crate::{Error, frontend, process};
+use crate::{Error, frontend, process, updates};
 
 /// Where the app runs: a simulator, by its name or UDID, or an iPhone, by its name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +55,7 @@ pub fn run(
     if native_only {
         args.extend(["--features", "native-only"]);
     }
-    process::run("cargo", &args, &native, &[], reporter)?;
+    process::run("cargo", &args, &native, &Vec::from_iter(updates::try_env()), reporter)?;
     Ok(name)
 }
 
@@ -116,6 +116,7 @@ pub fn build_release(project: &Project, native_only: bool, reporter: &dyn Report
     if !native_only && project.dir.join("package.json").is_file() {
         frontend::build(project, reporter)?;
     }
+    let code = updates::compiled_if_on(project, reporter)?;
     reporter.report(Event::Step { title: "Building the iOS app for the App Store".to_owned() });
     let started = std::time::SystemTime::now();
     let mut args = vec!["tauri", "ios", "build", "--ci", "--export-method", "app-store-connect"];
@@ -127,10 +128,12 @@ pub fn build_release(project: &Project, native_only: bool, reporter: &dyn Report
     process::run("cargo", &args, &project.native_dir(), &env, reporter)?;
 
     let build = project.native_dir().join("gen/apple/build");
-    newest_ipa(&build, started).ok_or_else(|| Error::Read {
+    let ipa = newest_ipa(&build, started).ok_or_else(|| Error::Read {
         path: build,
         source: std::io::Error::new(std::io::ErrorKind::NotFound, "the build made no IPA"),
-    })
+    })?;
+    updates::record(project, updates::Platform::Ios, native_only, code, reporter)?;
+    Ok(ipa)
 }
 
 /// When the app bundle at `app` last changed: the newest of the bundle and what's in it, such as its
@@ -184,7 +187,7 @@ fn run_on_simulator(
         args.extend(["--features", "native-only"]);
     }
     let started = std::time::SystemTime::now();
-    let built = process::run("cargo", &args, &native, &[], reporter);
+    let built = process::run("cargo", &args, &native, &Vec::from_iter(updates::try_env()), reporter);
 
     let fresh = |app: &std::path::PathBuf| last_changed(app).is_some_and(|modified| modified >= started);
     let archived = built_app(&native.join("gen/apple/build")).filter(|app| fresh(app));
