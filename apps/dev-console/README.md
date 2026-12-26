@@ -7,8 +7,8 @@ screens and Chrome's DevTools for their webviews; on a Mac, the iOS simulators b
 with a preview of their screens, view only.
 
 The Connect code includes the server address, private token and project public key in the
-link fragment. **Copy link** must preserve them and the optional starting route. For CLI 0.2.0,
-use LaraNative Dev 0.1.3. The phone verifies the key over TLS on Wi-Fi and USB. Use the
+link fragment. **Copy link** must preserve them and the optional starting route. For CLI 0.3.0,
+use LaraNative Dev 0.1.4. The phone verifies the key over TLS on Wi-Fi and USB. Use the
 [connection guide](../../docs/guide/dev-mode.md#troubleshooting) to diagnose pairing failures.
 
 It's a Laravel Rust app with Vue pages, through Inertia, as `laranative new --vue` makes an app's

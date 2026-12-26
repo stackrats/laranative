@@ -35,13 +35,15 @@ Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/det
 
 **CLI 0.3.0 pairs with LaraNative Dev 0.1.4.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
 
+LaraNative Dev 0.1.3 works with CLI 0.3.0 too, without 0.3's new features on the phone: the torch, opening a file, the privacy screen, hearing the app being left and opened, following the phone as it moves, and notifications that come round. Asking it for one is a `FUNCTION_NOT_FOUND` error, and a notification that comes round shows once, straight away. They work in a build of your own app whichever you have.
+
 If your phone still has 0.1.2 and Play doesn't offer the update yet, use `laranative run android` to install your own app on a connected device, or build the matching companion yourself.
 
 Check [LaraNative Dev downloads](https://laranative.com/#download) for iPhone availability. On a Mac with Xcode, you can also [run LaraNative Dev on the iPhone simulator](dev-mode.md#the-iphone-simulator).
 
 ### Building the Android companion
 
-Run the build from a [LaraNative checkout matching your CLI](https://github.com/stackrats/laranative/tree/v0.2.0).
+Run the build from a [LaraNative checkout matching your CLI](https://github.com/stackrats/laranative/tree/v0.3.0).
 
 ```sh
 cargo run --locked -p laranative-cli -- dev-app build

@@ -22,16 +22,16 @@ Publish each distribution by hand.
   jobs.
 - **Go starter:** generate an app with `laranative new my-app --go --starter --path .` from
   the checkout. In `my-app`, run `go test ./...` with `DATABASE_URL` set to a disposable Postgres.
-- **iOS:** open Gallery with its battery-saver plugin on the simulator with
-  `laranative run ios --native-only` from `examples/gallery`. Then check it on an iPhone with a
-  build signed by the team.
+- **The phones:** start CI by hand (`gh workflow run ci.yml --ref main`), which adds updates over the air
+  and Gallery's walk-throughs on an iPhone simulator to what a push to `main` runs. Then check Gallery
+  on an iPhone with a build signed by the team.
 - **From a clean clone:** `git clone` the repository afresh and run `scripts/check` there, so
   nothing the checkout has but Git doesn't (an ignored test fixture, a generated file) hides a
   failure.
 
 ## Matching the CLI, phone and website
 
-For CLI 0.2.0, the Go tag is `go/v0.2.0` and the companion is LaraNative Dev 0.1.3.
+For CLI 0.3.0, the Go tag is `go/v0.3.0` and the companion is LaraNative Dev 0.1.4.
 Use the same tested commit for the CLI and Go tags. The commands below use the workspace
 version from the checkout. Run them from the repository root in the same shell.
 
@@ -71,7 +71,7 @@ Nine crates go up: `laranative`, `laranative-runtime`,
 and Swift package, which `laranative plugin add` adds to apps at the bridge's version. The
 examples and LaraNative Dev have `publish = false`.
 
-Once they're up, `laranative install` writes the version (`laranative-runtime = "0.2"`) rather than
+Once they're up, `laranative install` writes the version (`laranative-runtime = "0.3"`) rather than
 a path to a checkout, and `laranative new` works anywhere.
 
 ## The `laranative` command
@@ -109,7 +109,7 @@ the code is: this repository's `go/` folder.
 3. Check: `GOPROXY=direct go list -m "laranative.com/go@v$version"`. The Go module proxy and
    pkg.go.dev pick it up the first time it's fetched.
 
-`laranative install` adds `require laranative.com/go v0.2.0` to a Laravel Go app's `go.mod`, the
+`laranative install` adds `require laranative.com/go v0.3.0` to a Laravel Go app's `go.mod`, the
 crates' version, so the tag has to exist before the crates are used for Go apps.
 
 ## LaraNative Dev

@@ -29,7 +29,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 ## Connecting a phone
 
-On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.2.0 with LaraNative Dev 0.1.3. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.3.0 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
 
 1. Open LaraNative Dev on the phone and tap **Scan QR code**.
 2. Scan **Connect** in the dev console. The terminal code works inside the app too.
