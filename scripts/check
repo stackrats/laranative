@@ -37,13 +37,13 @@ skip() { printf '  \033[2mskipped: %s\033[0m\n' "$*"; }
 features="laranative-runtime/dev,laranative-runtime/tauri,laranative-runtime/library,laranative-runtime/updates"
 
 # ktlint, pinned and checked against its release's SHA-256, kept with the build output...
-KTLINT_VERSION=1.8.0
-KTLINT_SHA256=a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75
+KTLINT_VERSION=2.0.0
+KTLINT_SHA256=863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
 ktlint() {
     local tool=target/tools/ktlint-$KTLINT_VERSION
     if [[ ! -x "$tool" ]]; then
         mkdir -p target/tools
-        curl -fsSL -o "$tool.download" "https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint"
+        curl -fsSL -o "$tool.download" "https://github.com/ktlint/ktlint/releases/download/$KTLINT_VERSION/ktlint"
         echo "$KTLINT_SHA256  $tool.download" | sha256sum --check --quiet
         chmod +x "$tool.download" && mv "$tool.download" "$tool"
     fi
