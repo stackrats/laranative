@@ -41,7 +41,7 @@ func (phoneSQLite) Schemes() []string {
 func (phoneSQLite) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 	rest, ok := strings.CutPrefix(cfg.URL, "sqlite:")
 	if !ok {
-		return nil, nil, fmt.Errorf("phone sqlite: expected a sqlite: URL, got %q", cfg.URL)
+		return nil, 0, fmt.Errorf("phone sqlite: expected a sqlite: URL, got %q", cfg.URL)
 	}
 	rest = strings.TrimPrefix(rest, "//")
 	path, _, _ := strings.Cut(rest, "?")
@@ -65,12 +65,20 @@ func (phoneSQLite) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 		pool.SetMaxOpenConns(1)
 		pool.SetMaxIdleConns(1)
 		pool.SetConnMaxIdleTime(0)
+		pool.SetConnMaxLifetime(0)
 	}
 	return pool, db.SQLite, nil
 }
 
 // Code returns "": SQLite's errors have no SQLSTATE.
 func (phoneSQLite) Code(error) string { return "" }
+
+// CommitRejected says whether a COMMIT that failed certainly didn't commit: it didn't, unless
+// SQLite couldn't read or write the file.
+func (phoneSQLite) CommitRejected(err error) bool {
+	var sqliteErr sqlite3.Error
+	return errors.As(err, &sqliteErr) && sqliteErr.Code != sqlite3.ErrIoErr
+}
 
 func (phoneSQLite) Failure(err error) db.Failure {
 	var sqliteErr sqlite3.Error

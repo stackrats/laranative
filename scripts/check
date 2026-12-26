@@ -148,6 +148,15 @@ else
     for module in go examples/plugins/battery-saver/go; do
         (cd "$module" && "$go" test ./... >/dev/null) || { (cd "$module" && "$go" test ./... 2>&1 | grep -v '^?' | head -40); exit 1; }
     done
+    # What only a phone's build has, such as its SQLite, which the rest here never compiles. (It's the
+    # same Go on iOS.)
+    ndk=${NDK_HOME:-${ANDROID_NDK_HOME:-$(ls -d "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"/ndk/* 2>/dev/null | sort -V | tail -1 || true)}}
+    clang=$(ls "$ndk"/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android26-clang 2>/dev/null || true)
+    if [[ -n "$clang" ]]; then
+        (cd examples/hello-go && GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$clang" "$go" vet laranative.com/go/phone ./phone)
+    else
+        skip "LaraNative for Go as a phone builds it: no Android NDK (NDK_HOME)"
+    fi
     # Give the Go example its disposable database without overriding the Rust examples' databases.
     if [[ -n "${LARANATIVE_GO_DATABASE_URL:-}" ]]; then
         (cd examples/hello-go && DATABASE_URL="$LARANATIVE_GO_DATABASE_URL" "$go" test -count=1 ./...)

@@ -18,6 +18,9 @@ version (0.2) can change how apps are written, and says how to update in its not
   and in its background work, with nothing to add to an app: update LaraNative and build it again. If
   the build then warns that `Cargo.lock` has another version of `rustls-platform-verifier`, run the
   `cargo update` it gives.
+- **Fixed: Laravel Go apps build for phones again.** Since 0.1.1, LaraNative for Go's SQLite driver for
+  phones didn't compile, so no Laravel Go app built for Android or iOS. It also tells Laravel when a
+  commit that failed certainly didn't happen now, as Laravel's own driver does.
 
 ## 0.2.0
 
