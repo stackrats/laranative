@@ -21,3 +21,8 @@
     static void setUp(android.content.Context);
 }
 -keep,includedescriptorclasses class org.rustls.platformverifier.** { *; }
+
+# WorkManager (BackgroundWork) makes its database and its input mergers by reflection, with
+# constructors its own rules leave out: R8 took them for granted until the Android Gradle Plugin 9.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }

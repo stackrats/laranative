@@ -21,6 +21,12 @@ version (0.2) can change how apps are written, and says how to update in its not
 - **Fixed: Laravel Go apps build for phones again.** Since 0.1.1, LaraNative for Go's SQLite driver for
   phones didn't compile, so no Laravel Go app built for Android or iOS. It also tells Laravel when a
   commit that failed certainly didn't happen now, as Laravel's own driver does.
+- **Fixed: new apps build for Android with Tauri's CLI 2.12 and later.** Those give an app's Android
+  project Kotlin 2.2 and the Android Gradle Plugin 9, where LaraNative's screens didn't compile
+  ("requires Kotlin version 1.9.25"), and a release build would have closed as it opened. Android
+  projects made with an older CLI build as they did, and needn't be made again. If your own plugin's
+  `build.gradle.kts` sets `kotlinOptions`, change it to `kotlin { compilerOptions { jvmTarget = ... } }`,
+  as the battery-saver example does: Kotlin 2.2 calls the old form an error.
 
 ## 0.2.0
 
