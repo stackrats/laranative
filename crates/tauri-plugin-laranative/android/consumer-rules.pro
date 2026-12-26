@@ -14,3 +14,10 @@
 -keep class **.Rust {
     static <clinit>();
 }
+
+# HTTPS from Rust (Https): the app's library defines Https.setUp by its exact name, and calls the
+# certificate verifier, and reads what it answers, by theirs.
+-keep class com.laranative.bridge.Https {
+    static void setUp(android.content.Context);
+}
+-keep,includedescriptorclasses class org.rustls.platformverifier.** { *; }

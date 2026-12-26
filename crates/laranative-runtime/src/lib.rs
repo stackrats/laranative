@@ -29,6 +29,8 @@ mod cookies;
 mod crash;
 #[cfg(feature = "dev")]
 pub mod dev;
+#[cfg(all(feature = "laravel-rust", target_os = "android"))]
+mod https;
 #[cfg(feature = "laravel-rust")]
 mod laravel_rust;
 #[cfg(feature = "library")]

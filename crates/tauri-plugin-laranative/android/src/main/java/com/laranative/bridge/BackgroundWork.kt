@@ -37,6 +37,7 @@ class BackgroundWork(context: Context, parameters: WorkerParameters) : Worker(co
 
         if (!loadLibrary(applicationContext)) return Result.failure()
         BackgroundFunctions.context = applicationContext
+        Https.start(applicationContext)
         val failed = try {
             BackgroundRust.run(applicationContext.dataDir.absolutePath)
         } catch (error: UnsatisfiedLinkError) {

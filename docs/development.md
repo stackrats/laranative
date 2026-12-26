@@ -1488,6 +1488,7 @@ laranative run android
 | Screen templates, settings and commands (Android emulator and iPhone 17 Pro simulator, 8 December 2026) | Gallery's screens as templates make the same JSON their builders did, each screen and state compared; its walk-throughs pass on `run android --native-only` and `run ios --native-only`, the templates carried by the app. `NATIVE_APP_VERSION=0.2.0 NATIVE_APP_VERSION_CODE=2 APP_NAME="Gallery Demo"` built an APK of version 0.2.0, build 2, labelled Gallery Demo, installed over build 1000. `cargo run -- laranative:dev` served the app from its console, and `laravel laranative:plugin list` ran through Laravel's CLI. |
 | LaraNative Dev built with LaraNative, the dev console in Vue (Android emulator, 8 December 2026) | LaraNative Dev's home screen is its own Laravel app's, a template, inside it. A link that isn't a dev server's code was refused under its field; a pasted link (and one that opened the app) connected, and Gallery opened from the laptop; back from Gallery's first screen, the home screen listed the dev server as recent, and a tap opened it again; a swipe forgot it. Scan opened LaraNative's scanner; the camera refused, the screen said so with Open app settings. The dev console, Laravel Rust with Vue pages, showed the phone connecting, its taps and screens live, its webview's preview and the emulator's actions. |
 | Updates over the air (`scripts/e2e-updates`, Android 16 emulator, 24 December 2026) | Pass, for an app with Vue pages and one with React: an update arrived with the next start and stayed; one whose page broke said so, and the start after had the one before it, without downloading the broken one again; `updates revert` went back to the app's own files, and another update came after it. A release build (0.1.2, signed with the debug key) took one as well, downloading only the files that changed, and `publish` refused while the app's Rust wasn't what was released. A new build left the last one's update behind. Over HTTPS, an expired certificate and a self-signed one were refused. Not tried on iOS yet: the same Rust, with a step of CI's macOS job for it. |
+| HTTPS from an app's Rust (Android 15 and 16 emulators, 26 December 2026) | `laravel::http::client`, in a debug build and a minified release build: servers with certificates from Let's Encrypt, Google, Sectigo, SSL.com and DigiCert answered; expired, self-signed, wrong-host and untrusted ones were refused, each for its own reason, and a revoked one in the debug build, which allows plain HTTP. The release build called one in the background too, with the app closed. In 0.2.0, every one of these calls panicked. |
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
 
 ## Running it
@@ -1602,6 +1603,16 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
 - **`serde_json`'s `arbitrary_precision`.** Something in Laravel Rust's dependencies turns it
   on, and then floats inside internally tagged or flattened messages can't be read back. The dev
   protocol sends durations as whole microseconds (`duration_us`) for that reason.
+- **HTTPS from Rust needs Java on Android.** reqwest checks certificates with
+  `rustls-platform-verifier`, which panics unless it's told where Java is first, and calls a Kotlin
+  class it expects in the app. The bridge plugin does both as it starts, and before background work
+  (`Https.kt`, `laranative-runtime`'s `https.rs`), with the crate's Kotlin kept in the plugin
+  (`CertificateVerifier.kt`). Set up as the crate says, without its list of 380 hosts allowed plain
+  HTTP, it works in a debug build and calls every Let's Encrypt and Google certificate revoked in a
+  release build, which can't fetch the lists of those that are; so ours refuses only what Android says
+  is revoked. The crate, its Kotlin and `laranative-build`'s `VERIFIER` go together: when Cargo takes a
+  new version, a test fails until they do, and an app whose `Cargo.lock` has another is warned as it
+  builds.
 - **wry's Android main pipe can crash a slow phone.** Asking the webview for its URL
   (`window.url()`) times out on a busy phone, and the late answer panics inside wry. LaraNative
   Dev tracks which page is showing from page loads instead, and sends the inspector its entries in
@@ -1638,6 +1649,8 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
 
 ## Known gaps
 
+- On Android, HTTPS from an app's Rust doesn't find out that a certificate has been revoked, unless the
+  app allows plain HTTP, where certificate authorities say so. Android's own HTTPS doesn't either.
 - The tab bar, sheets, search, rows a page at a time, grids, prompts, message buttons, Markdown,
   maps, video, and the pickers, calendar, screen and store functions (8 December 2026) were tried
   on the Android emulator. Their Swift is written and hasn't been built yet: it needs the Mac.

@@ -65,6 +65,7 @@ pub fn rust_app() {
     phone_settings();
     phone_updates();
     link_plugins();
+    check_verifier();
     tauri_build::build();
 }
 
@@ -369,6 +370,50 @@ fn phone_updates_from(updates: &str, conf: &str) -> Result<String, String> {
         .ok_or("tauri.conf.json has no build number: give it a version such as 1.2.3 (`laranative version`)")?;
     let phone = updates::Phone { app: app.to_owned(), build, url: config.url, key: config.key };
     serde_json::to_string(&phone).map_err(|error| error.to_string())
+}
+
+/// What checks HTTPS certificates on Android, and its Kotlin: the versions LaraNative sets up as an
+/// app starts (`laranative-runtime`'s `https.rs`) and carries (the bridge plugin's
+/// `CertificateVerifier.kt`).
+const VERIFIER: [(&str, &str); 2] =
+    [("rustls-platform-verifier", "0.7."), ("rustls-platform-verifier-android", "0.2.")];
+
+/// Say so when the app has another version of the certificate verifier, from a `Cargo.lock` that's
+/// older than LaraNative's, or newer: it's never set up, and the first HTTPS call would panic, on
+/// Android alone.
+#[cfg(feature = "app")]
+fn check_verifier() {
+    if var("CARGO_CFG_TARGET_OS") != "android" {
+        return;
+    }
+    let native = PathBuf::from(var("CARGO_MANIFEST_DIR"));
+    let Some(lock) = native.ancestors().map(|dir| dir.join("Cargo.lock")).find(|lock| lock.is_file()) else { return };
+    println!("cargo::rerun-if-changed={}", lock.display());
+    // (One's enough to say: the crate and its Kotlin come together.)
+    if let Some((name, version)) = other_verifiers(&std::fs::read_to_string(lock).unwrap_or_default()).first() {
+        println!(
+            "cargo::warning=HTTPS calls from the app's Rust may crash on Android: Cargo.lock has {name} {version}, \
+             which this LaraNative doesn't set up. If it's an old one, run `cargo update reqwest {name}@{version}`; \
+             if it's newer, update LaraNative"
+        );
+    }
+}
+
+/// The versions of the certificate verifier in `lock`, a `Cargo.lock`, that LaraNative doesn't set up.
+fn other_verifiers(lock: &str) -> Vec<(&str, &str)> {
+    let mut lines = lock.lines();
+    let mut others = Vec::new();
+    // (Cargo writes a package's version straight after its name.)
+    while let Some(line) = lines.next() {
+        let Some(name) = line.strip_prefix("name = ").map(|name| name.trim_matches('"')) else { continue };
+        let Some((_, works)) = VERIFIER.iter().find(|(verifier, _)| *verifier == name) else { continue };
+        let version = lines.next().and_then(|line| line.strip_prefix("version = ")).unwrap_or_default();
+        let version = version.trim_matches('"');
+        if !version.starts_with(works) {
+            others.push((name, version));
+        }
+    }
+    others
 }
 
 /// The web files and views the phone app carries, from `../public` and `../resources/views`.
@@ -788,6 +833,27 @@ mod tests {
         assert!(phone_updates_from(updates, "{}").unwrap_err().contains("identifier"));
         assert!(phone_updates_from(updates, r#"{"identifier":"a.b"}"#).unwrap_err().contains("build number"));
         assert!(phone_updates_from("{}", conf).is_err());
+    }
+
+    #[test]
+    fn a_certificate_verifier_that_isnt_set_up_is_said() {
+        let lock = |version: &str, kotlin: &str| {
+            format!(
+                "[[package]]\nname = \"reqwest\"\nversion = \"0.13.5\"\ndependencies = [\n \"rustls-platform-verifier\",\n]\n\n\
+                 [[package]]\nname = \"rustls-platform-verifier\"\nversion = \"{version}\"\n\n\
+                 [[package]]\nname = \"rustls-platform-verifier-android\"\nversion = \"{kotlin}\"\n"
+            )
+        };
+        assert!(other_verifiers(&lock("0.7.1", "0.2.0")).is_empty());
+        assert_eq!(
+            other_verifiers(&lock("0.6.2", "0.1.1")),
+            [("rustls-platform-verifier", "0.6.2"), ("rustls-platform-verifier-android", "0.1.1")]
+        );
+        assert_eq!(other_verifiers(&lock("0.7.2", "0.3.0")), [("rustls-platform-verifier-android", "0.3.0")]);
+        assert!(other_verifiers("").is_empty());
+        // ...and LaraNative's own apps have the one it sets up.
+        let own = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.lock"));
+        assert!(own.is_ok_and(|own| other_verifiers(&own).is_empty() && own.contains("name = \"rustls-platform-verifier\"")));
     }
 
     #[test]

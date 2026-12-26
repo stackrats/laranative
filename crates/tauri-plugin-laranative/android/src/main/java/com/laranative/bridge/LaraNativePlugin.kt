@@ -43,6 +43,7 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
     private var activity = activity
 
     init {
+        Https.start(activity)
         // The functions every app has, and the plugins', which register theirs (NativePlugin)...
         (activity as? FragmentActivity)?.let {
             registerNativeFunctions(it)

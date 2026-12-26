@@ -17,7 +17,14 @@ exclude = ["/tests/dev_server.rs", "/tests/in_process.rs", "/tests/runtime_suite
 default = ["laravel-rust"]
 ## Run Laravel Rust applications: `ApplicationBuilder` is a `Framework`. Without it, the runtime
 ## knows nothing of any framework, and another plugs in through `backend`.
-laravel-rust = ["dep:laravel-rust", "dep:laravel-core", "laranative/laravel-rust"]
+laravel-rust = [
+    "dep:laravel-rust",
+    "dep:laravel-core",
+    "laranative/laravel-rust",
+    # Android: HTTPS from the app's Rust...
+    "dep:rustls-platform-verifier",
+    "dep:jni-for-https",
+]
 ## Run applications in other languages, as libraries with LaraNative's application interface
 ## (abi/laranative.h): `library::LibraryApp` is a `Framework`. Laravel Go's are built with
 ## laranative.com/go/phone.
@@ -89,6 +96,11 @@ tauri-plugin-deep-link = { version = "2.6", optional = true }
 [target.'cfg(target_os = "android")'.dependencies]
 # Tauri's own version, for the background work's calls between Kotlin and Rust.
 jni = { version = "0.21", optional = true }
+# What reqwest, and so Laravel's HTTP client, checks certificates with, and its version of jni. Its
+# Kotlin is in tauri-plugin-laranative, and goes with this version: they change together, with
+# laranative-build's `VERIFIER`.
+rustls-platform-verifier = { version = "0.7.1", optional = true }
+jni-for-https = { package = "jni", version = "0.22", default-features = false, optional = true }
 paranoid-android = { version = "0.2", optional = true }
 
 [target.'cfg(target_os = "ios")'.dependencies]

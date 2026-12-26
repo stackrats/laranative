@@ -12,6 +12,12 @@ version (0.2) can change how apps are written, and says how to update in its not
   starts. One that doesn't show anything is left, and the phone goes back to what it had. Off unless
   you turn it on: an app without it has none of its code, and builds as before. See
   [the guide](docs/guide/updates.md).
+- **Fixed: HTTPS from an app's Rust on Android.** Every call to an `https://` server with
+  `laravel::http::client`, and so signing in and syncing tables with one, panicked with "Expect
+  rustls-platform-verifier to be initialized". Android's own certificates are checked now, in the app
+  and in its background work, with nothing to add to an app: update LaraNative and build it again. If
+  the build then warns that `Cargo.lock` has another version of `rustls-platform-verifier`, run the
+  `cargo update` it gives.
 
 ## 0.2.0
 
