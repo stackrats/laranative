@@ -14,7 +14,7 @@ categories = ["development-tools", "command-line-utilities"]
 [dependencies]
 aws-lc-rs = { version = "1", default-features = false, features = ["non-fips", "alloc"] }
 axum = { version = "0.8", features = ["ws"] }
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 futures-util = "0.3"
 getrandom = "0.3"

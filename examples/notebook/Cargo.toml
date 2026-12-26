@@ -31,5 +31,5 @@ server = [
 ]
 
 [dev-dependencies]
-base64 = "0.22"
+base64 = "0.23"
 yrs = "0.27"
