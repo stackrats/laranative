@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -194,11 +195,16 @@ fun ScreensHost(screens: NativeScreens) {
     // underneath, with whatever page it last loaded, mustn't show through...
     ScreenTheme(top.screen) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Box(Modifier.weight(1f)) {
+            // The bar's height is the keyboard's already, when it's up: a screen's fields keep clear of
+            // the rest of it, and no more...
+            var bar by remember { mutableIntStateOf(0) }
+            val under = with(LocalDensity.current) { (if (barShows) bar else 0).toDp() }
+            Box(Modifier.weight(1f).consumeWindowInsets(PaddingValues(bottom = under))) {
                 CompositionLocalProvider(LocalOverTabBar provides barShows) { Screens(screens, top, holder) }
             }
             AnimatedVisibility(
                 visible = barShows,
+                modifier = Modifier.onSizeChanged { bar = it.height },
                 enter = expandVertically(expandFrom = Alignment.Top),
                 exit = shrinkVertically(shrinkTowards = Alignment.Top),
             ) {
@@ -529,7 +535,7 @@ private fun ScreenView(screens: NativeScreens, entry: ScreenEntry, inSheet: Bool
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (screen.optBoolean("refreshable")) {
                 PullToRefreshBox(isRefreshing = entry.refreshing, onRefresh = { screens.refresh(entry) }) {
                     Body(screens, entry)
