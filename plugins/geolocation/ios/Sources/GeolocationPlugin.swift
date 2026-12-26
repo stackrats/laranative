@@ -1,8 +1,13 @@
 import CoreLocation
 import Foundation
 import LaraNative
+import UIKit
 
-/// Where the phone is: `Geolocation.*`, with CoreLocation, asking while the app's in use.
+/// The phone moved, while the app follows it: its `timestamp`, and its `coords`.
+private let moved = "LaraNative\\Geolocation\\Moved"
+
+/// Where the phone is, and where it goes while the app's open: `Geolocation.*`, with CoreLocation,
+/// asking while the app's in use.
 final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate {
     /// Made on the main thread, which its delegate's calls come on.
     private var locations: CLLocationManager?
@@ -11,7 +16,41 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
     /// Calls waiting for a position, and when each gives up.
     private var locating: [(call: FunctionCall, deadline: Date)] = []
 
+    /// What follows the phone, while the app does: a location manager of its own, so a position
+    /// asked for meanwhile changes nothing. On the main thread.
+    private var follower: CLLocationManager?
+    /// The least time between two moves, in seconds, when the app was last told of one (by how long
+    /// the phone's been on, which no one can set), and the one it's yet to be told of.
+    private var interval: TimeInterval = 0
+    private var told: TimeInterval?
+    private var next: DispatchWorkItem?
+
     func register(_ plugin: PluginContext) {
+        plugin.function("Geolocation.Watch") { call in
+            guard hasUsageDescription("NSLocationWhenInUseUsageDescription") else {
+                call.fail(FunctionError.notInstalled("Location", plugin: "geolocation"))
+                return
+            }
+            guard CLLocationManager.locationServicesEnabled() else {
+                call.fail(FunctionError("LOCATION_DISABLED", "Turn on location services to follow your position"))
+                return
+            }
+            DispatchQueue.main.async { self.follow(call) }
+        }
+        plugin.function("Geolocation.StopWatching") { call in
+            DispatchQueue.main.async {
+                self.unfollow()
+                call.answer()
+            }
+        }
+        // While the owner's away, following rests...
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            self.follower?.stopUpdatingLocation()
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            self.follower?.startUpdatingLocation()
+        }
         plugin.function("Geolocation.CheckPermissions") { call in
             DispatchQueue.main.async { call.answer(self.permissions(self.locationManager())) }
         }
@@ -80,6 +119,55 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
         }
     }
 
+    /// Send `moved` each time the phone's gone `distance` metres, and no more often than every
+    /// `interval` milliseconds, until `unfollow`.
+    private func follow(_ call: FunctionCall) {
+        unfollow()
+        let manager = CLLocationManager()
+        guard [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else {
+            call.fail(FunctionError("PERMISSION_DENIED", "The app may not use the phone's location"))
+            return
+        }
+        manager.delegate = self
+        manager.desiredAccuracy =
+            call.bool("enableHighAccuracy") ?? true ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+        let distance = call.number("distance") ?? 0
+        manager.distanceFilter = distance > 0 ? distance : kCLDistanceFilterNone
+        manager.pausesLocationUpdatesAutomatically = false
+        interval = max(call.number("interval") ?? 1_000, 0) / 1_000
+        follower = manager
+        manager.startUpdatingLocation()
+        call.answer()
+    }
+
+    private func unfollow() {
+        follower?.stopUpdatingLocation()
+        follower?.delegate = nil
+        follower = nil
+        next?.cancel()
+        next = nil
+        told = nil
+    }
+
+    /// Tell the app the phone's at `location`: now, or once `interval` has passed since it was last
+    /// told, unless the phone's somewhere else by then.
+    private func tell(_ location: CLLocation) {
+        next?.cancel()
+        let tell = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.next = nil
+            self.told = ProcessInfo.processInfo.systemUptime
+            EventSink.send(moved, self.position(location))
+        }
+        let wait = told.map { $0 + interval - ProcessInfo.processInfo.systemUptime } ?? 0
+        if wait <= 0 {
+            tell.perform()
+        } else {
+            next = tell
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: tell)
+        }
+    }
+
     private func giveUp(before now: Date) {
         let (late, waiting) = (locating.filter { $0.deadline <= now }, locating.filter { $0.deadline > now })
         locating = waiting
@@ -109,12 +197,18 @@ final class GeolocationPlugin: NSObject, NativePlugin, CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let last = locations.last else { return }
+        if manager === follower {
+            if last.horizontalAccuracy >= 0 { tell(last) }
+            return
+        }
         let answer = position(last)
         for waiting in locating { waiting.call.answer(answer) }
         locating = []
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // One that follows the phone tries again by itself...
+        if manager === follower { return }
         // Not known yet, which CoreLocation keeps trying after...
         if (error as? CLError)?.code == .locationUnknown { return }
         for waiting in locating {

@@ -1,5 +1,5 @@
-//! Picking files with the phone's own picker, and moving and copying files within the app's
-//! storage, by native code.
+//! Picking files with the phone's own picker, showing them in its own viewer, and moving and
+//! copying files within the app's storage, by native code.
 //!
 //! In the app, Laravel's own file functions reach the same storage; these are for files native
 //! code works with, such as before sharing them.
@@ -67,6 +67,22 @@ impl Picker {
         let answer = call("File.Pick", json!({ "types": self.types, "multiple": self.multiple })).await?;
         Ok(answer.get("files").and_then(|files| serde_json::from_value(files.clone()).ok()).unwrap_or_default())
     }
+}
+
+/// Show the file at `path`, such as a PDF the app made: on Android in the owner's app for that
+/// kind of file, and on iOS in the system's own viewer, over the app, where it can be shared and
+/// printed too. The owner comes back to where they were.
+///
+/// The file is one the app keeps: in `storage/app`, in its temporary folder, or one the owner
+/// [picked](picker).
+///
+/// # Errors
+///
+/// Fails outside a native app, when there's no such file or it isn't the app's, and with the code
+/// `UNAVAILABLE` when nothing on the phone opens that kind of file: offer
+/// [`share::file`](crate::share::file) then.
+pub async fn open(path: &str) -> Result<(), Error> {
+    call("File.Open", json!({ "path": path })).await.map(|_| ())
 }
 
 /// Move `from` to `to`.

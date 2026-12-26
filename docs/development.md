@@ -19,7 +19,7 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-The CLI and phone need matching preview support. CLI 0.2.0 pairs with LaraNative Dev 0.1.3.
+The CLI and phone need matching preview support. CLI 0.3.0 pairs with LaraNative Dev 0.1.4.
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
 or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
 network. Only install a build you trust. The Play build and a local debug-signed APK use
@@ -232,7 +232,7 @@ BuildBridge's engine, and docs at laranative.com.
 
 ```
 my-app/                    a normal Laravel Rust app, still deployable to a server
-  Cargo.toml               + laranative = "0.2"
+  Cargo.toml               + laranative = "0.3"
   .env                     + the phone app's ID and version (NATIVE_APP_ID, NATIVE_APP_VERSION)
   src/app.rs               + LaraNative's service provider: its settings, and the laranative:* commands
   src/…                    handlers call laranative::dialog::alert(..), listeners get NativeEvent
@@ -382,7 +382,33 @@ laranative::calendar::event("The finale").starts(at).location("The park").add().
 laranative::system::keep_awake(true).await?;
 laranative::system::lock_orientation(laranative::system::Orientation::Portrait).await?;
 laranative::notifications::set_badge(3).await?;                                   // iOS: Android has no count to set
+laranative::file::open(&receipt).await?;                                          // the phone's own viewer
+laranative::system::privacy_screen(true).await?;                                  // FLAG_SECURE; on iOS, a cover
+laranative::device::flashlight(true).await?;
+laranative::geolocation::watch().distance(25.0).start().await?;                   // Geolocation\Moved follows
+laranative::notifications::notification(8, "Write a few lines").daily(20, 30).show().await?;
 ```
+
+- **The app being left and opened** (`System\Paused`, `System\Resumed`) is the bridge's
+  `AppWatcher` on each platform: the process's lifecycle on Android, which another app's screen
+  opened from this one, such as the camera's, stops too; and on iOS entering the background and
+  coming back, with a background task of up to 5 seconds so the app can answer `Paused`.
+- **The privacy screen** is `FLAG_SECURE` on Android, on the activity's window and its alerts', and
+  put on again as an activity is made again. iOS has nothing that stops a screenshot, so a plain
+  window covers it from the moment it stops being active.
+- **Following the phone** (`Geolocation.Watch`) is Android's `LocationManager` (its fused provider
+  from Android 12, GPS and the network's before) and a `CLLocationManager` of its own on iOS. It
+  rests in the background, so it needs no background location permission, which the stores ask
+  about.
+- **Reminders** on Android are two inexact alarms each, as Play keeps exact ones for clocks and
+  calendars: one within ten minutes, which waits while the phone's idle, and one that doesn't, but
+  that Android may take an hour over. Whichever goes off first shows it.
+- **Reminders that come round** are set one at a time on Android, again as each shows, as the
+  phone restarts, as its clock or time zone changes, and as the app starts (a force stop drops
+  them); on iOS, a `UNCalendarNotificationTrigger` that repeats.
+- **LaraNative Dev puts things back** as a preview is left: the torch, the privacy screen, the
+  screen's hold and its keeping awake, following the phone, and audio. Reminders stay, as an app's
+  would.
 
 - Picked files are copied into the app's storage (`files/picked` on Android, Application Support
   on iOS), and are the app's to keep or delete; in dev mode they're uploaded to the laptop, as a
@@ -1490,6 +1516,7 @@ laranative run android
 | Updates over the air (`scripts/e2e-updates`, Android 16 emulator, 24 December 2026, and an iPhone 17 Pro simulator with iOS 26.5, on CI, 26 December 2026) | Pass on both, for an app with Vue pages and one with React: an update arrived with the next start and stayed; one whose page broke said so, and the start after had the one before it, without downloading the broken one again; `updates revert` went back to the app's own files, and another update came after it. On Android, a release build (0.1.2, signed with the debug key) took one as well, downloading only the files that changed, and `publish` refused while the app's Rust wasn't what was released. A new build left the last one's update behind. Over HTTPS, an expired certificate and a self-signed one were refused. Not tried yet on an iPhone itself, or in a release build for iOS. |
 | HTTPS from an app's Rust (Android 15 and 16 emulators, 26 December 2026) | `laravel::http::client`, in a debug build and a minified release build: servers with certificates from Let's Encrypt, Google, Sectigo, SSL.com and DigiCert answered; expired, self-signed, wrong-host and untrusted ones were refused, each for its own reason, and a revoked one in the debug build, which allows plain HTTP. The release build called one in the background too, with the app closed. In 0.2.0, every one of these calls panicked. |
 | A Laravel Go app on Android (hello-go, Android 16 emulator, 26 December 2026) | Builds, installs and shows its page. Since 0.1.1 the phone's SQLite driver hadn't compiled, which nothing here noticed, as only a phone's build has it; `scripts/check` looks at it now, where there's an NDK. |
+| Out and about (Gallery with no WebView, Android 16 emulator, 27 December 2026) | Pass, with every walk-through of Gallery's (`scripts/e2e-gallery`): each move on the screen as the phone made it, the phone's location left alone while the app was away and followed again once it was back, how long that was, the torch lit, a black screenshot and no picture in the recent apps while it's private, and a PDF in the phone's viewer with Gallery back after it. A daily reminder showed, three minutes late, and set its next for the day after; it was set again as the app opened after a force stop, and moved with the time zone. A weekly one was set, and hasn't been waited for. |
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
 
 ## Running it
@@ -1530,8 +1557,19 @@ scripts/e2e-updates --device emulator-5554
 scripts/e2e-updates --ios <simulator UDID>    # on the Mac itself, from a checkout there
 ```
 
-CI does the iPhone's, with Vue's pages and then React's, when it's started by hand
-(`gh workflow run ci.yml --ref <branch>`), which takes over an hour.
+`scripts/e2e-gallery` builds Gallery with no WebView and goes through every flow in
+`examples/gallery/.maestro`: each kind of screen, and the phone's own features (`outside`).
+
+```sh
+scripts/e2e-gallery --device emulator-5554
+scripts/e2e-gallery --installed --flow outside   # just one, with the Gallery that's there
+scripts/e2e-gallery --ios <simulator UDID>       # on the Mac itself
+```
+
+CI goes through Gallery on an Android emulator for each push to `main`, where it also starts the
+release build of an app `laranative new` has just made. Started by hand (`gh workflow run ci.yml
+--ref <branch>`), it does the iPhone's too: Gallery, and updates over the air with Vue's pages and
+then React's, which takes over an hour.
 
 For the simulator, the Mac needs Xcode, Maestro with a JDK (`MAC_JAVA_HOME` if `java_home`
 doesn't know it) and Quest's debug build installed: `laranative run ios` in `examples/quest` there
@@ -1657,7 +1695,8 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
   app allows plain HTTP, where certificate authorities say so. Android's own HTTPS doesn't either.
 - The tab bar, sheets, search, rows a page at a time, grids, prompts, message buttons, Markdown,
   maps, video, and the pickers, calendar, screen and store functions (8 December 2026) were tried
-  on the Android emulator. Their Swift is written and hasn't been built yet: it needs the Mac.
+  on the Android emulator. CI builds their Swift, but not all of them have been tried on an iPhone or
+  its simulator.
 - Purchases connect to Google Play's Billing on the emulator, which answers that its Play Store
   has no account signed in; buying needs a signed-in Play account and products in Play Console
   (or App Store Connect, or a StoreKit configuration in Xcode). Saving to Photos needs Android 10.

@@ -401,6 +401,46 @@
     "returns": null
   },
   {
+    "case": "device.flashlight",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Device.Flashlight",
+        "parameters": {
+          "on": true
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "device.flashlight.none",
+    "answers": {
+      "Device.Flashlight": {
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "This device has no flashlight"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "Device.Flashlight",
+        "parameters": {
+          "on": false
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Device.Flashlight",
+        "code": "UNAVAILABLE",
+        "message": "This device has no flashlight"
+      }
+    }
+  },
+  {
     "case": "dialog.toast",
     "answers": {},
     "calls": [
@@ -448,6 +488,46 @@
       }
     ],
     "returns": null
+  },
+  {
+    "case": "file.open",
+    "answers": {},
+    "calls": [
+      {
+        "function": "File.Open",
+        "parameters": {
+          "path": "/data/invoice.pdf"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "file.open.unavailable",
+    "answers": {
+      "File.Open": {
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "Nothing on this phone opens it"
+        }
+      }
+    },
+    "calls": [
+      {
+        "function": "File.Open",
+        "parameters": {
+          "path": "/data/drawing.dwg"
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "File.Open",
+        "code": "UNAVAILABLE",
+        "message": "Nothing on this phone opens it"
+      }
+    }
   },
   {
     "case": "file.move",
@@ -748,6 +828,111 @@
       "coarse_location": null,
       "is_granted": false
     }
+  },
+  {
+    "case": "geolocation.watch",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "granted",
+        "coarseLocation": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.Watch",
+        "parameters": {
+          "enableHighAccuracy": true,
+          "distance": 10.0,
+          "interval": 1000
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "geolocation.watch.options",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "prompt"
+      },
+      "Geolocation.RequestPermissions": {
+        "location": "granted",
+        "coarseLocation": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.RequestPermissions",
+        "parameters": {
+          "permissions": [
+            "location",
+            "coarseLocation"
+          ]
+        }
+      },
+      {
+        "function": "Geolocation.Watch",
+        "parameters": {
+          "enableHighAccuracy": false,
+          "distance": 25.5,
+          "interval": 5000
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "geolocation.watch.denied",
+    "answers": {
+      "Geolocation.CheckPermissions": {
+        "location": "denied"
+      },
+      "Geolocation.RequestPermissions": {
+        "location": "denied"
+      }
+    },
+    "calls": [
+      {
+        "function": "Geolocation.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Geolocation.RequestPermissions",
+        "parameters": {
+          "permissions": [
+            "location",
+            "coarseLocation"
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "error": {
+        "kind": "native",
+        "function": "Geolocation.Watch",
+        "code": "PERMISSION_DENIED",
+        "message": "the app may not use the phone's location: allow it in the app's settings"
+      }
+    }
+  },
+  {
+    "case": "geolocation.stop_watching",
+    "answers": {},
+    "calls": [
+      {
+        "function": "Geolocation.StopWatching",
+        "parameters": {}
+      }
+    ],
+    "returns": null
   },
   {
     "case": "haptics.impact",
@@ -1126,6 +1311,65 @@
         "message": "the app may not show notifications: allow them in the app's settings"
       }
     }
+  },
+  {
+    "case": "notifications.show.daily",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.Show",
+        "parameters": {
+          "id": 11,
+          "title": "Write a few lines",
+          "body": null,
+          "schedule": {
+            "every": {
+              "hour": 20,
+              "minute": 30
+            }
+          }
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "notifications.show.weekly",
+    "answers": {
+      "Notifications.CheckPermissions": {
+        "permissionState": "granted"
+      }
+    },
+    "calls": [
+      {
+        "function": "Notifications.CheckPermissions",
+        "parameters": {}
+      },
+      {
+        "function": "Notifications.Show",
+        "parameters": {
+          "id": 12,
+          "title": "Put the bins out",
+          "body": null,
+          "schedule": {
+            "every": {
+              "hour": 19,
+              "minute": 0,
+              "weekday": 7
+            }
+          }
+        }
+      }
+    ],
+    "returns": null
   },
   {
     "case": "notifications.cancel",
@@ -1513,6 +1757,19 @@
         "function": "System.Orientation",
         "parameters": {
           "orientation": "portrait"
+        }
+      }
+    ],
+    "returns": null
+  },
+  {
+    "case": "system.privacy_screen",
+    "answers": {},
+    "calls": [
+      {
+        "function": "System.PrivacyScreen",
+        "parameters": {
+          "on": true
         }
       }
     ],

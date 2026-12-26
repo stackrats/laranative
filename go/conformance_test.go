@@ -194,14 +194,18 @@ var calls = map[string]func(context.Context) any{
 	"device.battery":               func(ctx context.Context) any { b, err := device.GetBattery(ctx); return value(b, err, battery) },
 	"device.battery.unknown_level": func(ctx context.Context) any { b, err := device.GetBattery(ctx); return value(b, err, battery) },
 	"device.vibrate":               func(ctx context.Context) any { return unit(device.Vibrate(ctx)) },
+	"device.flashlight":            func(ctx context.Context) any { return unit(device.Flashlight(ctx, true)) },
+	"device.flashlight.none":       func(ctx context.Context) any { return unit(device.Flashlight(ctx, false)) },
 	"dialog.toast":                 func(ctx context.Context) any { return unit(dialog.Toast(ctx, "Note saved")) },
 	"dialog.alert": func(ctx context.Context) any {
 		return unit(dialog.NewAlert("Delete the note?", "It can't be undone.").Button("Cancel").Button("Delete").ID("delete-7").Show(ctx))
 	},
-	"dialog.alert.plain": func(ctx context.Context) any { return unit(dialog.NewAlert("Saved", "Your note is safe.").Show(ctx)) },
-	"file.move":          func(ctx context.Context) any { return unit(file.Move(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
-	"file.copy":          func(ctx context.Context) any { return unit(file.Copy(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
-	"file.copy.failed":   func(ctx context.Context) any { return unit(file.Copy(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
+	"dialog.alert.plain":    func(ctx context.Context) any { return unit(dialog.NewAlert("Saved", "Your note is safe.").Show(ctx)) },
+	"file.open":             func(ctx context.Context) any { return unit(file.Open(ctx, "/data/invoice.pdf")) },
+	"file.open.unavailable": func(ctx context.Context) any { return unit(file.Open(ctx, "/data/drawing.dwg")) },
+	"file.move":             func(ctx context.Context) any { return unit(file.Move(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
+	"file.copy":             func(ctx context.Context) any { return unit(file.Copy(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
+	"file.copy.failed":      func(ctx context.Context) any { return unit(file.Copy(ctx, "/tmp/a.jpg", "/data/b.jpg")) },
 	"geolocation.current_position": func(ctx context.Context) any {
 		p, err := geolocation.CurrentPosition(ctx)
 		return value(p, err, position)
@@ -230,6 +234,12 @@ var calls = map[string]func(context.Context) any{
 		p, err := geolocation.RequestPermissions(ctx)
 		return value(p, err, permissions)
 	},
+	"geolocation.watch": func(ctx context.Context) any { return unit(geolocation.NewWatch().Start(ctx)) },
+	"geolocation.watch.options": func(ctx context.Context) any {
+		return unit(geolocation.NewWatch().Distance(25.5).Interval(5 * time.Second).HighAccuracy(false).Start(ctx))
+	},
+	"geolocation.watch.denied":   func(ctx context.Context) any { return unit(geolocation.NewWatch().Start(ctx)) },
+	"geolocation.stop_watching":  func(ctx context.Context) any { return unit(geolocation.StopWatching(ctx)) },
 	"haptics.impact":             func(ctx context.Context) any { return unit(haptics.Impact(ctx, haptics.Heavy)) },
 	"haptics.impact.soft":        func(ctx context.Context) any { return unit(haptics.Impact(ctx, haptics.Soft)) },
 	"haptics.feedback":           func(ctx context.Context) any { return unit(haptics.Feedback(ctx, haptics.Warning)) },
@@ -274,7 +284,13 @@ var calls = map[string]func(context.Context) any{
 	"notifications.show.now":    func(ctx context.Context) any { return unit(notifications.NewNotification(8, "Saved").Show(ctx)) },
 	"notifications.show.asks":   func(ctx context.Context) any { return unit(notifications.NewNotification(9, "Hello").Show(ctx)) },
 	"notifications.show.denied": func(ctx context.Context) any { return unit(notifications.NewNotification(10, "Hello").Show(ctx)) },
-	"notifications.cancel":      func(ctx context.Context) any { return unit(notifications.Cancel(ctx, 1, 2)) },
+	"notifications.show.daily": func(ctx context.Context) any {
+		return unit(notifications.NewNotification(11, "Write a few lines").Daily(20, 30).Show(ctx))
+	},
+	"notifications.show.weekly": func(ctx context.Context) any {
+		return unit(notifications.NewNotification(12, "Put the bins out").Weekly(time.Sunday, 19, 0).Show(ctx))
+	},
+	"notifications.cancel": func(ctx context.Context) any { return unit(notifications.Cancel(ctx, 1, 2)) },
 	"notifications.pending": func(ctx context.Context) any {
 		p, err := notifications.Pending(ctx)
 		return value(p, err, func(p []json.RawMessage) any { return p })
@@ -322,6 +338,7 @@ var calls = map[string]func(context.Context) any{
 	"system.lock_orientation": func(ctx context.Context) any {
 		return unit(system.LockOrientation(ctx, system.Portrait))
 	},
+	"system.privacy_screen": func(ctx context.Context) any { return unit(system.PrivacyScreen(ctx, true)) },
 	"file.pick": func(ctx context.Context) any {
 		files, err := file.NewPicker().Types("application/pdf").Multiple().Pick(ctx)
 		return value(files, err, func(files []file.Picked) any {
@@ -436,6 +453,16 @@ func push(event laranative.NativeEvent) any {
 	return map[string]any{"title": p.Title, "body": p.Body, "data": p.Data}
 }
 
+func resumed(event laranative.NativeEvent) any {
+	away, ok := system.ResumedOf(event)
+	return optional(away.Seconds(), ok)
+}
+
+func moved(event laranative.NativeEvent) any {
+	p, ok := geolocation.MovedOf(event)
+	return optional(position(p), ok)
+}
+
 var events = map[string]func(laranative.NativeEvent) any{
 	"camera.media.photo": media,
 	"camera.media.files": media,
@@ -454,6 +481,11 @@ var events = map[string]func(laranative.NativeEvent) any{
 	"network.came_online.offline":      func(e laranative.NativeEvent) any { return network.CameOnline(e) },
 	"background.is_run":                func(e laranative.NativeEvent) any { return background.IsRun(e) },
 	"background.is_run.other_event":    func(e laranative.NativeEvent) any { return background.IsRun(e) },
+	"system.resumed":                   resumed,
+	"system.resumed.other_event":       resumed,
+	"geolocation.moved":                moved,
+	"geolocation.moved.unreadable":     moved,
+	"geolocation.moved.other_event":    moved,
 }
 
 func associations(input map[string]any) links.Associations {

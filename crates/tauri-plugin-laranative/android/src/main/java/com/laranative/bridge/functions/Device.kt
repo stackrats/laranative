@@ -60,25 +60,36 @@ internal class Device(context: Context) {
         return JSONObject()
     }
 
+    /** `Device.Flashlight`: the flashlight `on`, or off. */
+    fun flashlight(parameters: JSONObject): JSONObject = torch { parameters.optBoolean("on") }
+
     /** `Device.ToggleFlashlight`: the flashlight on, or off again: whether it's `on` now. */
-    fun toggleFlashlight(): JSONObject {
+    fun toggleFlashlight(): JSONObject = torch { on -> !on }
+
+    /** Set the flashlight as [wanted] says, given whether it's on, and answer whether it's `on` now. */
+    private fun torch(wanted: (Boolean) -> Boolean): JSONObject {
         val cameras = context.getSystemService(CameraManager::class.java)
             ?: throw NativeError("UNAVAILABLE", "This phone has no flashlight")
         val camera = try {
-            cameras.cameraIdList.firstOrNull { id ->
-                cameras.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            // The one on the back, on a phone whose front camera has a flash too...
+            val lit = cameras.cameraIdList.map { it to cameras.getCameraCharacteristics(it) }
+                .filter { (_, camera) -> camera.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            val back = lit.firstOrNull { (_, camera) ->
+                camera.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
             }
+            (back ?: lit.firstOrNull())?.first
         } catch (error: CameraAccessException) {
             throw NativeError("UNAVAILABLE", "The flashlight isn't available: ${error.message}")
         } ?: throw NativeError("UNAVAILABLE", "This phone has no flashlight")
         synchronized(Device) {
+            val on = wanted(flashlight)
             try {
-                cameras.setTorchMode(camera, !flashlight)
+                cameras.setTorchMode(camera, on)
             } catch (error: CameraAccessException) {
-                throw NativeError("UNAVAILABLE", "The flashlight couldn't be toggled: ${error.message}")
+                throw NativeError("UNAVAILABLE", "The flashlight is busy: ${error.message}")
             }
-            flashlight = !flashlight
-            return JSONObject().put("on", flashlight)
+            flashlight = on
+            return JSONObject().put("on", on)
         }
     }
 

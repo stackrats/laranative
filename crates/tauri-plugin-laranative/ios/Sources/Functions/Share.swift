@@ -28,9 +28,8 @@ extension Functions {
             DispatchQueue.main.async { show(items, call) }
         }
 
-        /// `Share.File`: title, message, filePath. Only a file in the app's cache or its
-        /// `storage/app` goes: the app can't hand other apps anything else it can read, such as
-        /// its database, its keys, or its cookies.
+        /// `Share.File`: title, message, filePath. Only a file that's `shareable` goes: the app
+        /// can't hand other apps anything else it can read, such as its keys or its cookies.
         static func file(_ call: FunctionCall) throws {
             let path = call.string("filePath") ?? ""
             guard let file = shareable(path) else {
@@ -46,15 +45,14 @@ extension Functions {
         }
 
         /// `path`, as it really is (with `..` and symbolic links followed), if it's a file inside
-        /// the app's cache or its `storage/app`.
+        /// the app's cache or its `storage/app`, or one the owner picked (`File.Pick`).
         static func shareable(_ path: String) -> URL? {
-            let path = path.hasPrefix("file:") ? URL(string: path)?.path ?? "" : path
-            guard !path.isEmpty, let real = realPath(path) else { return nil }
+            guard !path.isEmpty, let real = realPath(File.path(path).path) else { return nil }
             var folder: ObjCBool = false
             guard FileManager.default.fileExists(atPath: real, isDirectory: &folder), !folder.boolValue else {
                 return nil
             }
-            let roots = [AppFolders.cache, AppFolders.storage].compactMap { realPath($0.path) }
+            let roots = [AppFolders.cache, AppFolders.storage, AppFolders.picked].compactMap { realPath($0.path) }
             guard roots.contains(where: { real.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }) else { return nil }
             return URL(fileURLWithPath: real)
         }

@@ -35,9 +35,9 @@ The app's plugins are listed under `[package.metadata.laranative]` in `native/Ca
 | `background` | Work that runs once the phone's online, even with the app closed | Built into every app; this adds its settings |
 | `scanner` | QR codes and barcodes, read with the camera | A module |
 | `biometrics` | Face ID, a fingerprint, or the phone's PIN | A module |
-| `geolocation` | Where the phone is | A module |
+| `geolocation` | Where the phone is, and where it goes | A module |
 | `haptics` | Taps and buzzes | A module |
-| `notifications` | Notifications, now or later, and badges | A module |
+| `notifications` | Notifications, now, later, or every day or week, and badges | A module |
 | `push` | Notifications from your server | A module, which brings `notifications` |
 | `maps` | Maps in native screens, on Android | A module |
 | `video` | Video in native screens, on Android | A module |
@@ -90,6 +90,35 @@ let degrees = laranative::geolocation::bearing((here.latitude, here.longitude), 
 | `permissions()`, `request_permissions()` | Whether the app may use the location, and asking for it |
 | `distance(from, to)` | Metres between two positions, along the Earth's surface |
 | `bearing(from, to)` | The compass bearing from one to the other, in degrees from north |
+| `watch()`, `stop_watching()` | Following the phone as it moves |
+
+### Following the phone
+
+```rust
+laranative::geolocation::watch().distance(25.0).start().await?;
+```
+
+Each move sends the app's listeners `geolocation::MOVED`, which `geolocation::moved(&event)` reads as a position:
+
+```rust title="src/listeners/mod.rs"
+#[listener]
+pub async fn on_native_event(event: Event<NativeEvent>) -> laravel::Result<()> {
+    if let Some(here) = laranative::geolocation::moved(&event) {
+        track::add(here).await?;
+    }
+    Ok(())
+}
+```
+
+A screen with `.reload_on(laranative::geolocation::MOVED)` follows along. `start` asks for permission first if it must.
+
+| Setting | What it does | By itself |
+| --- | --- | --- |
+| `.distance(metres)` | Says so each time the phone has gone this far. 0 is every position it has | 10 metres |
+| `.interval(duration)` | Says so no more often than this | A second |
+| `.high_accuracy(false)` | Uses the network's estimate, to within a street or so, which uses less battery | GPS |
+
+The phone is followed while the app's open, not in the background: leaving the app rests it, and coming back goes on. It stops with `stop_watching()`, or when the app closes. One watch runs at a time, so starting another takes its place.
 
 ## Haptics
 

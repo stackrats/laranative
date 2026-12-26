@@ -54,7 +54,7 @@ match laranative::contacts::phone_number().await {
 ## Permissions
 
 - **The phone's own pickers and screens need none**: files, contacts and the calendar. The app sees only what the owner picks or adds.
-- **Features that need one ask when they must**: `geolocation::current_position`, a notification's `show`, `scanner::scan` and `push::register` ask the first time. A refusal is a `PERMISSION_DENIED` error, or, for the scanner, `None`.
+- **Features that need one ask when they must**: `geolocation::current_position` and `geolocation::watch`, a notification's `show`, `scanner::scan` and `push::register` ask the first time. A refusal is a `PERMISSION_DENIED` error, or, for the scanner, `None`.
 - **The app declares what it may ask for** with `laranative plugin add`, which writes Android's permissions and what iOS says when it asks: [Modules](modules.md).
 - **`system::open_app_settings()`** opens the app's page in the phone's settings, where the owner can allow what they once refused.
 
@@ -96,9 +96,12 @@ A toast is a short message at the bottom of the screen. An alert returns once it
 let info = laranative::device::info().await?;       // name, model, platform, os_version, manufacturer, is_virtual...
 let battery = laranative::device::battery().await?; // battery_level (0 to 1), is_charging
 laranative::device::vibrate().await?;
+laranative::device::flashlight(true).await?;        // the torch, and false for off
 ```
 
 The device's details don't change while the app runs, so `info` asks once and remembers. Each is an `Option`, as a phone may not say.
+
+The torch goes off by itself when the app closes, and the camera may turn it off, as for a photo or a scan. It's an error on a device with no flash, such as most tablets.
 
 ### Sharing
 
@@ -119,6 +122,14 @@ let photos = laranative::file::picker().types(["image/*"]).multiple().pick().awa
 The phone's own file picker, for files on the phone and the cloud drives it has. Each file picked is copied into the app's storage, as a `PickedFile` with its `path`, `name`, `mime_type` and `size` in bytes, and is the app's to keep, move or delete. None picked is an empty list. In dev mode, picked files are uploaded to your computer, where the app is running.
 
 `file::move_file(from, to)` and `file::copy(from, to)` move and copy files in the app's storage.
+
+`file::open` shows one in the phone's own viewer, such as a PDF the app made:
+
+```rust
+laranative::file::open(&receipt_path).await?;
+```
+
+On Android it opens in the owner's app for that kind of file, and on iOS in the system's viewer, over the app, where it can be shared and printed too. Either way, they come back to where they were. The file is one of the app's: in `storage/app`, in its temporary folder, or one the owner picked. When nothing on an Android phone opens that kind of file, the error's code is `UNAVAILABLE`: offer `share::file` then. In dev mode, the file goes to the phone with the call, as one that's shared does.
 
 ### The clipboard
 
@@ -193,6 +204,36 @@ system::lock_orientation(Orientation::Any).await?;
 ```
 
 `keep_awake` keeps the screen on while the app's open, as a map or a timer would, until it's `false` again. `lock_orientation` holds the app upright (`Portrait`) or sideways (`Landscape`), or lets it turn again (`Any`). On iOS, holding it works in an app with no WebView; with one, the app still turns with the phone.
+
+```rust
+system::privacy_screen(true).await?;
+```
+
+`privacy_screen` keeps what the app shows private until it's `false` again, or the app closes. Turn it on as a private page opens and off as it closes, or once for the whole app.
+
+- **On Android**, screenshots, screen recordings and the list of recent apps show nothing of the app.
+- **On iOS**, no app can stop a screenshot. The app is covered in the list of recent apps, and whenever the owner is on their way out of it.
+
+### Leaving the app and coming back
+
+`system::PAUSED` arrives as the owner leaves the app, for another or for the home screen, or locks the phone. `system::RESUMED` arrives as they come back, and `system::resumed(&event)` says how long they were away:
+
+```rust title="src/listeners/mod.rs"
+#[listener]
+pub async fn on_native_event(event: Event<NativeEvent>) -> laravel::Result<()> {
+    if event.is(laranative::system::PAUSED) {
+        drafts::save().await?;
+    }
+    if laranative::system::resumed(&event).is_some_and(|away| away > Duration::from_secs(5 * 60)) {
+        vault::lock().await?;
+    }
+    Ok(())
+}
+```
+
+The phone may close the app any time after `PAUSED`, without another word, so that's when to save what isn't saved. It gives the app a few seconds for it: leave anything longer to [background work](background.md). The app opening afresh sends neither. On Android, a screen that isn't the app's own, such as the camera's, the file picker's or the browser's, counts as leaving.
+
+A screen with `.reload_on(laranative::system::RESUMED)` loads again each time the owner comes back to it.
 
 ### Audio
 

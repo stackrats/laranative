@@ -19,7 +19,8 @@ enum Functions {
         "Device.GetInfo": Device.info,
         "Device.GetBatteryInfo": Device.battery,
         "Device.Vibrate": Device.vibrate,
-        "Device.ToggleFlashlight": Device.flashlight,
+        "Device.Flashlight": Device.flashlight,
+        "Device.ToggleFlashlight": Device.toggleFlashlight,
 
         "Camera.GetPhoto": Camera.photo,
         "Camera.RecordVideo": Camera.video,
@@ -52,10 +53,12 @@ enum Functions {
 
         // The phone's own pickers and screens, which answer once the owner's done, and the app's window...
         "File.Pick": SystemUi.pickFiles(_:),
+        "File.Open": SystemUi.openFile,
         "Contacts.Pick": SystemUi.pickContact(_:),
         "Calendar.Add": SystemUi.addEvent(_:),
         "System.KeepAwake": SystemUi.keepAwake,
         "System.Orientation": SystemUi.lockOrientation,
+        "System.PrivacyScreen": PrivacyScreen.set,
 
         // ...and voice recordings, played back.
         "Audio.Play": Audio.play,
@@ -170,6 +173,12 @@ enum AppFolders {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? "app", isDirectory: true)
             .appendingPathComponent("laravel/storage/app", isDirectory: true)
+    }
+
+    /// Where the files the owner picks are kept (`File.Pick`), each in a folder of its own.
+    static var picked: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("picked", isDirectory: true)
     }
 
     /// A new file's place in the cache's `laranative/<folder>`, named by when it's made, as

@@ -4,7 +4,7 @@ description = "Gallery as a phone app: the Laravel app runs inside it, with no s
 version = "0.1.0"
 edition = "2024"
 publish = false
-metadata = { laranative = { plugins = ["battery-saver", "maps", "photos", "purchases", "review", "video"] } }
+metadata = { laranative = { plugins = ["battery-saver", "geolocation", "maps", "notifications", "photos", "purchases", "review", "video"] } }
 
 # Mobile builds load the app as a library; desktop builds run src/main.rs.
 [lib]
@@ -44,3 +44,5 @@ laranative-plugin-purchases = { path = "../../../plugins/purchases" }
 laranative-plugin-review = { path = "../../../plugins/review" }
 laranative-plugin-video = { path = "../../../plugins/video" }
 laranative-plugin-battery-saver = { path = "../../plugins/battery-saver" }
+laranative-plugin-notifications = { path = "../../../plugins/notifications" }
+laranative-plugin-geolocation = { path = "../../../plugins/geolocation" }

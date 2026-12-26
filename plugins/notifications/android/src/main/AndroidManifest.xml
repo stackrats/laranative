@@ -6,13 +6,16 @@
         <receiver
             android:name="com.laranative.plugin.notifications.ReminderReceiver"
             android:exported="false" />
-        <!-- Reschedules pending scheduled notifications after reboot or app update. -->
+        <!-- Reschedules pending notifications after a restart, an app update, or a change of the
+             phone's clock or time zone. -->
         <receiver
             android:name="com.laranative.plugin.notifications.ReminderBootReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
     </application>

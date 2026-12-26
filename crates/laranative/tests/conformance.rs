@@ -203,6 +203,12 @@ fn calls() -> Vec<(&'static str, Value, Run)> {
             }))),
         ),
         case("device.vibrate", json!({}), run!(unit(device::vibrate().await))),
+        case("device.flashlight", json!({}), run!(unit(device::flashlight(true).await))),
+        case(
+            "device.flashlight.none",
+            json!({ "Device.Flashlight": denied("UNAVAILABLE", "This device has no flashlight") }),
+            run!(unit(device::flashlight(false).await)),
+        ),
         case("dialog.toast", json!({}), run!(unit(dialog::toast("Note saved").await))),
         case(
             "dialog.alert",
@@ -217,6 +223,12 @@ fn calls() -> Vec<(&'static str, Value, Run)> {
             )),
         ),
         case("dialog.alert.plain", json!({}), run!(unit(dialog::alert("Saved", "Your note is safe.").show().await))),
+        case("file.open", json!({}), run!(unit(file::open("/data/invoice.pdf").await))),
+        case(
+            "file.open.unavailable",
+            json!({ "File.Open": denied("UNAVAILABLE", "Nothing on this phone opens it") }),
+            run!(unit(file::open("/data/drawing.dwg").await)),
+        ),
         case("file.move", json!({}), run!(unit(file::move_file("/tmp/a.jpg", "/data/b.jpg").await))),
         case("file.copy", json!({}), run!(unit(file::copy("/tmp/a.jpg", "/data/b.jpg").await))),
         case(
@@ -272,6 +284,30 @@ fn calls() -> Vec<(&'static str, Value, Run)> {
                 "is_granted": permissions.is_granted(),
             }))),
         ),
+        case(
+            "geolocation.watch",
+            json!({ "Geolocation.CheckPermissions": granted() }),
+            run!(unit(geolocation::watch().start().await)),
+        ),
+        case(
+            "geolocation.watch.options",
+            json!({
+                "Geolocation.CheckPermissions": { "location": "prompt" },
+                "Geolocation.RequestPermissions": granted(),
+            }),
+            run!(unit(
+                geolocation::watch().distance(25.5).interval(Duration::from_secs(5)).high_accuracy(false).start().await
+            )),
+        ),
+        case(
+            "geolocation.watch.denied",
+            json!({
+                "Geolocation.CheckPermissions": { "location": "denied" },
+                "Geolocation.RequestPermissions": { "location": "denied" },
+            }),
+            run!(unit(geolocation::watch().start().await)),
+        ),
+        case("geolocation.stop_watching", json!({}), run!(unit(geolocation::stop_watching().await))),
         case("haptics.impact", json!({}), run!(unit(haptics::impact(haptics::Impact::Heavy).await))),
         case("haptics.impact.soft", json!({}), run!(unit(haptics::impact(haptics::Impact::Soft).await))),
         case("haptics.feedback", json!({}), run!(unit(haptics::feedback(haptics::Feedback::Warning).await))),
@@ -357,6 +393,21 @@ fn calls() -> Vec<(&'static str, Value, Run)> {
                 "Notifications.RequestPermissions": { "permissionState": "denied" },
             }),
             run!(unit(notifications::notification(10, "Hello").show().await)),
+        ),
+        case(
+            "notifications.show.daily",
+            json!({ "Notifications.CheckPermissions": { "permissionState": "granted" } }),
+            run!(unit(notifications::notification(11, "Write a few lines").daily(20, 30).show().await)),
+        ),
+        case(
+            "notifications.show.weekly",
+            json!({ "Notifications.CheckPermissions": { "permissionState": "granted" } }),
+            run!(unit(
+                notifications::notification(12, "Put the bins out")
+                    .weekly(notifications::Weekday::Sunday, 19, 0)
+                    .show()
+                    .await
+            )),
         ),
         case("notifications.cancel", json!({}), run!(unit(notifications::cancel(&[1, 2]).await))),
         case(
@@ -446,6 +497,7 @@ fn calls() -> Vec<(&'static str, Value, Run)> {
             json!({}),
             run!(unit(system::lock_orientation(system::Orientation::Portrait).await)),
         ),
+        case("system.privacy_screen", json!({}), run!(unit(system::privacy_screen(true).await))),
         case(
             "file.pick",
             json!({ "File.Pick": { "files": [
@@ -602,6 +654,15 @@ fn push(event: &NativeEvent) -> Value {
 type EventCase = (&'static str, NativeEvent, fn(&NativeEvent) -> Value);
 
 /// What the event helpers make of events.
+/// How many seconds the owner was away, from an event.
+fn resumed(event: &NativeEvent) -> Value {
+    json!(laranative::system::resumed(event).map(|away| away.as_secs()))
+}
+
+fn moved(event: &NativeEvent) -> Value {
+    laranative::geolocation::moved(event).map_or(Value::Null, position)
+}
+
 fn events() -> Vec<EventCase> {
     use laranative::*;
     vec![
@@ -650,6 +711,11 @@ fn events() -> Vec<EventCase> {
         ("background.is_run.other_event", event(network::CHANGED, json!({})), |event| {
             json!(laranative::background::is_run(event))
         }),
+        ("system.resumed", event(system::RESUMED, json!({ "seconds": 90 })), resumed),
+        ("system.resumed.other_event", event(system::PAUSED, json!({})), resumed),
+        ("geolocation.moved", event(geolocation::MOVED, location()), moved),
+        ("geolocation.moved.unreadable", event(geolocation::MOVED, json!({ "timestamp": 1 })), moved),
+        ("geolocation.moved.other_event", event(network::CHANGED, location()), moved),
     ]
 }
 

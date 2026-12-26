@@ -261,6 +261,7 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
         EventSink.attach(invoke.parseArgs(ListenArgs::class.java).channel)
         NetworkWatcher.start(activity)
         activity.runOnUiThread {
+            AppWatcher.start()
             // What plugins kept for when Rust listens, such as the notification tap that opened the app...
             NativePlugins.listening()
             // With no web view (`--native-only`), the deep-link plugin never starts, as it starts
@@ -289,6 +290,7 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
             screens.reattach(activity)
             NativePlugins.activityChanged(activity)
         }
+        SystemUi.keepPrivate(activity.window)
         NativePlugins.resumed()
     }
 

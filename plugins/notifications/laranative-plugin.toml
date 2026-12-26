@@ -1,7 +1,7 @@
 # The notifications plugin, LaraNative's own: AlarmManager on Android, UNUserNotificationCenter on
 # iOS.
 name = "notifications"
-summary = "Notifications now or scheduled, even with the app closed"
+summary = "Notifications now, later, or every day or week, even with the app closed"
 functions = [
     "Notifications.Show",
     "Notifications.Cancel",

@@ -1,0 +1,90 @@
+# Out and about: the phone followed as it moves, a PDF in the phone's own viewer, how long the owner
+# was away, and a reminder every day. (The torch has none to light on most emulators and every
+# simulator, so it isn't switched on here.)
+appId: ${APP_ID}
+env:
+    APP_ID: ${APP_ID || 'com.laranative.gallery'}
+name: Out and about
+---
+- launchApp:
+      clearState: true
+      permissions:
+          all: allow
+- extendedWaitUntil:
+      visible: 'Gallery'
+      timeout: 60000
+- tapOn: 'About'
+- tapOn: 'Out and about'
+- extendedWaitUntil:
+      visible: 'Follow me'
+      timeout: 15000
+
+# Each move is on the screen as the phone makes it...
+- setLocation:
+      latitude: -36.8485
+      longitude: 174.7622
+- tapOn: 'Follow me'
+- extendedWaitUntil:
+      visible: '-36.8485, 174.7622'
+      timeout: 60000
+- setLocation:
+      latitude: -36.8485
+      longitude: 174.7722
+- extendedWaitUntil:
+      visible: '-36.8485, 174.7722'
+      timeout: 60000
+
+# ...and, kept private, the app's covered while the owner's away, and there when they're back.
+- tapOn: 'Keep it private'
+- pressKey: Home
+- launchApp:
+      stopApp: false
+- extendedWaitUntil:
+      visible: 'For \d+ seconds'
+      timeout: 30000
+- tapOn: 'Keep it private'
+
+# The leaflet, which the app made, over the app and gone again...
+- tapOn: 'Read the leaflet'
+- extendedWaitUntil:
+      visible: 'leaflet.*'
+      timeout: 60000
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - back
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn: 'Done|Close'
+- extendedWaitUntil:
+      visible: 'Follow me'
+      timeout: 15000
+
+# A reminder for every day, then for Mondays in its place, then none.
+- scrollUntilVisible:
+      element: 'Stop reminding me'
+- tapOn: 'Remind me'
+# (The simulator's permissions are set as the app starts, all but this one...)
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: 'Allow'
+                optional: true
+- extendedWaitUntil:
+      visible: 'Reminders set: 1.*'
+      timeout: 15000
+- tapOn: 'Every Monday'
+- tapOn: 'Remind me'
+- extendedWaitUntil:
+      visible: "You'll hear every Monday.*"
+      timeout: 15000
+- assertVisible: 'Reminders set: 1.*'
+- tapOn: 'Stop reminding me'
+- extendedWaitUntil:
+      visible: 'No reminder is set.'
+      timeout: 15000

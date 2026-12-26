@@ -14,6 +14,18 @@
 //! # }
 //! ```
 //!
+//! One can come round again too, every day or every week, at a time on the phone's own clock:
+//!
+//! ```no_run
+//! # async fn example() -> Result<(), laranative::Error> {
+//! use laranative::notifications::{Weekday, notification};
+//!
+//! notification(8, "Write a few lines").daily(20, 30).show().await?;
+//! notification(9, "Put the bins out").weekly(Weekday::Tuesday, 19, 0).show().await?;
+//! # Ok(())
+//! # }
+//! ```
+//!
 //! Tapping one sends [`TAPPED`] to the app's listeners, with the notification's `extra`: see
 //! [`tapped`]. That includes the tap that opened the app.
 //!
@@ -91,7 +103,26 @@ pub async fn unregister_for_push() -> Result<(), Error> {
 
 /// A notification with an `id` of the app's choosing, which [`cancel`] takes, and a `title`.
 pub fn notification(id: i32, title: impl Into<String>) -> Notification {
-    Notification { id, title: title.into(), body: None, at: None, extra: Value::Null }
+    Notification { id, title: title.into(), body: None, when: None, extra: Value::Null }
+}
+
+/// A day of the week, for [`Notification::weekly`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Weekday {
+    Monday = 1,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
+}
+
+/// When a notification is shown, if it isn't now.
+#[derive(Debug, Clone, Copy)]
+enum When {
+    At(SystemTime),
+    Every { weekday: Option<Weekday>, hour: u8, minute: u8 },
 }
 
 /// A notification to [`show`](Notification::show).
@@ -101,7 +132,7 @@ pub struct Notification {
     id: i32,
     title: String,
     body: Option<String>,
-    at: Option<SystemTime>,
+    when: Option<When>,
     extra: Value,
 }
 
@@ -113,13 +144,27 @@ impl Notification {
 
     /// Show it at `time` rather than now.
     pub const fn at(mut self, time: SystemTime) -> Self {
-        self.at = Some(time);
+        self.when = Some(When::At(time));
         self
     }
 
     /// Show it once `delay` has passed.
     pub fn after(self, delay: Duration) -> Self {
         self.at(SystemTime::now() + delay)
+    }
+
+    /// Show it every day at `hour` (0 to 23) and `minute`, by the clock on the phone, until it's
+    /// [cancelled](cancel): at half past eight in the evening wherever the phone is, through
+    /// daylight saving, and after the phone restarts. Showing another with the same id replaces it.
+    pub const fn daily(mut self, hour: u8, minute: u8) -> Self {
+        self.when = Some(When::Every { weekday: None, hour, minute });
+        self
+    }
+
+    /// Show it every week on `weekday`, as [`daily`](Self::daily) does every day.
+    pub const fn weekly(mut self, weekday: Weekday, hour: u8, minute: u8) -> Self {
+        self.when = Some(When::Every { weekday: Some(weekday), hour, minute });
+        self
     }
 
     /// Data for the app when the notification is tapped.
@@ -132,7 +177,8 @@ impl Notification {
     ///
     /// # Errors
     ///
-    /// Fails when permission is refused, outside a native app, or without the plugin.
+    /// Fails when permission is refused, for a time of day there isn't, outside a native app, or
+    /// without the plugin.
     pub async fn show(self) -> Result<(), Error> {
         if !is_permitted().await? && !request_permission().await? {
             return Err(Error::Native {
@@ -146,14 +192,24 @@ impl Notification {
         if !self.extra.is_null() {
             notification["extra"] = self.extra;
         }
-        if let Some(at) = self.at {
-            notification["schedule"] = json!({ "at": { "date": iso8601(at), "allowWhileIdle": true } });
+        match self.when {
+            Some(When::At(at)) => {
+                notification["schedule"] = json!({ "at": { "date": iso8601(at), "allowWhileIdle": true } });
+            }
+            Some(When::Every { weekday, hour, minute }) => {
+                let mut every = json!({ "hour": hour, "minute": minute });
+                if let Some(weekday) = weekday {
+                    every["weekday"] = json!(weekday as u8);
+                }
+                notification["schedule"] = json!({ "every": every });
+            }
+            None => {}
         }
         call("Notifications.Show", notification).await.map(|_| ())
     }
 }
 
-/// Cancel scheduled notifications by their ids.
+/// Cancel scheduled notifications by their ids, those that come round again included.
 ///
 /// # Errors
 ///
@@ -162,7 +218,8 @@ pub async fn cancel(ids: &[i32]) -> Result<(), Error> {
     call("Notifications.Cancel", json!({ "notifications": ids })).await.map(|_| ())
 }
 
-/// The notifications scheduled and not shown yet, as the plugin describes them.
+/// The notifications scheduled and not shown yet, and those that come round again, as the plugin
+/// describes them.
 ///
 /// # Errors
 ///

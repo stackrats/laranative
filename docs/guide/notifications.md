@@ -1,6 +1,6 @@
 # Notifications and push
 
-Notifications are reminders the phone shows, now or later, even with the app closed. Push notifications come from your server. This page covers both, and what happens when one's tapped.
+Notifications are reminders the phone shows, now, later, or every day or week, even with the app closed. Push notifications come from your server. This page covers both, and what happens when one's tapped.
 
 ## Notifications
 
@@ -23,15 +23,30 @@ A notification has an id of the app's choosing and a title, and shows now, or la
 
 | Function | What it does |
 | --- | --- |
-| `notifications::cancel(&[7])` | Cancels scheduled notifications, by their ids |
-| `notifications::pending()` | The notifications scheduled and not shown yet |
+| `notifications::cancel(&[7])` | Cancels scheduled notifications, by their ids, those that come round again included |
+| `notifications::pending()` | The notifications scheduled and not shown yet, and those that come round again |
 | `notifications::is_permitted()` | Whether the app may show notifications |
 | `notifications::request_permission()` | Asks the owner to let it |
 | `notifications::set_badge(3)` | Puts a count on the app's icon, or none for 0 |
 
+To save the battery, Android may show a scheduled notification up to ten minutes late, or an hour while the phone's been left alone for a long time, as overnight. Google Play keeps exact times for clocks and calendars.
+
 A badge's count is iOS's. Android shows a dot for the app's notifications by itself, with no count to set, so there `set_badge` does nothing.
 
 Quest schedules a quest's reminders as it starts: five minutes left, and time's up, which show even with the app closed.
+
+## Every day, or every week
+
+```rust
+use laranative::notifications::{Weekday, notification};
+
+notification(8, "Write a few lines").daily(20, 30).show().await?;
+notification(9, "Put the bins out").weekly(Weekday::Tuesday, 19, 0).show().await?;
+```
+
+The hour is from 0 to 23, and the time is the phone's own: half past eight in the evening wherever the phone is, through daylight saving, and after the phone restarts. It comes round until the app cancels it, and showing another with the same id replaces it, such as when the owner changes the time.
+
+A reminder set in LaraNative Dev keeps coming after the preview ends: cancel it from your app, or remove LaraNative Dev's notifications in the phone's settings.
 
 ## When one's tapped
 
@@ -131,4 +146,4 @@ LaraNative Dev can't receive your app's pushes, as they're addressed to your app
 
 ## In Laravel Go
 
-Notifications and push are both in `laranative.com/go/notifications`: `NewNotification(id, title).Body(..).After(..).Extra(..).Show(ctx)`, `Cancel`, `Pending`, `IsPermitted`, `RequestPermission`, `SetBadge`, `RegisterForPush`, `CanPush` and `UnregisterForPush`, with `TapOf(event)` and `PushOf(event)` to read their events.
+Notifications and push are both in `laranative.com/go/notifications`: `NewNotification(id, title).Body(..).After(..).Extra(..).Show(ctx)`, or with `.Daily(hour, minute)` or `.Weekly(time.Tuesday, hour, minute)` for one that comes round again, `Cancel`, `Pending`, `IsPermitted`, `RequestPermission`, `SetBadge`, `RegisterForPush`, `CanPush` and `UnregisterForPush`, with `TapOf(event)` and `PushOf(event)` to read their events.

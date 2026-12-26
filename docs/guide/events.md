@@ -121,6 +121,9 @@ Under `laranative dev`, events travel from the phone to your computer, where the
 | `microphone::RECORDED` | `microphone.Recorded` | `LaraNative\Microphone\Recorded` | The recording: `camera::media` |
 | `microphone::CANCELLED` | `microphone.Cancelled` | `LaraNative\Microphone\Cancelled` | |
 | `network::CHANGED` | `network.Changed` | `LaraNative\Network\Changed` | `connected`, and `type`, such as `wifi`: `network::came_online` |
+| `system::PAUSED` | `system.Paused` | `LaraNative\System\Paused` | |
+| `system::RESUMED` | `system.Resumed` | `LaraNative\System\Resumed` | `seconds` away: `system::resumed` |
+| `geolocation::MOVED` | `geolocation.Moved` | `LaraNative\Geolocation\Moved` | The position: `geolocation::moved` |
 | `notifications::TAPPED` | `notifications.Tapped` | `LaraNative\Notifications\NotificationTapped` | `id` and `data`: `notifications::tapped` |
 | `push::TOKEN_GENERATED` | `notifications.TokenGenerated` | `LaraNative\Push\TokenGenerated` | `token` |
 | `push::RECEIVED` | `notifications.PushReceived` | `LaraNative\Notifications\PushReceived` | `title`, `body` and `data`: `push::received` |

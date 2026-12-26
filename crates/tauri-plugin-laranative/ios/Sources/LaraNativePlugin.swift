@@ -181,7 +181,10 @@ class LaraNativePlugin: Plugin {
         invoke.resolve()
         BackgroundWork.listening()
         // What plugins kept for when Rust listens, such as the notification tap that opened the app...
-        DispatchQueue.main.async { NativePlugins.listening() }
+        DispatchQueue.main.async {
+            AppWatcher.start()
+            NativePlugins.listening()
+        }
     }
 
     /// iOS asks the person by itself the first time the app reaches the local network, showing

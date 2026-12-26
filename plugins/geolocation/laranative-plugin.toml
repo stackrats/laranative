@@ -1,11 +1,14 @@
 # The geolocation plugin, LaraNative's own: LocationManager on Android, Core Location on iOS.
 name = "geolocation"
-summary = "Where the phone is"
+summary = "Where the phone is, and where it goes while the app's open"
 functions = [
     "Geolocation.GetCurrentPosition",
+    "Geolocation.Watch",
+    "Geolocation.StopWatching",
     "Geolocation.CheckPermissions",
     "Geolocation.RequestPermissions",
 ]
+events = ["LaraNative\\Geolocation\\Moved"]
 
 [android]
 project = "android"

@@ -1,5 +1,5 @@
-// Package notifications shows notifications, now or scheduled, even with the app closed, and
-// registers for push from a server: Firebase on Android, APNs on iOS.
+// Package notifications shows notifications, now, later, or every day or week, even with the app
+// closed, and registers for push from a server: Firebase on Android, APNs on iOS.
 package notifications
 
 import (
@@ -116,7 +116,7 @@ type Notification struct {
 	id    int32
 	title string
 	body  *string
-	at    *time.Time
+	when  map[string]any
 	extra any
 }
 
@@ -129,10 +129,33 @@ func NewNotification(id int32, title string) Notification {
 func (n Notification) Body(body string) Notification { n.body = &body; return n }
 
 // At shows the notification at a time, even with the app closed.
-func (n Notification) At(at time.Time) Notification { n.at = &at; return n }
+func (n Notification) At(at time.Time) Notification {
+	n.when = map[string]any{"at": map[string]any{"date": at.UTC().Format("2006-01-02T15:04:05.000Z"), "allowWhileIdle": true}}
+	return n
+}
 
 // After shows the notification after delay.
 func (n Notification) After(delay time.Duration) Notification { return n.At(time.Now().Add(delay)) }
+
+// Daily shows the notification every day at hour (0 to 23) and minute, by the clock on the phone,
+// until it's cancelled with [Cancel]: at half past eight in the evening wherever the phone is,
+// through daylight saving, and after the phone restarts. Showing another with the same id replaces
+// it.
+func (n Notification) Daily(hour, minute int) Notification {
+	n.when = map[string]any{"every": map[string]any{"hour": hour, "minute": minute}}
+	return n
+}
+
+// Weekly shows the notification every week on weekday, as [Notification.Daily] does every day.
+func (n Notification) Weekly(weekday time.Weekday, hour, minute int) Notification {
+	// The phone counts from Monday, 1, to Sunday, 7...
+	day := int(weekday)
+	if weekday == time.Sunday {
+		day = 7
+	}
+	n.when = map[string]any{"every": map[string]any{"weekday": day, "hour": hour, "minute": minute}}
+	return n
+}
 
 // Extra is data the notification carries, which its [Tap] has.
 func (n Notification) Extra(extra any) Notification { n.extra = extra; return n }
@@ -159,20 +182,22 @@ func (n Notification) Show(ctx context.Context) error {
 	if n.extra != nil {
 		notification["extra"] = n.extra
 	}
-	if n.at != nil {
-		notification["schedule"] = map[string]any{"at": map[string]any{"date": n.at.UTC().Format("2006-01-02T15:04:05.000Z"), "allowWhileIdle": true}}
+	if n.when != nil {
+		notification["schedule"] = n.when
 	}
 	_, err = laranative.Call(ctx, "Notifications.Show", notification)
 	return err
 }
 
-// Cancel takes away the notifications with ids, shown or scheduled.
+// Cancel takes away the notifications with ids, shown or scheduled, those that come round again
+// included.
 func Cancel(ctx context.Context, ids ...int32) error {
 	_, err := laranative.Call(ctx, "Notifications.Cancel", map[string]any{"notifications": append([]int32{}, ids...)})
 	return err
 }
 
-// Pending returns the notifications scheduled and not shown yet, as the phone describes them.
+// Pending returns the notifications scheduled and not shown yet, and those that come round again, as
+// the phone describes them.
 func Pending(ctx context.Context) ([]json.RawMessage, error) {
 	answer, err := laranative.Call(ctx, "Notifications.Pending", map[string]any{})
 	if err != nil {

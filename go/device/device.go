@@ -1,4 +1,5 @@
-// Package device tells the app about the phone: its name and model, its battery, and buzzes it.
+// Package device tells the app about the phone: its name and model, its battery, and buzzes it and
+// turns its torch on.
 package device
 
 import (
@@ -81,6 +82,14 @@ func GetBattery(ctx context.Context) (Battery, error) {
 // Vibrate buzzes the phone briefly.
 func Vibrate(ctx context.Context) error {
 	_, err := laranative.Call(ctx, "Device.Vibrate", map[string]any{})
+	return err
+}
+
+// Flashlight turns the phone's torch on, or (false) off. It goes off by itself when the app closes,
+// and the camera may turn it off, as for a photo or a scan. It fails on a device with no flash, such
+// as most tablets.
+func Flashlight(ctx context.Context, on bool) error {
+	_, err := laranative.Call(ctx, "Device.Flashlight", map[string]any{"on": on})
 	return err
 }
 

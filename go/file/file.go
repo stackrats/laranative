@@ -1,5 +1,5 @@
-// Package file picks files with the phone's own picker, and moves and copies files in the app's
-// storage, such as a photo the camera took.
+// Package file picks files with the phone's own picker, shows them in its own viewer, and moves and
+// copies files in the app's storage, such as a photo the camera took.
 package file
 
 import (
@@ -9,6 +9,16 @@ import (
 
 	laranative "laranative.com/go"
 )
+
+// Open shows the file at path, such as a PDF the app made: on Android in the owner's app for that
+// kind of file, and on iOS in the system's own viewer, over the app, where it can be shared and
+// printed too. The file is one the app keeps: in storage/app, in its temporary folder, or one
+// the owner picked. It fails with the code UNAVAILABLE when nothing on the phone opens that kind of
+// file: offer share.File then.
+func Open(ctx context.Context, path string) error {
+	_, err := laranative.Call(ctx, "File.Open", map[string]any{"path": path})
+	return err
+}
 
 // Move moves the file at from to to.
 func Move(ctx context.Context, from, to string) error {

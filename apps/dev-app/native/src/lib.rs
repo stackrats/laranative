@@ -294,8 +294,12 @@ async fn start<R: Runtime>(app: AppHandle<R>, link: ConnectLink) -> Result<(), S
     // Keep secure storage scoped to this pairing, even if another project uses its IP and port.
     let storage = link.fingerprint();
     let (preview, link, socket) = reach(&app, link).await?;
+    let another = connection(&app).link.is_some();
     stop(&app);
     screen_connection(&app, serde_json::json!({ "state": "reset" })).await;
+    if another {
+        undo(&app).await;
+    }
     {
         let mut state = connection(&app);
         state.preview = Some(preview);
@@ -424,7 +428,29 @@ fn leave<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         screen_connection(&app, serde_json::json!({ "state": "reset" })).await;
+        undo(&app).await;
     });
+}
+
+/// What a dev server's app may have left the phone doing, which its own app would stop as it
+/// closed: the next one, and LaraNative Dev's own screens, start without it.
+const LEFT_ON: &[(&str, &str)] = &[
+    ("System.KeepAwake", r#"{"on":false}"#),
+    ("System.Orientation", r#"{"orientation":"any"}"#),
+    ("System.PrivacyScreen", r#"{"on":false}"#),
+    ("Device.Flashlight", r#"{"on":false}"#),
+    ("Geolocation.StopWatching", "{}"),
+    ("Audio.Stop", "{}"),
+];
+
+async fn undo<R: Runtime>(app: &AppHandle<R>) {
+    for (function, parameters) in LEFT_ON {
+        let parameters = serde_json::from_str(parameters).unwrap_or_default();
+        // A phone with no flash says so, which is as good...
+        if let Err(error) = app.native_bridge().call(function, parameters).await {
+            tracing::debug!(%error, function, "nothing to undo");
+        }
+    }
 }
 
 fn stop<R: Runtime>(app: &AppHandle<R>) {

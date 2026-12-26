@@ -2,6 +2,7 @@ package com.laranative.bridge
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -9,13 +10,18 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.OpenableColumns
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
+import com.laranative.bridge.functions.SharedFiles
 import com.laranative.bridge.functions.launch
+import com.laranative.bridge.functions.mimeType
 import com.laranative.bridge.functions.onMain
+import com.laranative.bridge.functions.pickedFolder
 import com.laranative.bridge.functions.safeFileIn
+import com.laranative.bridge.functions.shareable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -24,8 +30,9 @@ import java.io.File
  * The phone's own pickers and screens, which the owner uses and the app hears back from: the file
  * picker (`File.Pick`), the contact picker (`Contacts.Pick`), and the calendar's screen for a new
  * event (`Calendar.Add`). None needs a permission: the app sees only what the owner picks or adds.
- * And the app's window: kept awake (`System.KeepAwake`), and held upright or sideways
- * (`System.Orientation`). Each is a bridge function like any other, which waits on its own thread
+ * And another app's screen for a file (`File.Open`), and the app's own window: kept awake
+ * (`System.KeepAwake`), held upright or sideways (`System.Orientation`), and kept private
+ * (`System.PrivacyScreen`). Each is a bridge function like any other, which waits on its own thread
  * for the owner to finish.
  */
 internal class SystemUi(private val activity: FragmentActivity) {
@@ -40,6 +47,33 @@ internal class SystemUi(private val activity: FragmentActivity) {
         } catch (error: Exception) {
             throw NativeError("FILE_FAILED", "The file couldn't be copied: ${error.message}")
         }
+    }
+
+    /**
+     * `File.Open`: the file at `path`, in the owner's app for its kind, over this one. Only a file
+     * that's [shareable], which that app may read, and not change.
+     */
+    fun openFile(parameters: JSONObject): Any {
+        val path = parameters.required("path")
+        val file = shareable(activity, path)
+            ?: throw NativeError("NOT_FOUND", "There's no file of the app's to open at $path")
+        val uri = try {
+            SharedFiles.uri(activity, file)
+        } catch (error: Exception) {
+            throw NativeError("FILE_FAILED", "${file.name} couldn't be opened: ${error.message}")
+        }
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mimeType(file))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        view.clipData = ClipData.newRawUri(file.name, uri)
+        onMain {
+            try {
+                activity.startActivity(view)
+            } catch (error: ActivityNotFoundException) {
+                throw NativeError("UNAVAILABLE", "There's no app on this phone that opens ${file.name}")
+            }
+        }
+        return JSONObject()
     }
 
     /** `Contacts.Pick`: the contact picked, with its name and a phone number or an email address; none. */
@@ -113,6 +147,19 @@ internal class SystemUi(private val activity: FragmentActivity) {
         return JSONObject()
     }
 
+    /**
+     * `System.PrivacyScreen`: the app left out of screenshots, screen recordings and the list of
+     * recent apps, or let be seen again.
+     */
+    fun privacyScreen(parameters: JSONObject): Any {
+        val on = parameters.optBoolean("on")
+        onMain {
+            hidden = on
+            if (on) keepPrivate(activity.window) else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        return JSONObject()
+    }
+
     /** Show [intent]'s screen over the app, and wait for the owner to finish with it. */
     private fun result(intent: Intent): ActivityResult = answerLater { reply ->
         onMain {
@@ -125,6 +172,14 @@ internal class SystemUi(private val activity: FragmentActivity) {
     } as ActivityResult
 
     companion object {
+        /** Whether the app asked for its screens to be private (`System.PrivacyScreen`). */
+        private var hidden = false
+
+        /** Keep a new [window], the app's or an alert's, private if the app is. On the main thread. */
+        fun keepPrivate(window: Window) {
+            if (hidden) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+
         /** The file picker, for `types` (MIME types, any when there are none), one file or several. */
         fun filePicker(types: List<String>, multiple: Boolean): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -151,7 +206,7 @@ internal class SystemUi(private val activity: FragmentActivity) {
                 if (cursor.moveToFirst()) name = cursor.getString(0) ?: name
             }
             // Its own folder, so files with the same name don't meet...
-            val folder = File(context.filesDir, "picked/${System.currentTimeMillis()}-${uri.hashCode().toUInt()}")
+            val folder = File(pickedFolder(context), "${System.currentTimeMillis()}-${uri.hashCode().toUInt()}")
             folder.mkdirs()
             val file = safeFileIn(folder, name, "file")
             resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }

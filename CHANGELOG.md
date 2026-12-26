@@ -3,7 +3,7 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
-## Unreleased
+## 0.3.0
 
 LaraNative is built for Laravel Rust 0.6 and Laravel Go 0.6. Update an app's `laravel-rust` (or
 `go.laravel.com`) to 0.6 with LaraNative, following Laravel's upgrade guide for 0.5 and 0.6
@@ -20,6 +20,25 @@ a minute. `laranative new` starts from Laravel's 0.6 skeletons.
   starts. One that doesn't show anything is left, and the phone goes back to what it had. Off unless
   you turn it on: an app without it has none of its code, and builds as before. See
   [the guide](docs/guide/updates.md).
+- **Reminders that come round again.** `notification(8, "Write a few lines").daily(20, 30)`, or
+  `.weekly(Weekday::Tuesday, 19, 0)`, by the phone's own clock, until it's cancelled.
+- **Reminders on Android come closer to their time:** within ten minutes while the phone's in use, where
+  Android could take up to an hour. They're also set again as the app starts, after a force stop
+  dropped them.
+- **Following the phone as it moves.** `geolocation::watch()` sends `geolocation::MOVED` while the
+  app's open, as often as you say, and needs no background location permission.
+- **Leaving the app and coming back.** `system::PAUSED` and `system::RESUMED`, which says how long the
+  owner was away: to save a draft, ask who it is again, or fetch what's new.
+- **A privacy screen.** `system::privacy_screen(true)` keeps the app out of screenshots, recordings and
+  the list of recent apps on Android, and covers it in the list of recent apps on iOS.
+- **Opening a file.** `file::open(path)` shows a PDF, or any file of the app's, in the phone's viewer.
+- **The torch.** `device::flashlight(true)`. All six are in Laravel Go too, and in dev mode
+  they need LaraNative Dev 0.1.4.
+- **LaraNative Dev puts the phone back** as you leave a preview: the torch, the privacy screen, the
+  screen held upright or awake, following the phone, and audio all stop with it.
+- **A file the owner picked can be shared** with `share::file`, on both platforms.
+- **Fixed: the keyboard left a gap above it on Android**, as tall as the tab bar, on screens that have
+  one.
 - **Fixed: HTTPS from an app's Rust on Android.** Every call to an `https://` server with
   `laravel::http::client`, and so signing in and syncing tables with one, panicked with "Expect
   rustls-platform-verifier to be initialized". Android's own certificates are checked now, in the app

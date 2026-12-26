@@ -10,6 +10,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.laranative.bridge.EventSink
 import com.laranative.bridge.NativeError
 import com.laranative.bridge.R
+import com.laranative.bridge.SystemUi
 import com.laranative.bridge.required
 import com.laranative.bridge.string
 import org.json.JSONObject
@@ -62,7 +63,9 @@ internal class Dialogs(private val activity: Activity) {
                 alert.setItems(buttons.toTypedArray()) { _, index -> pressed(index) }
             }
             try {
-                val shown = alert.show()
+                val shown = alert.create()
+                shown.window?.let(SystemUi::keepPrivate)
+                shown.show()
                 // The labels as the app wrote them, where Material's theme would capitalise them.
                 PLACES.forEach { shown.getButton(it)?.isAllCaps = false }
             } catch (error: Exception) {

@@ -34,6 +34,7 @@ fun registerNativeFunctions(activity: FragmentActivity) {
     register("Device.GetInfo") { device.info() }
     register("Device.GetBatteryInfo") { device.battery() }
     register("Device.Vibrate") { device.vibrate() }
+    register("Device.Flashlight") { device.flashlight(it) }
     register("Device.ToggleFlashlight") { device.toggleFlashlight() }
 
     val camera = Camera(activity)
@@ -76,10 +77,12 @@ fun registerNativeFunctions(activity: FragmentActivity) {
     // The phone's own pickers and screens, which answer once the owner's done, and the app's window...
     val system = SystemUi(activity)
     register("File.Pick") { system.pickFiles(it) }
+    register("File.Open") { system.openFile(it) }
     register("Contacts.Pick") { system.pickContact(it) }
     register("Calendar.Add") { system.addEvent(it) }
     register("System.KeepAwake") { system.keepAwake(it) }
     register("System.Orientation") { system.orientation(it) }
+    register("System.PrivacyScreen") { system.privacyScreen(it) }
 
     // ...voice recordings, played back...
     register("Audio.Play") { NativeAudio.play(it) }

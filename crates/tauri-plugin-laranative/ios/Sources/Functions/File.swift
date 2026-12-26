@@ -1,8 +1,8 @@
 import Foundation
 
 extension Functions {
-    /// Moving and copying files in the app's own storage. (`File.Pick`, the phone's file picker, is
-    /// with the phone's other pickers and screens: `SystemUi`.)
+    /// Moving and copying files in the app's own storage. (`File.Pick`, the phone's file picker, and
+    /// `File.Open`, its viewer, are with the phone's other pickers and screens: `SystemUi`.)
     enum File {
         /// `File.Move`: from, to (paths). Answers success, and error when it's false.
         static func move(_ call: FunctionCall) throws {
@@ -43,7 +43,7 @@ extension Functions {
         }
 
         /// A path, or a `file:` URL, as a file URL; relative paths resolve in `storage/app`.
-        private static func path(_ path: String) -> URL {
+        static func path(_ path: String) -> URL {
             if path.hasPrefix("file:"), let url = URL(string: path), url.isFileURL { return url }
             if path.hasPrefix("/") { return URL(fileURLWithPath: path) }
             return AppFolders.storage.appendingPathComponent(path)

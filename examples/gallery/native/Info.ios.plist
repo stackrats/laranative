@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
     <!-- laranative:usage: `laranative plugin add` keeps these -->
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Gallery shows where you go, while you ask it to follow you.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Photos and videos you save go to your library.</string>
     <!-- /laranative:usage -->

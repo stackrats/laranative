@@ -6,6 +6,9 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <!-- laranative:permissions: `laranative plugin add` keeps these -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="com.android.vending.BILLING" />
     <!-- /laranative:permissions -->
     <application
@@ -14,7 +17,7 @@
         android:theme="@style/Theme.gallery_native"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
         <!-- laranative:application: `laranative plugin add` keeps these -->
-        <meta-data android:name="com.laranative.bridge.plugins" android:value="battery-saver:com.example.batterysaver.BatterySaverPlugin,maps:com.laranative.plugin.maps.MapsPlugin,photos:com.laranative.plugin.photos.PhotosPlugin,purchases:com.laranative.plugin.purchases.PurchasesPlugin,review:com.laranative.plugin.review.ReviewPlugin,video:com.laranative.plugin.video.VideoPlugin" />
+        <meta-data android:name="com.laranative.bridge.plugins" android:value="battery-saver:com.example.batterysaver.BatterySaverPlugin,geolocation:com.laranative.plugin.geolocation.GeolocationPlugin,maps:com.laranative.plugin.maps.MapsPlugin,notifications:com.laranative.plugin.notifications.NotificationsPlugin,photos:com.laranative.plugin.photos.PhotosPlugin,purchases:com.laranative.plugin.purchases.PurchasesPlugin,review:com.laranative.plugin.review.ReviewPlugin,video:com.laranative.plugin.video.VideoPlugin" />
         <!-- /laranative:application -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"

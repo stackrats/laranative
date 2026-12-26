@@ -183,6 +183,9 @@ pub const PUSH_TOKEN: &str = "LaraNative\\Push\\TokenGenerated";
 /// A push arrived while the app was open: its `title`, `body` and `data`.
 pub const PUSH_RECEIVED: &str = "LaraNative\\Notifications\\PushReceived";
 
+/// The phone moved, while the app follows it: its `timestamp`, and its `coords`.
+pub const GEOLOCATION_MOVED: &str = "LaraNative\\Geolocation\\Moved";
+
 /// The phone gave the app time in the background, as [`Background.WhenOnline`](FEATURES) asked:
 /// its listeners send what's waiting, while the app may be closed. On Android the app's own
 /// screens may not be up, so native calls that need them are unavailable.
@@ -212,6 +215,7 @@ pub const FEATURES: &[Feature] = &[
             "Device.GetInfo",
             "Device.GetBatteryInfo",
             "Device.Vibrate",
+            "Device.Flashlight",
             "Device.ToggleFlashlight",
         ],
         native: Native::Builtin,
@@ -295,8 +299,8 @@ pub const FEATURES: &[Feature] = &[
     },
     Feature {
         name: "file",
-        summary: "Picking files with the phone's own picker, and moving and copying them in the app's storage",
-        functions: &["File.Pick", "File.Move", "File.Copy"],
+        summary: "Picking files with the phone's own picker, showing them in its viewer, and moving and copying them",
+        functions: &["File.Pick", "File.Open", "File.Move", "File.Copy"],
         native: Native::Builtin,
         android_permissions: &[],
         ios_usage: &[],
@@ -335,8 +339,8 @@ pub const FEATURES: &[Feature] = &[
     },
     Feature {
         name: "system",
-        summary: "Opening the app's settings, keeping the screen awake, and holding the screen upright or sideways",
-        functions: &["System.OpenAppSettings", "System.KeepAwake", "System.Orientation"],
+        summary: "The app's settings, the screen kept awake, upright or private, and when the app is left and opened",
+        functions: &["System.OpenAppSettings", "System.KeepAwake", "System.Orientation", "System.PrivacyScreen"],
         native: Native::Builtin,
         android_permissions: &[],
         ios_usage: &[],
@@ -397,13 +401,21 @@ pub const FEATURES: &[Feature] = &[
     },
     Feature {
         name: "geolocation",
-        summary: "Where the phone is",
+        summary: "Where the phone is, and where it goes while the app's open",
         functions: &[
             "Geolocation.GetCurrentPosition",
+            "Geolocation.Watch",
+            "Geolocation.StopWatching",
             "Geolocation.CheckPermissions",
             "Geolocation.RequestPermissions",
         ],
-        native: Native::Module(Module { requires: None, events: &[], components: &[], ios: true, dev: true }),
+        native: Native::Module(Module {
+            requires: None,
+            events: &[GEOLOCATION_MOVED],
+            components: &[],
+            ios: true,
+            dev: true,
+        }),
         android_permissions: &["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"],
         ios_usage: &[("NSLocationWhenInUseUsageDescription", "Your location is saved with what you add.")],
         ios_plist: "",
@@ -471,7 +483,7 @@ pub const FEATURES: &[Feature] = &[
     },
     Feature {
         name: "notifications",
-        summary: "Notifications now or scheduled, even with the app closed",
+        summary: "Notifications now, later, or every day or week, even with the app closed",
         functions: &[
             "Notifications.Show",
             "Notifications.Cancel",

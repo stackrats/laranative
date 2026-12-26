@@ -2,7 +2,7 @@ use laravel::http::middleware::Timeout;
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 
-use crate::http::handlers::gallery;
+use crate::http::handlers::{gallery, outside};
 
 pub fn routes(route: &mut Router) {
     route.get("/", gallery::index);
@@ -49,6 +49,15 @@ pub fn routes(route: &mut Router) {
         .middleware(waiting());
     route.post("/phone/review", gallery::ask_for_rating);
     route.post("/phone/store", gallery::look_up_products);
+
+    // What the phone does while the app's in a pocket, or closed...
+    route.get("/outside", outside::index);
+    route.post("/outside/leaflet", outside::leaflet);
+    route.post("/outside/torch", outside::torch);
+    route.post("/outside/private", outside::keep_private);
+    route.post("/outside/follow", outside::follow).middleware(waiting());
+    route.post("/outside/remind", outside::remind).middleware(waiting());
+    route.post("/outside/forget", outside::forget);
 
     route.fallback(async || laravel::abort(404));
 }

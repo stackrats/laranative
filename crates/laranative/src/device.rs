@@ -75,6 +75,17 @@ pub async fn vibrate() -> Result<(), Error> {
     Ok(())
 }
 
+/// Turn the phone's torch on, or (`false`) off. It goes off by itself when the app closes, and the
+/// camera may turn it off, as for a photo or a scan.
+///
+/// # Errors
+///
+/// Returns an error outside a native app, and on a device with no flash, such as most tablets.
+pub async fn flashlight(on: bool) -> Result<(), Error> {
+    crate::call("Device.Flashlight", json!({ "on": on })).await?;
+    Ok(())
+}
+
 /// The device's answers: what it says, in `info`, as an object or as JSON text...
 fn decode<T: for<'de> Deserialize<'de>>(function: &str, result: Value) -> Result<T, Error> {
     let unexpected = |details: String| Error::UnexpectedResult { function: function.to_owned(), details };

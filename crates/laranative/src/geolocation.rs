@@ -8,12 +8,20 @@
 //! # }
 //! ```
 //!
+//! To follow it as it moves, [`watch`] it: the app's listeners hear [`MOVED`], which [`moved`]
+//! reads.
+//!
 //! The app needs the `geolocation` plugin: `laranative plugin add geolocation`.
 
-use serde::Deserialize;
-use serde_json::json;
+use std::time::Duration;
 
-use crate::{Error, call};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::{Error, NativeEvent, call};
+
+/// The phone moved, while the app [watches](watch): [`moved`] says where to.
+pub const MOVED: &str = laranative_catalog::GEOLOCATION_MOVED;
 
 /// A position, from the phone's location services.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -53,14 +61,20 @@ impl Permissions {
 /// Fails when permission is refused, location services are off, outside a native app, or
 /// without the plugin.
 pub async fn current_position() -> Result<Position, Error> {
+    allowed("Geolocation.GetCurrentPosition").await?;
+    position(true).await
+}
+
+/// The phone's permission, asked for if it hasn't been, for `function`.
+async fn allowed(function: &str) -> Result<(), Error> {
     if !permissions().await?.is_granted() && !request_permissions().await?.is_granted() {
         return Err(Error::Native {
-            function: "Geolocation.GetCurrentPosition".to_owned(),
+            function: function.to_owned(),
             code: "PERMISSION_DENIED".to_owned(),
             message: "the app may not use the phone's location: allow it in the app's settings".to_owned(),
         });
     }
-    position(true).await
+    Ok(())
 }
 
 /// The phone's position now, without asking for permission. `high_accuracy` uses GPS, which is
@@ -80,42 +94,143 @@ pub async fn position(high_accuracy: bool) -> Result<Position, Error> {
 /// # Errors
 ///
 /// As [`position`], and when no position comes in time.
-pub async fn recent_position(max_age: std::time::Duration) -> Result<Position, Error> {
+pub async fn recent_position(max_age: Duration) -> Result<Position, Error> {
     locate(true, 5_000, u64::try_from(max_age.as_millis()).unwrap_or(u64::MAX)).await
 }
 
 async fn locate(high_accuracy: bool, timeout: u64, maximum_age: u64) -> Result<Position, Error> {
-    #[derive(Deserialize)]
-    struct Answer {
-        timestamp: u64,
-        coords: Coordinates,
-    }
-    #[derive(Deserialize)]
-    struct Coordinates {
-        latitude: f64,
-        longitude: f64,
-        accuracy: f64,
-        altitude: Option<f64>,
-        speed: Option<f64>,
-        heading: Option<f64>,
-    }
-
     let function = "Geolocation.GetCurrentPosition";
     let value =
         call(function, json!({ "enableHighAccuracy": high_accuracy, "timeout": timeout, "maximumAge": maximum_age }))
             .await?;
-    let answer: Answer = serde_json::from_value(value)
+    let fix: Fix = serde_json::from_value(value)
         .map_err(|error| Error::UnexpectedResult { function: function.to_owned(), details: error.to_string() })?;
-    let coords = answer.coords;
-    Ok(Position {
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-        accuracy: coords.accuracy,
-        altitude: coords.altitude,
-        speed: coords.speed,
-        heading: coords.heading,
-        timestamp: answer.timestamp,
-    })
+    Ok(fix.into())
+}
+
+/// A position as the phone says it, in an answer or an event.
+#[derive(Deserialize)]
+struct Fix {
+    timestamp: u64,
+    coords: Coordinates,
+}
+
+#[derive(Deserialize)]
+struct Coordinates {
+    latitude: f64,
+    longitude: f64,
+    accuracy: f64,
+    altitude: Option<f64>,
+    speed: Option<f64>,
+    heading: Option<f64>,
+}
+
+impl From<Fix> for Position {
+    fn from(Fix { timestamp, coords }: Fix) -> Self {
+        Self {
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracy: coords.accuracy,
+            altitude: coords.altitude,
+            speed: coords.speed,
+            heading: coords.heading,
+            timestamp,
+        }
+    }
+}
+
+/// Following the phone as it moves, to [`start`](Watch::start): by default to within metres, and
+/// each time it's gone 10 metres.
+///
+/// ```no_run
+/// # async fn track() -> Result<(), laranative::Error> {
+/// laranative::geolocation::watch().distance(25.0).start().await?;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// Each move sends the app's listeners [`MOVED`]:
+///
+/// ```ignore
+/// #[listener]
+/// pub async fn on_native_event(event: Event<NativeEvent>) -> laravel::Result<()> {
+///     if let Some(position) = laranative::geolocation::moved(&event) {
+///         track::add(position).await?;
+///     }
+///     Ok(())
+/// }
+/// ```
+///
+/// It's followed while the app's open, not in the background: leaving the app rests it, and coming
+/// back goes on. It stops with [`stop_watching`], or when the app closes. One watch runs at a
+/// time: starting another takes its place.
+pub const fn watch() -> Watch {
+    Watch { high_accuracy: true, distance: 10.0, interval: Duration::from_secs(1) }
+}
+
+/// How to follow the phone: see [`watch`].
+#[derive(Debug, Clone, Copy)]
+#[must_use]
+pub struct Watch {
+    high_accuracy: bool,
+    distance: f64,
+    interval: Duration,
+}
+
+impl Watch {
+    /// Say so each time it's gone this many metres; 0 for every position the phone has.
+    pub const fn distance(mut self, metres: f64) -> Self {
+        self.distance = metres;
+        self
+    }
+
+    /// Say so no more often than this: every second, unless this says.
+    pub const fn interval(mut self, interval: Duration) -> Self {
+        self.interval = interval;
+        self
+    }
+
+    /// Whether to use GPS, as it does by itself; `false` for the network's estimate, to within a
+    /// street or so, which uses less battery.
+    pub const fn high_accuracy(mut self, high_accuracy: bool) -> Self {
+        self.high_accuracy = high_accuracy;
+        self
+    }
+
+    /// Start following the phone, asking for permission first if it hasn't been asked.
+    ///
+    /// # Errors
+    ///
+    /// Fails when permission is refused, location services are off, outside a native app, or
+    /// without the plugin.
+    pub async fn start(self) -> Result<(), Error> {
+        let function = "Geolocation.Watch";
+        allowed(function).await?;
+        let interval = u64::try_from(self.interval.as_millis()).unwrap_or(u64::MAX);
+        call(
+            function,
+            json!({ "enableHighAccuracy": self.high_accuracy, "distance": self.distance, "interval": interval }),
+        )
+        .await
+        .map(|_| ())
+    }
+}
+
+/// Stop following the phone. When it isn't followed, that's no failure.
+///
+/// # Errors
+///
+/// Fails outside a native app, or without the plugin.
+pub async fn stop_watching() -> Result<(), Error> {
+    call("Geolocation.StopWatching", json!({})).await.map(|_| ())
+}
+
+/// Where the phone is now, when `event` says it moved ([`MOVED`]).
+pub fn moved(event: &NativeEvent) -> Option<Position> {
+    if !event.is(MOVED) {
+        return None;
+    }
+    serde_json::from_value::<Fix>(Value::clone(&event.payload)).ok().map(Position::from)
 }
 
 /// Whether the app may use the phone's location.
@@ -176,5 +291,16 @@ mod tests {
         let bearing = bearing(wellington, auckland);
         assert!((358.0..360.0).contains(&bearing), "{bearing}");
         assert!(distance(wellington, wellington) < 0.001);
+    }
+
+    #[test]
+    fn a_move_is_read_from_its_event() {
+        let fix = json!({ "timestamp": 1_767_225_600_000_u64, "coords": {
+            "latitude": -36.875, "longitude": 174.75, "accuracy": 5.0, "speed": 1.5
+        } });
+        let position = moved(&NativeEvent { name: MOVED.to_owned(), payload: fix.clone() }).unwrap();
+        assert_eq!((position.latitude, position.speed, position.heading), (-36.875, Some(1.5), None));
+        assert_eq!(moved(&NativeEvent { name: "LaraNative\\Camera\\PhotoTaken".to_owned(), payload: fix }), None);
+        assert_eq!(moved(&NativeEvent { name: MOVED.to_owned(), payload: json!({}) }), None);
     }
 }

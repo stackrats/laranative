@@ -59,16 +59,27 @@ extension Functions {
             call.answer()
         }
 
+        /// `Device.Flashlight`: on, or off.
+        static func flashlight(_ call: FunctionCall) throws {
+            let on = call.bool("on") ?? false
+            try torch(call) { _ in on }
+        }
+
         /// `Device.ToggleFlashlight`: on if it was off, and off if it was on. Answers on: whether
         /// it's on now.
-        static func flashlight(_ call: FunctionCall) throws {
+        static func toggleFlashlight(_ call: FunctionCall) throws {
+            try torch(call) { on in !on }
+        }
+
+        /// Set the flashlight as `wanted` says, given whether it's on, and answer whether it's on now.
+        private static func torch(_ call: FunctionCall, _ wanted: (Bool) -> Bool) throws {
             guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else {
                 throw FunctionError("UNAVAILABLE", "This device has no flashlight")
             }
             do {
                 try camera.lockForConfiguration()
                 defer { camera.unlockForConfiguration() }
-                let on = camera.torchMode != .on
+                let on = wanted(camera.torchMode == .on)
                 if on {
                     try camera.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
                 } else {

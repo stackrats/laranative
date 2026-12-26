@@ -312,3 +312,54 @@ async fn the_phones_pickers_say_they_need_the_phone_in_a_browser(app: Applicatio
         });
     Ok(())
 }
+
+#[laravel::test]
+async fn out_and_about_says_where_the_phone_went_and_how_long_it_was_away(app: Application) -> laravel::Result<()> {
+    app.get("/outside").await.assert_screen(|screen| {
+        screen
+            .title("Out and about")
+            .value("follow", false)
+            .value("at", "20:30")
+            .sees("Go somewhere else, and come back")
+            .sees("Open Gallery in the app for reminders.")
+            .taps("Read the leaflet", "/outside/leaflet");
+    });
+    let screen = app.get("/outside").await;
+    assert_eq!(
+        screen.json()["reload_on"],
+        json!([laranative::geolocation::MOVED, laranative::system::RESUMED])
+    );
+
+    // The phone says it moved, twice, and that its owner came back...
+    let fix = |longitude: f64| json!({ "timestamp": 1, "coords": { "latitude": -36.8485, "longitude": longitude, "accuracy": 4.6 } });
+    for (name, payload) in [
+        (laranative::geolocation::MOVED, fix(174.7622)),
+        (laranative::geolocation::MOVED, fix(174.7631)),
+        (laranative::system::RESUMED, json!({ "seconds": 42 })),
+    ] {
+        app::http::handlers::outside::note(&laranative::NativeEvent {
+            name: name.to_owned(),
+            payload,
+        })
+        .await?;
+    }
+    app.get("/outside").await.assert_screen(|screen| {
+        screen
+            .sees("-36.8485, 174.7631")
+            .sees("2 so far, to within 5 m")
+            .sees("For 42 seconds");
+    });
+
+    // Here there's no phone to remind anyone with...
+    let asked = app
+        .post("/outside/remind")
+        .json(json!({ "often": "monday", "at": "09:00" }))
+        .await;
+    app.get("/outside")
+        .with_cookies_from(&asked)
+        .await
+        .assert_screen(|screen| {
+            screen.message("That needs the phone: open Gallery in the app.");
+        });
+    Ok(())
+}

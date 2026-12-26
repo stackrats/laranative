@@ -195,5 +195,77 @@
       "payload": {}
     },
     "returns": false
+  },
+  {
+    "case": "system.resumed",
+    "event": {
+      "name": "LaraNative\\System\\Resumed",
+      "payload": {
+        "seconds": 90
+      }
+    },
+    "returns": 90
+  },
+  {
+    "case": "system.resumed.other_event",
+    "event": {
+      "name": "LaraNative\\System\\Paused",
+      "payload": {}
+    },
+    "returns": null
+  },
+  {
+    "case": "geolocation.moved",
+    "event": {
+      "name": "LaraNative\\Geolocation\\Moved",
+      "payload": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "returns": {
+      "latitude": -36.875,
+      "longitude": 174.75,
+      "accuracy": 12.5,
+      "altitude": 30.25,
+      "speed": null,
+      "heading": 90.0,
+      "timestamp": 1767225600000
+    }
+  },
+  {
+    "case": "geolocation.moved.unreadable",
+    "event": {
+      "name": "LaraNative\\Geolocation\\Moved",
+      "payload": {
+        "timestamp": 1
+      }
+    },
+    "returns": null
+  },
+  {
+    "case": "geolocation.moved.other_event",
+    "event": {
+      "name": "LaraNative\\Network\\Changed",
+      "payload": {
+        "timestamp": 1767225600000,
+        "coords": {
+          "latitude": -36.875,
+          "longitude": 174.75,
+          "accuracy": 12.5,
+          "altitude": 30.25,
+          "speed": null,
+          "heading": 90.0
+        }
+      }
+    },
+    "returns": null
   }
 ]

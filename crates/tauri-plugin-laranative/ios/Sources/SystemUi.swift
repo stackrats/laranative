@@ -1,13 +1,14 @@
 import ContactsUI
 import EventKit
 import EventKitUI
+import QuickLook
 import UIKit
 import UniformTypeIdentifiers
 
 /// The phone's own pickers and screens, which the owner uses and the app hears back from: the file
 /// picker (`File.Pick`), the contact picker (`Contacts.Pick`), and the calendar's screen for a new
 /// event (`Calendar.Add`). None needs a permission: the app sees only what the owner picks or adds.
-/// And the screen: kept awake (`System.KeepAwake`), and held upright or sideways
+/// And iOS's own viewer, for a file of the app's (`File.Open`), and the screen: kept awake (`System.KeepAwake`), and held upright or sideways
 /// (`System.Orientation`). Each is a function in the registry, like any other, which answers once
 /// the owner's done.
 final class SystemUi: NSObject {
@@ -47,6 +48,22 @@ final class SystemUi: NSObject {
         picking?.answer(["files": [Any]()])
         picking = call
         if !present(picker, for: call) { picking = nil }
+    }
+
+    /// `File.Open`: the file at `path`, in iOS's own viewer, over the app. Only a file that's
+    /// `shareable`: the owner can send it on from there.
+    static func openFile(_ call: FunctionCall) throws {
+        let path = try call.required("path")
+        guard let file = Functions.Share.shareable(path) else {
+            throw FunctionError("NOT_FOUND", "There's no file of the app's to open at \(path)")
+        }
+        DispatchQueue.main.async {
+            guard QLPreviewController.canPreview(file as NSURL) else {
+                call.fail(FunctionError("UNAVAILABLE", "iOS can't show \(file.lastPathComponent)"))
+                return
+            }
+            if Self.shared.present(FileViewer(file), for: call) { call.answer() }
+        }
     }
 
     /// `Contacts.Pick`: the contact picker, for a phone number or an email address.
@@ -134,16 +151,35 @@ final class SystemUi: NSObject {
     /// and size, as `laranative::file::PickedFile` reads them.
     private static func keep(_ url: URL) throws -> [String: Any] {
         let files = FileManager.default
-        let support = try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         // Its own folder, so files with the same name don't meet...
-        let folder = support.appendingPathComponent(
-            "picked/\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        let folder = AppFolders.picked.appendingPathComponent(
+            "\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         let kept = folder.appendingPathComponent(url.lastPathComponent)
         try files.copyItem(at: url, to: kept)
         let size = (try? files.attributesOfItem(atPath: kept.path)[.size] as? NSNumber)?.int64Value ?? 0
         let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         return ["path": kept.path, "name": url.lastPathComponent, "mime_type": mime, "size": size]
+    }
+}
+
+/// iOS's viewer, showing one file.
+private final class FileViewer: QLPreviewController, QLPreviewControllerDataSource {
+    private let file: URL
+
+    init(_ file: URL) {
+        self.file = file
+        super.init(nibName: nil, bundle: nil)
+        dataSource = self
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("It's made with a file") }
+
+    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+
+    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+        file as NSURL
     }
 }
 

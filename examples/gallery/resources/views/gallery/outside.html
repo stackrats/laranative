@@ -1,0 +1,31 @@
+{% extends "layouts.screen" %}
+
+{% block title %}Out and about{% endblock %}
+
+{% block body %}
+    {# The phone moved, or its owner came back to the app: the screen loads again to say so. #}
+    {% for event in changes %}
+    <reload-on event="{{ event }}" />
+    {% endfor %}
+    <section title="Where you go" footer="While Gallery's open: leaving it rests this, and coming back goes on.">
+        <toggle name="follow" checked="{{ follow }}" submit="/outside/follow">Follow me</toggle>
+        {% if place %}
+        <item key="place" icon="pin" subtitle="{{ place.moves }} so far, to within {{ place.accuracy }} m">{{ place.at }}</item>
+        {% endif %}
+    </section>
+    <section title="While you're out">
+        <toggle name="torch" checked="{{ torch }}" submit="/outside/torch">Torch</toggle>
+        <toggle name="private" checked="{{ private }}" submit="/outside/private" subtitle="Out of screenshots and the recent apps">Keep it private</toggle>
+        <item icon="note" subtitle="A PDF, in the phone's own viewer" submit="/outside/leaflet">Read the leaflet</item>
+        <item key="away" icon="clock" subtitle="{{ away or 'Go somewhere else, and come back' }}">When you were last away</item>
+    </section>
+    <section title="Reminders" footer="{{ reminders }}">
+        <segmented name="often" value="day">
+            <choice value="day">Every day</choice>
+            <choice value="monday">Every Monday</choice>
+        </segmented>
+        <date name="at" label="At" time value="20:30"/>
+    </section>
+    <button full-width submit="/outside/remind">Remind me</button>
+    <button plain full-width submit="/outside/forget">Stop reminding me</button>
+{% endblock %}

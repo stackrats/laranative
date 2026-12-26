@@ -52,6 +52,9 @@ internal class Files(private val context: Context) {
 /** Laravel's `storage` folder: the runtime runs the app from `laravel`, in the app's data folder. */
 internal fun storage(context: Context) = File(context.dataDir, "laravel/storage")
 
+/** Where the files the owner picks are kept (`File.Pick`), each in a folder of its own. */
+internal fun pickedFolder(context: Context) = File(context.filesDir, "picked")
+
 /** [path], with a relative one in `storage/app`. */
 internal fun resolve(context: Context, path: String): File =
     File(path).takeIf { it.isAbsolute } ?: File(storage(context), "app/$path")

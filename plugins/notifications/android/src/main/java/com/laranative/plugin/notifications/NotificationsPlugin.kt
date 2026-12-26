@@ -9,10 +9,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Notifications now or scheduled, even with the app closed: `Notifications.*`, with the phone's
- * AlarmManager and notifications ([Reminders]). A tap on one opens the app, and is sent as
- * `LaraNative\Notifications\NotificationTapped` once Rust listens, with the `extra` it was shown
- * with.
+ * Notifications now, later, or every day or week, even with the app closed: `Notifications.*`,
+ * with the phone's AlarmManager and notifications ([Reminders]). A tap on one opens the app, and is
+ * sent as `LaraNative\Notifications\NotificationTapped` once Rust listens, with the `extra` it was
+ * shown with.
  */
 class NotificationsPlugin : NativePlugin {
     private lateinit var plugin: PluginContext
@@ -20,6 +20,8 @@ class NotificationsPlugin : NativePlugin {
 
     override fun register(plugin: PluginContext) {
         this.plugin = plugin
+        // Stopping the app in the phone's settings takes its alarms: opening it sets them again.
+        reminders.rescheduleAll()
         plugin.function("Notifications.Show") { parameters ->
             reminders.show(parameters)
             JSONObject()

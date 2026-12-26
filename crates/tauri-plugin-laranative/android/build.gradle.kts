@@ -77,4 +77,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     // Back in a sheet goes back in it first (BackHandler).
     implementation("androidx.activity:activity-compose:1.10.1")
+    // Whether the app's open or the owner left it (AppWatcher).
+    implementation("androidx.lifecycle:lifecycle-process:2.10.0")
 }

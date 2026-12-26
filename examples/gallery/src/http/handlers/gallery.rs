@@ -297,7 +297,7 @@ pub async fn phone(session: Session) -> laravel::Result<Screen> {
 }
 
 /// Say what came of a call to the phone: `done`, or why it didn't.
-fn told(session: &Session, result: Result<impl Sized, laranative::Error>, done: &str) {
+pub(super) fn told(session: &Session, result: Result<impl Sized, laranative::Error>, done: &str) {
     match result {
         Ok(_) if done.is_empty() => {}
         Ok(_) => session.flash("status", done),
@@ -361,7 +361,7 @@ pub async fn add_to_calendar(session: Session) -> Redirect {
 }
 
 /// A switch on the phone screen, as it was switched: `name` in what it sent.
-fn switched(request: &Request, name: &str) -> laravel::Result<bool> {
+pub(super) fn switched(request: &Request, name: &str) -> laravel::Result<bool> {
     let values: Map<String, Value> = request.json()?;
     Ok(values.get(name).and_then(Value::as_bool).unwrap_or(false))
 }

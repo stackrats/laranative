@@ -135,25 +135,25 @@ var All = []laravel.Listener{
 | `laranative.com/go/account` | `SignIn`, `Current`, `SignOut`, and on the server `IssueToken`, `TokenUser`, `RevokeToken`, `RevokeAll`, `Migrate` |
 | `laranative.com/go/tables` | `Keep`, `ChangedHere`, `Watch`, `Sync`, `IsWaiting`, `Listener`, `Migrate`, and on the server `Table(..).OwnedBy(..).Columns(..).Sync(r)` |
 | `laranative.com/go/dialog` | `Toast`, `NewAlert(..).Button(..).ID(..).Show(ctx)` |
-| `laranative.com/go/device` | `GetInfo`, `GetBattery`, `Vibrate` |
+| `laranative.com/go/device` | `GetInfo`, `GetBattery`, `Vibrate`, `Flashlight` |
 | `laranative.com/go/camera` | `TakePhoto`, `RecordVideo`, `Pick`, `MediaOf(event)` |
 | `laranative.com/go/microphone` | `Start`, `Stop`, `Pause`, `Resume`, `Status`, `Level` |
 | `laranative.com/go/audio` | `Play`, `Stop` |
 | `laranative.com/go/share` | `URL`, `File` |
-| `laranative.com/go/file` | `NewPicker().Types(..).Multiple().Pick(ctx)`, `Move`, `Copy` |
+| `laranative.com/go/file` | `NewPicker().Types(..).Multiple().Pick(ctx)`, `Open`, `Move`, `Copy` |
 | `laranative.com/go/clipboard` | `Write`, `Read` |
 | `laranative.com/go/contacts` | `PhoneNumber`, `Email` |
 | `laranative.com/go/calendar` | `NewEvent(title).Starts(..).Location(..).Add(ctx)` |
 | `laranative.com/go/browser` | `Open`, `OpenInApp`, `OpenAuth` |
 | `laranative.com/go/network` | `GetStatus`, `CameOnline(event)` |
 | `laranative.com/go/securestorage` | `Set`, `Get`, `Delete` |
-| `laranative.com/go/system` | `OpenAppSettings`, `KeepAwake`, `LockOrientation` |
+| `laranative.com/go/system` | `OpenAppSettings`, `KeepAwake`, `LockOrientation`, `PrivacyScreen`, `ResumedOf(event)` |
 | `laranative.com/go/background` | `WhenOnline`, `IsRun(event)` |
 | `laranative.com/go/scanner` | `Scan`, `Cancel` |
 | `laranative.com/go/biometrics` | `GetStatus`, `NewPrompt(reason).Title(..).Authenticate(ctx)` |
-| `laranative.com/go/geolocation` | `CurrentPosition`, `Locate`, `RecentPosition`, `GetPermissions`, `RequestPermissions`, `Distance`, `Bearing` |
+| `laranative.com/go/geolocation` | `CurrentPosition`, `Locate`, `RecentPosition`, `GetPermissions`, `RequestPermissions`, `Distance`, `Bearing`, `NewWatch().Distance(..).Start(ctx)`, `StopWatching`, `MovedOf(event)` |
 | `laranative.com/go/haptics` | `Impact`, `Feedback`, `Selection`, `Vibrate` |
-| `laranative.com/go/notifications` | `NewNotification(id, title).Body(..).After(..).Show(ctx)`, `Cancel`, `Pending`, `SetBadge`, `TapOf(event)`, and client-side push registration: `RegisterForPush`, `CanPush`, `UnregisterForPush`, `PushOf(event)` |
+| `laranative.com/go/notifications` | `NewNotification(id, title).Body(..).After(..).Show(ctx)`, `.Daily(..)` and `.Weekly(..)`, `Cancel`, `Pending`, `SetBadge`, `TapOf(event)`, and client-side push registration: `RegisterForPush`, `CanPush`, `UnregisterForPush`, `PushOf(event)` |
 | `laranative.com/go/push` | Server-side push (FCM and APNs): `ShareToken`, `KeepTokenFrom`, `ForgetTokensFrom`, `ForgetUser`, `NewMessage`, `Send`, `Migrate`, `Channel` |
 | `laranative.com/go/photos` | `Save` |
 | `laranative.com/go/review` | `Request` |

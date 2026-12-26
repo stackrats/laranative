@@ -11,8 +11,8 @@ private let extraKey = "laranative.extra"
 private let tapped = "LaraNative\\Notifications\\NotificationTapped"
 private let pushReceived = "LaraNative\\Notifications\\PushReceived"
 
-/// Notifications now or scheduled, even with the app closed: `Notifications.*`, with the phone's
-/// notification centre. This is its delegate from the app's start, so the tap that opened the app
+/// Notifications now, later, or every day or week, even with the app closed: `Notifications.*`, with
+/// the phone's notification centre. This is its delegate from the app's start, so the tap that opened the app
 /// comes too, once Rust listens.
 ///
 /// There's one notification centre to answer, so pushes that arrive or are tapped come here too,
@@ -71,8 +71,9 @@ final class NotificationsPlugin: NSObject, NativePlugin, UNUserNotificationCente
         taps = []
     }
 
-    /// Show a notification now, or at `schedule.at.date` (as JavaScript writes a date), with its
-    /// `id`, `title`, `body` and `extra`, which a tap brings back.
+    /// Show a notification now, at `schedule.at.date` (as JavaScript writes a date), or each time
+    /// `schedule.every` comes round, with its `id`, `title`, `body` and `extra`, which a tap brings
+    /// back.
     private func show(_ call: FunctionCall) {
         let parameters = call.parameters
         guard let id = (parameters["id"] as? NSNumber)?.intValue else {
@@ -92,8 +93,14 @@ final class NotificationsPlugin: NSObject, NativePlugin, UNUserNotificationCente
         content.userInfo = info
 
         var trigger: UNNotificationTrigger?
-        if let schedule = parameters["schedule"] as? [String: Any],
-            let atObject = schedule["at"] as? [String: Any],
+        let schedule = parameters["schedule"] as? [String: Any]
+        if let every = schedule?["every"] as? [String: Any] {
+            guard let time = timeOfDay(every) else {
+                call.fail(FunctionError.invalid("schedule.every isn't a time of day there is"))
+                return
+            }
+            trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        } else if let atObject = schedule?["at"] as? [String: Any],
             let rawDate = atObject["date"], !(rawDate is NSNull)
         {
             guard let date = rawDate as? String, let at = parseDate(date) else {
@@ -179,6 +186,21 @@ private func parseDate(_ text: String) -> Date? {
     if let date = formatter.date(from: text) { return date }
     formatter.formatOptions = [.withInternetDateTime]
     return formatter.date(from: text)
+}
+
+/// The time of day `hour` and `minute` are, by the clock on the phone, on `weekday` (Monday is 1,
+/// and Sunday 7) or every day without one: nil when there's no such time.
+private func timeOfDay(_ every: [String: Any]) -> DateComponents? {
+    guard let hour = (every["hour"] as? NSNumber)?.intValue, (0...23).contains(hour),
+        let minute = (every["minute"] as? NSNumber)?.intValue, (0...59).contains(minute)
+    else { return nil }
+    var time = DateComponents(hour: hour, minute: minute)
+    if let weekday = (every["weekday"] as? NSNumber)?.intValue {
+        guard (1...7).contains(weekday) else { return nil }
+        // iOS counts from Sunday, 1...
+        time.weekday = weekday % 7 + 1
+    }
+    return time
 }
 
 @_cdecl("laranative_plugin_notifications")

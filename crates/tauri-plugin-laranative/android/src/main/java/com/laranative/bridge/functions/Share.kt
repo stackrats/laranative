@@ -30,10 +30,9 @@ internal class Share(private val activity: Activity) {
     }
 
     /**
-     * `Share.File`: the file at `filePath`, with `title` and `message`. Only a file in the app's
-     * cache or its `storage/app` can be shared, checked once its path is canonical, so neither `..`
-     * nor a symbolic link leads anywhere else. Other apps read it through [SharedFiles], which
-     * serves LaraNative's folder of the cache; a file from elsewhere is shared through a copy there.
+     * `Share.File`: the file at `filePath`, with `title` and `message`. Only a file that's
+     * [shareable] can be shared. Other apps read it through [SharedFiles], which serves LaraNative's
+     * folder of the cache; a file from elsewhere is shared through a copy there.
      */
     fun file(parameters: JSONObject): JSONObject {
         val path =
@@ -68,12 +67,14 @@ internal class Share(private val activity: Activity) {
 }
 
 /**
- * The file at [path], canonical, if it's one the app may share: in its cache, or in Laravel's
- * `storage/app`. Null for anything else, or for a file that isn't there.
+ * The file at [path], canonical, if it's one the app may show other apps: in its cache, in
+ * Laravel's `storage/app`, or one the owner picked (`File.Pick`). Null for anything else, or for a
+ * file that isn't there. It's checked once its path is canonical, so neither `..` nor a symbolic
+ * link leads anywhere else.
  */
 internal fun shareable(context: Context, path: String): File? {
     val file = resolve(context, path).canonicalFile
-    val roots = listOf(context.cacheDir, File(storage(context), "app")).map { it.canonicalFile }
+    val roots = listOf(context.cacheDir, File(storage(context), "app"), pickedFolder(context)).map { it.canonicalFile }
     return file.takeIf { it.isFile && roots.any { root -> it.startsWith(root) } }
 }
 
