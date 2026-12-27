@@ -227,9 +227,15 @@ jobs:
                   # (Until it's there, adb says so and fails...)
                   for _ in $(seq 200); do
                       booted=$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') || true
-                      [[ "$booted" == 1 ]] && exit 0
+                      [[ "$booted" == 1 ]] && break
                       sleep 3
                   done
+                  if [[ "$booted" == 1 ]]; then
+                      # (Slow as it is just after it starts, Android would say over the app that its own
+                      # System UI isn't responding...)
+                      "$ANDROID_HOME/platform-tools/adb" shell settings put global hide_error_dialogs 1
+                      exit 0
+                  fi
                   tail -50 "$RUNNER_TEMP/emulator.log"
                   exit 1
 
