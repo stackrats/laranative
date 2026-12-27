@@ -58,6 +58,8 @@ final class ScreenEntry: ObservableObject, Identifiable, Hashable {
     /// A save on its way, which the screen doesn't wait on, and the one to send once it's answered.
     var saving = false
     var saveAgain: [String: Any]?
+    /// The native events the app's handled while the screen was busy.
+    var missed: Set<String> = []
     /// Standing in for a screen that's on its way: a tab's first, or a sheet's, which show as
     /// they're asked for. The app's answer takes its place.
     var placeholder = false
@@ -452,6 +454,7 @@ final class NativeScreens: ObservableObject {
         let source = find(from) ?? sheet.last ?? stack[stack.count - 1]
         source.busy = false
         saved(source)
+        catchUp(source)
 
         // A section's next rows, added to it where it is...
         if navigation == "more" {
@@ -621,6 +624,7 @@ final class NativeScreens: ObservableObject {
         entry.loadingMore = nil
         entry.finishRefreshing()
         saved(entry)
+        catchUp(entry)
         if entry.placeholder, sheet.contains(entry) {
             // A sheet whose screen didn't come closes, and the screen under it says why...
             closeSheet()
@@ -676,6 +680,7 @@ final class NativeScreens: ObservableObject {
         entry.busy = false
         entry.finishRefreshing()
         saved(entry)
+        catchUp(entry)
         // A sheet that was asked for, and nothing came to show in it...
         if entry.placeholder, sheet.contains(entry) { closeSheet() }
     }
@@ -734,10 +739,27 @@ final class NativeScreens: ObservableObject {
     }
 
     /// The app's listeners have handled the native event `name`: screens that reload on it do.
-    func event(_ name: String) {
-        for entry in stack + sheet where (entry.screen["reload_on"] as? [String] ?? []).contains(name) && !entry.busy {
-            send(entry, ["type": "reload"])
+    func event(_ name: String) { reload(on: [name]) }
+
+    /// Reload the screens that do on any of `events`: one that's waiting for an answer, once it has it.
+    private func reload(on events: Set<String>) {
+        for entry in stack + sheet {
+            if entry.busy {
+                entry.missed.formUnion(events)
+            } else if !events.isDisjoint(with: entry.screen["reload_on"] as? [String] ?? []) {
+                send(entry, ["type": "reload"])
+            }
         }
+    }
+
+    /// The answer `entry` waited for came: it may show how things were before the events handled
+    /// meanwhile, on it or on the screen it led to. (Errors under a form's fields don't count, as
+    /// loading again would take them away: the events wait for the next answer.)
+    private func catchUp(_ entry: ScreenEntry) {
+        guard !entry.missed.isEmpty else { return }
+        let missed = entry.missed
+        entry.missed = []
+        DispatchQueue.main.async { self.reload(on: missed) }
     }
 
     /// Pulled to refresh: returns once the app has answered.
@@ -863,6 +885,7 @@ final class NativeScreens: ObservableObject {
                 entry.busy = false
                 entry.finishRefreshing()
                 entry.notice = Notice(text: Words.laraNative("laranative_no_answer"))
+                self.catchUp(entry)
             }
             if entry.waitingFor == tap { self.saved(entry) }
         }

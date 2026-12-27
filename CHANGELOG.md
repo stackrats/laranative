@@ -41,6 +41,9 @@ a minute. `laranative new` starts from Laravel's 0.6 skeletons.
   shared, as that's `.` on your computer: the phone was asked for one of its own.
 - **Fixed: the keyboard left a gap above it on Android**, as tall as the tab bar, on screens that have
   one.
+- **Fixed: a screen could miss an event it reloads on**, if the event came while the screen waited for
+  the answer to a tap: turn on following in a form, say, and the phone's first position never showed.
+  It loads again once it has its answer now, and so does the screen the tap led to.
 - **Fixed: HTTPS from an app's Rust on Android.** Every call to an `https://` server with
   `laravel::http::client`, and so signing in and syncing tables with one, panicked with "Expect
   rustls-platform-verifier to be initialized". Android's own certificates are checked now, in the app

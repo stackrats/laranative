@@ -102,6 +102,9 @@ class ScreenEntry(val id: String, url: String, screen: JSONObject) {
     var saving = false
     var saveAgain: JSONObject? = null
 
+    /** The native events the app's handled while the screen was busy. */
+    var missed = emptySet<String>()
+
     init {
         load(screen)
     }
@@ -455,6 +458,7 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
         source.busy = false
         source.refreshing = false
         saved(source)
+        catchUp(source)
 
         // A section's next rows, added to it where it is...
         if (navigation == "more") {
@@ -656,6 +660,7 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
         entry.refreshing = false
         entry.loadingMore = null
         saved(entry)
+        catchUp(entry)
         if (entry.placeholder && entry in sheet) {
             // A sheet whose screen didn't come closes, and the screen under it says why...
             closeSheet()
@@ -716,6 +721,7 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
             it.busy = false
             it.refreshing = false
             saved(it)
+            catchUp(it)
             // A sheet that was asked for, and nothing came to show in it...
             if (it.placeholder && it in sheet) closeSheet()
         }
@@ -776,11 +782,32 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
     }
 
     /** The app's listeners have handled the native event `name`: screens that reload on it do. */
-    fun event(name: String) {
-        (stack + sheet).filter { entry ->
-            val events = entry.screen.optJSONArray("reload_on") ?: return@filter false
-            (0 until events.length()).any { events.optString(it) == name }
-        }.forEach { entry -> if (!entry.busy) send(entry, JSONObject().put("type", "reload")) }
+    fun event(name: String) = reload(setOf(name))
+
+    /** Reload the screens that do on any of `events`: one that's waiting for an answer, once it has it. */
+    private fun reload(events: Set<String>) {
+        (stack + sheet).forEach { entry ->
+            if (entry.busy) {
+                entry.missed += events
+                return@forEach
+            }
+            val reloadsOn = entry.screen.optJSONArray("reload_on") ?: return@forEach
+            if ((0 until reloadsOn.length()).any { reloadsOn.optString(it) in events }) {
+                send(entry, JSONObject().put("type", "reload"))
+            }
+        }
+    }
+
+    /**
+     * The answer `entry` waited for came: it may show how things were before the events handled
+     * meanwhile, on it or on the screen it led to. (Errors under a form's fields don't count, as
+     * loading again would take them away: the events wait for the next answer.)
+     */
+    private fun catchUp(entry: ScreenEntry) {
+        if (entry.missed.isEmpty()) return
+        val missed = entry.missed
+        entry.missed = emptySet()
+        handler.post { reload(missed) }
     }
 
     fun refresh(entry: ScreenEntry) {
@@ -934,6 +961,7 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
                 entry.busy = false
                 entry.refreshing = false
                 entry.notice = Notice(activity.getString(R.string.laranative_no_answer))
+                catchUp(entry)
             }
             if (entry.waitingFor == tap) saved(entry)
         }, ANSWER_TIMEOUT_MS)
