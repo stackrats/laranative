@@ -1,5 +1,5 @@
 # The toggle that says LABEL, switched: on Android anywhere on its row does, and on iOS only the
-# switch itself, which says whether it's on ("0" or "1").
+# switch itself, at the end of the row (which is what contains the label).
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -12,5 +12,5 @@ appId: ${APP_ID}
           platform: iOS
       commands:
           - tapOn:
-                text: '[01]'
-                rightOf: ${LABEL}
+                containsChild: ${LABEL}
+                point: '91%,50%'

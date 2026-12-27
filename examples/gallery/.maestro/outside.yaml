@@ -42,6 +42,24 @@ name: Out and about
       file: parts/switch.yaml
       env:
           LABEL: 'Keep it private'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - extendedWaitUntil:
+                visible:
+                    checked: true
+                    below: 'Torch'
+                timeout: 15000
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - extendedWaitUntil:
+                visible:
+                    text: '1'
+                    below: 'Torch'
+                timeout: 15000
 - pressKey: Home
 - launchApp:
       stopApp: false
@@ -92,6 +110,10 @@ name: Out and about
       visible: "You'll hear every Monday.*"
       timeout: 15000
 - assertVisible: 'Reminders set: 1.*'
+# (Once the message has gone, which on iOS is over the button...)
+- extendedWaitUntil:
+      notVisible: "You'll hear every Monday.*"
+      timeout: 15000
 - tapOn: 'Stop reminding me'
 - extendedWaitUntil:
       visible: 'No reminder is set.'
