@@ -38,20 +38,34 @@ name: Panes, sent
       notVisible: 'This one starts open.'
       timeout: 5000
 # ...and the next page, once the disclosure's closed (the pages move up as it closes). A test's
-# swipe stops dead before it lets go, so the pages see no fling, and its length is short of the
-# half a page that turns one without: a quick one, again if need be...
+# swipe stops dead before it lets go, so on Android the pages see no fling: it goes most of the way
+# across them instead, where they are on the screen. On iOS a quick one does, again if need be...
 - waitForAnimationToEnd
-- retry:
-      maxRetries: 3
+- runFlow:
+      when:
+          platform: Android
       commands:
           - swipe:
-                from:
-                    id: 'page'
-                direction: LEFT
-                duration: 100
-          - extendedWaitUntil:
-                visible: 'And another.'
-                timeout: 3000
+                start: '92%,60%'
+                end: '8%,60%'
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - retry:
+                maxRetries: 3
+                commands:
+                    - swipe:
+                          from:
+                              id: 'page'
+                          direction: LEFT
+                          duration: 100
+                    - extendedWaitUntil:
+                          visible: 'And another.'
+                          timeout: 3000
+- extendedWaitUntil:
+      visible: 'And another.'
+      timeout: 15000
 - runFlow: parts/foot.yaml
 - tapOn: 'Send'
 - extendedWaitUntil:
