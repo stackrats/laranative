@@ -1690,7 +1690,9 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
 - **LaraNative Dev's Xcode project, `apps/dev-app/native/gen/apple`, is kept too**, for what Tauri
   leaves out of one it makes (`cargo tauri ios init`): `PrivacyInfo.xcprivacy`, in `project.yml` and
   the Xcode project, and its icons, from `icons/ios`. `laranative` adds both to an app's, but LaraNative
-  Dev isn't a Laravel app, so Tauri builds it alone. A test checks they're there.
+  Dev isn't a Laravel app, so Tauri builds it alone. `ARCHS` is changed too: Tauri writes `arm64` on
+  Apple silicon, and `x86_64` as well on an Intel Mac, whose project then fails to link for a simulator
+  on Apple silicon (`library 'app' not found`). Ours takes the Mac's own. A test checks all three.
 - **LaraNative Dev's release build keeps its webview inspectable**, or the dev console couldn't
   preview it or open DevTools on it. On Android that's Tauri's `devtools` feature. On iOS the feature
   also sets `developerExtrasEnabled`, which is private, and App Review can refuse an app for that, so

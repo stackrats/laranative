@@ -695,6 +695,8 @@ mod tests {
         for (listed, times) in [("project.yml", 1), ("laranative-dev-native.xcodeproj/project.pbxproj", 4)] {
             let text = std::fs::read_to_string(apple.join(listed)).unwrap();
             assert_eq!(text.lines().filter(|line| line.contains(PRIVACY_MANIFEST)).count(), times, "{listed}");
+            // ...on either kind of Mac: Tauri writes the architectures of the one that made it.
+            assert!(text.contains("ARCHS[sdk=iphonesimulator*]"), "{listed}");
         }
         let icon = |folder: &Path| std::fs::read(folder.join("AppIcon-512@2x.png")).unwrap();
         assert!(icon(&native.join("icons/ios")) == icon(&apple.join("Assets.xcassets/AppIcon.appiconset")));
