@@ -490,6 +490,8 @@ struct NodeView: View {
     let node: Node
     /// In a section's grouped list, where items are rows.
     let inList: Bool
+    /// Beside others in a row, where text takes the width of its words, as on Android.
+    var inRow = false
 
     var body: some View {
         switch node.type {
@@ -539,7 +541,7 @@ struct NodeView: View {
                     if child.type == "spacer" {
                         Spacer()
                     } else {
-                        NodeView(screens: screens, entry: entry, node: child, inList: false)
+                        NodeView(screens: screens, entry: entry, node: child, inList: false, inRow: true)
                     }
                 }
             }
@@ -691,7 +693,7 @@ struct NodeView: View {
             )
             .lineLimit(node.number("lines").map { Int($0) })
             .frame(
-                maxWidth: .infinity,
+                maxWidth: inRow ? nil : .infinity,
                 alignment: node.string("align") == "center"
                     ? .center : node.string("align") == "end" ? .trailing : .leading
             )
