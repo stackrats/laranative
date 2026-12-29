@@ -230,13 +230,22 @@ fn ndk(sdk: Option<&Path>) -> Option<PathBuf> {
         .max_by_key(|path| path.file_name().and_then(|name| name.to_str()).and_then(Version::find_in))
 }
 
+/// The API levels of the SDK's platforms, lowest first. Since Android 16 a platform's folder may
+/// have a minor version too, as `android-37.0` does.
 fn platforms(sdk: &Path) -> Vec<u32> {
     let Ok(entries) = std::fs::read_dir(sdk.join("platforms")) else { return Vec::new() };
     let mut levels: Vec<u32> = entries
         .filter_map(Result::ok)
-        .filter_map(|entry| entry.file_name().to_str()?.strip_prefix("android-")?.parse().ok())
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let version = name.to_str()?.strip_prefix("android-")?;
+            let (level, minor) = version.split_once('.').unwrap_or((version, "0"));
+            minor.parse::<u32>().ok()?;
+            level.parse().ok()
+        })
         .collect();
     levels.sort_unstable();
+    levels.dedup();
     levels
 }
 
@@ -334,5 +343,14 @@ mod tests {
         assert_eq!(Version::find_in("openjdk version \"21.0.7\" 2025-04-15"), Some(Version::new(21, 0, 7)));
         assert_eq!(Version::find_in("java version \"17\""), Some(Version::new(17, 0, 0)));
         assert_eq!(Version::find_in("nothing here"), None);
+    }
+
+    #[test]
+    fn a_platform_with_a_minor_version_counts_as_its_api_level() {
+        let sdk = tempfile::tempdir().unwrap();
+        for name in ["android-37.0", "android-36", "android-36.1", "android-35-ext14", "android-Baklava"] {
+            std::fs::create_dir_all(sdk.path().join("platforms").join(name)).unwrap();
+        }
+        assert_eq!(platforms(sdk.path()), [36, 37]);
     }
 }

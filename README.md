@@ -40,9 +40,9 @@ and scan **Connect** in the dev console. During a preview your computer runs the
 shows it, reloading as you save. To install your own app, use `laranative run android` or, on a Mac,
 `laranative run ios`.
 
-**Upgrading?** CLI 0.3.0 pairs with LaraNative Dev 0.1.4. Update both, restart `laranative dev` and
+**Upgrading?** CLI 0.4.0 pairs with LaraNative Dev 0.1.4. Update both, restart `laranative dev` and
 scan the code again. See [upgrading an existing app](https://laranative.com/docs/installation#upgrading-an-existing-app)
-for the Laravel Rust and Go 0.6 changes.
+for the Laravel Rust and Go 0.7 changes.
 
 To build the companion APK yourself, run this in a matching LaraNative checkout. The console
 then offers the APK under **Get the app**.

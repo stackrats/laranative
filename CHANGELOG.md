@@ -3,6 +3,47 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## 0.4.0
+
+LaraNative is built for Laravel Rust 0.7 and Laravel Go 0.7. Update an app's `laravel-rust` (or
+`go.laravel.com`) to 0.7 with LaraNative, following Laravel's upgrade guide
+([Rust](https://laravel.com/rust/docs/upgrading), [Go](https://laravel.com/go/docs/upgrading)).
+What's likeliest to matter to a phone app: in Laravel Rust, a `config::app::App` your code writes out
+in full has a new field, `asset_url`; and in Laravel Go, two `numeric.Decimal`s are compared with
+`Equal`, not `==`. `laranative new` starts from Laravel's 0.7 skeletons.
+
+- **Translations on the phone.** A Laravel Rust app carries its `lang/` folder, so its screens speak
+  the languages the website does. It carried none before, and showed the text untranslated. The app has
+  `APP_LOCALE` and `APP_FALLBACK_LOCALE` from `.env` too, in Laravel Go as well. There's nothing to
+  turn on: update LaraNative and build again. See [the guide](docs/guide/languages.md).
+- **Updates over the air bring translations**, to releases built from now on. Phones on a release built
+  with 0.3.0 can't take them: `laranative updates publish` leaves `lang/` out of an update for one of
+  those, and says so.
+- **Signing in with two-factor authentication.** For a user with Laravel's own turned on,
+  `laranative::account::issue_token` no longer gives a phone a token for a password alone: the phone's
+  `sign_in` fails with `CodeNeeded`, to ask for the code, and `sign_in_with_code` takes it. The server
+  checks it with Laravel's `TwoFactor::verify`, and issues the token with `create_token`. In Laravel
+  Go: `ErrCodeNeeded`, `SignInWithCode` and `CreateToken`. Go's `IssueToken` still checks a password
+  alone, so a Go server whose users have two-factor authentication on should check the code itself, as
+  [the guide](docs/guide/accounts.md#in-laravel-go) shows.
+- **`ASSET_URL` stays on the website.** Laravel 0.7 loads the built frontend from it. A phone carries its
+  own, so its build and `laranative dev` leave it out.
+- **`laranative dev` puts `.env` in the process's environment** before the app starts, as Laravel does
+  from 0.7, so libraries that read it from there find it.
+- **Laravel Go's native event listeners and background ticks** are background work of Laravel's now:
+  `laravel.OnFinish` works in them, a panic is reported as Laravel reports one, a task's `Jitter` is
+  kept to, and the time in the background waits for the work they started.
+- **Fixed: a new app with `--vue` came with React's `package-lock.json`**, which `npm ci` refuses, as
+  the app's own CI runs it.
+- **Fixed: `laranative doctor` didn't see an Android platform with a minor version**, such as
+  `android-37.0`.
+- **Fixed: a phone's name could be cut in the middle of a letter** by Laravel Go's `IssueToken`, past
+  120 bytes, which Postgres refuses.
+- **Fixed in the guide: `NATIVE_UPDATE`**, the update the app's running, is read with a config section.
+  `std::env::var`, as it said, never has it.
+- Android libraries: `core-ktx` 1.17, WorkManager 2.10 and Media3 1.10.2, the newest that apps on
+  Kotlin 1.9 build with.
+
 ## 0.3.0
 
 LaraNative is built for Laravel Rust 0.6 and Laravel Go 0.6. Update an app's `laravel-rust` (or

@@ -4,7 +4,23 @@ A screen's words are your app's, and LaraNative says its own in the phone's lang
 
 ## Your screens' words
 
-Your routes write your screens, so their words are yours to translate, as in any Laravel app: with your language files and Laravel's localisation. Each tap on a native screen tells your app the phone's languages, as a browser does, in the `Accept-Language` header, so the locale middleware you'd use for a website works for the phone too. Pages in the WebView send it as well.
+Your routes write your screens, so their words are yours to translate, as in any Laravel app: with your language files and Laravel's localisation. The phone app carries `lang/`, as it does your views, and `APP_LOCALE` and `APP_FALLBACK_LOCALE` from your `.env`:
+
+```json title="lang/es.json"
+{
+    "Your places": "Tus lugares"
+}
+```
+
+```rust
+use laravel::lang;
+
+Screen::new(lang::get!("Your places"))
+```
+
+An app with no `lang/` folder is carried without one. Add the folder and build again, and the app has it: there's nothing to turn on. In Laravel Go, `lang/lang.go` builds the files into your app, on the phone as on a server.
+
+Each tap on a native screen tells your app the phone's languages, as a browser does, in the `Accept-Language` header, so the locale middleware you'd use for a website works for the phone too. Pages in the WebView send it as well.
 
 ## LaraNative's own words
 

@@ -18,6 +18,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "adler32furious"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a7de6b57eacbfc41e2b56113b8ddc1e884ec7f65c10f8613d90923444f195bc"
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -215,7 +221,7 @@ checksum = "1e479a42d1e9018dfd6bc42c7c719078ec5a9f697a53520cbdf076569af6fcf9"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -552,9 +558,9 @@ dependencies = [
 
 [[package]]
 name = "aws-smithy-runtime"
-version = "1.17.2"
+version = "1.17.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b33b3f1538b755fbba5df590e4c5ac1e06b8217cb50bc7d8e887a0ff3464c864"
+checksum = "5676927579a49db2609a418ce617edceab51c98c0edebb55a53ae8cd69fbf1bc"
 dependencies = [
  "aws-smithy-async",
  "aws-smithy-http",
@@ -1043,7 +1049,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -1182,7 +1188,7 @@ dependencies = [
  "heck",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1535,7 +1541,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1596,7 +1602,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "strsim",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1607,7 +1613,7 @@ checksum = "2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785"
 dependencies = [
  "darling_core",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1626,9 +1632,9 @@ dependencies = [
 
 [[package]]
 name = "data-encoding"
-version = "2.11.1"
+version = "2.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
+checksum = "759826d540d3707afbe81a6bf65c19d99a57c83859d0b79679db04f0513c2a92"
 
 [[package]]
 name = "dbus"
@@ -1773,7 +1779,7 @@ checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1960,7 +1966,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2032,9 +2038,9 @@ dependencies = [
 
 [[package]]
 name = "field-offset"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
 ]
@@ -2064,12 +2070,13 @@ checksum = "b7ac824320a75a52197e8f2d787f6a38b6718bb6897a35142d749af3c0e8f4fe"
 
 [[package]]
 name = "flate2"
-version = "1.1.11"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+checksum = "975a0ab832310b6b56696e262b2e54af2f39ef6bdf51a5b82a2f559d5e3986c7"
 dependencies = [
  "crc32fast",
  "miniz_oxide 0.9.1",
+ "sirocco",
  "zlib-rs",
 ]
 
@@ -2103,7 +2110,7 @@ checksum = "ea5190182e6915eb873ddbc16e23b711b6eb1f9c00a0d0a3a91b5f6228475225"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -2183,7 +2190,7 @@ checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -2261,7 +2268,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
 ]
@@ -2488,7 +2495,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2521,7 +2528,7 @@ dependencies = [
  "heck",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -2599,7 +2606,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -3269,7 +3276,7 @@ dependencies = [
  "jiff-core",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -3315,7 +3322,7 @@ dependencies = [
  "jni-sys 0.4.1",
  "log",
  "simd_cesu8",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "windows-link 0.100.0",
 ]
 
@@ -3329,7 +3336,7 @@ dependencies = [
  "quote",
  "rustc_version",
  "simd_cesu8",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -3391,7 +3398,7 @@ dependencies = [
  "jsonptr",
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -3457,7 +3464,7 @@ dependencies = [
 
 [[package]]
 name = "laranative"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "laranative-catalog",
@@ -3468,14 +3475,14 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "similar",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "yrs",
 ]
 
 [[package]]
 name = "laranative-build"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-catalog",
  "serde_json",
@@ -3485,7 +3492,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-catalog"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -3496,7 +3503,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap",
  "ctrlc",
@@ -3505,7 +3512,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative",
  "laranative-dev-protocol",
@@ -3519,7 +3526,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-console"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures-util",
  "include_dir",
@@ -3534,7 +3541,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-native"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures-util",
  "include_dir",
@@ -3569,7 +3576,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-dev-protocol"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "hmac",
@@ -3582,7 +3589,7 @@ dependencies = [
 
 [[package]]
 name = "laranative-engine"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -3605,7 +3612,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite 0.30.0",
@@ -3627,84 +3634,84 @@ dependencies = [
 
 [[package]]
 name = "laranative-plugin-biometrics"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-geolocation"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-haptics"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-maps"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-notifications"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-photos"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-purchases"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-push"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-review"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-scanner"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-plugin-video"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-build",
 ]
 
 [[package]]
 name = "laranative-runtime"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -3736,7 +3743,7 @@ dependencies = [
  "tauri-plugin-deep-link",
  "tauri-plugin-laranative",
  "tempfile",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-tungstenite 0.30.0",
  "tower",
@@ -3749,9 +3756,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2eae8ce6bc31f644d0871ce8e2767c87e567a9b4ee18c2096d693585e458b3dd"
+checksum = "3598faaa5f3a0ee4ed8dfe90c395aa125b839404887364040ae8e0f0798bd624"
 dependencies = [
  "anyhow",
  "aws-sdk-sqs",
@@ -3812,7 +3819,7 @@ dependencies = [
  "shlex",
  "signal-hook",
  "subtle",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tower",
  "tracing",
@@ -3826,9 +3833,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-ai"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "719f772298467ae4321f0daa303daf7f9f416fec0a562ac8b3ae2c4076294d1d"
+checksum = "e761237d4978dfdb417300c2da7610c01a7d8ea75fb3d1240cd491c67f606085"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
@@ -3847,7 +3854,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "ulid",
@@ -3857,9 +3864,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-ai-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "894126c30ce1ed22652def239679066d66d1d288c0a62afa17bce66de712b684"
+checksum = "36601417903628312f9036c32da5e9862e9f25fcf7fb50243ba02203f863ce57"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -3869,9 +3876,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-cache"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b19667c52f50ee740488f8b82e9fce39b2283b3cee98f10d7d93821fa4833000"
+checksum = "2855c17035fd4de164f7911d564859d47ce03ad6e0ae22e9e4142233ff9efa9e"
 dependencies = [
  "futures-util",
  "getrandom 0.4.4",
@@ -3884,16 +3891,16 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "laravel-rust-client"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d0e501c9db09596031544fbcf433d0afed55d94159e2374c92a0824fbbae337"
+checksum = "27b8e68fc502620bd3b99ec74ade0f6441bbd312c0d079b10fb2dd2f3efa0a4c"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -3909,7 +3916,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "url",
@@ -3917,9 +3924,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-console"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70e15ec53e87b0faa0b9465ecd1eeccff776b93990045cc8b1ca859efae62ca8"
+checksum = "033c752aed429d8d37a54d965b48eba573580bfc666c73d2a7ee3fe7f8c98522"
 dependencies = [
  "clap",
  "cliclack",
@@ -3936,16 +3943,16 @@ dependencies = [
  "log",
  "shlex",
  "signal-hook",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "laravel-rust-core"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ce3be815535593a27a690b1d24a2f89da93bd6946a8567a6dc6239e1d73c214"
+checksum = "1f7281d88fdd8d03f1372bc08515aea2cd0f8971ed17003595648433e53b3ee9"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -3985,7 +3992,7 @@ dependencies = [
  "sha1 0.11.0",
  "sha2 0.11.3",
  "subtle",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -3997,9 +4004,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-database"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "066c0df6da157a149aeddebf3d7a7f50c427c863f25a95940fcd65dbfd80bd65"
+checksum = "dc8cbf6457f855e1813f8dfb45bdd3ac373ba41042e9d8d9c25d54c08479dcb1"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -4026,7 +4033,7 @@ dependencies = [
  "serde_json",
  "serde_urlencoded",
  "tempfile",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",
@@ -4040,9 +4047,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-database-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30ebda9c86308d3ce795531115856db6571f30422aff6608dfe8a828ad1d308a"
+checksum = "c7cadf27bd5c0889f3f5a0c0709f82352f146d381a655c6e27a8a52b3e5b53ec"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -4052,9 +4059,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-events"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ee6e05eb27746ad796c9685b4fee42ae59d7b49267d23dd9d1451ff9896be30"
+checksum = "e3bbe35dd937330e5073e4006d4e9a2fd9dee332e8523fefcbf3882abf6774de"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -4075,9 +4082,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-feature"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ee4e52bffe085fd4900e2d89447ef10abd49aedd4ed1d5a391fd28fe341e60d"
+checksum = "63f03eecfb20780b9c78c27031f020a6e7965e71da9ae90261e41558570549f9"
 dependencies = [
  "anyhow",
  "axum",
@@ -4095,9 +4102,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-http"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de7b4796c5c95e9bab4c24267d0bd91910f3e4c3867bdc9e2d6ad3145e47bf3a"
+checksum = "d870a3401363b1bdde992dab58d23618cbac1483d4e396ec28a3d8a0be546475"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -4149,7 +4156,7 @@ dependencies = [
  "subtle",
  "sync_wrapper",
  "tempfile",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -4161,9 +4168,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-http-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8598b74d7ff10fac1ce8d976705ad70f203a36f8595050e4c3270cbc6b256d40"
+checksum = "f61aa3031b7360ed93129ee9d0bc5fb0753f9b2f8068e8aaa97cdf8880cd2d45"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -4173,18 +4180,18 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-inflector"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf889483a68dd383fb9f6e52ea94ec8ebd0186bf81d9bc8f0775ddba09bc5dbd"
+checksum = "276ed90bf695ae3e71db44fffc1b421e158fa108720232ac9a09736363e27e48"
 dependencies = [
  "regex",
 ]
 
 [[package]]
 name = "laravel-rust-macro-support"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3a986f6ac431b12a124709fa7644207689041498cc2e622a304e85338eff113b"
+checksum = "25fe7acbd56bbe1d0a3f83455fd1c039caebcd6ae486675f94fe7c440cef1248"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4193,9 +4200,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f430c9752777ffebbc4b73493c6280b6f8f9cdc1f0afe2e1918126b6fbcb7db8"
+checksum = "d9943a500c44f3faf7a82dd3e6242feaf861d7b15418899849cba7ae182a05df"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -4205,9 +4212,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-model-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "063bb83ef6618845cddb6724c7df4c852cb2cb6da4224398755c9a2b5b53eb72"
+checksum = "6a660f0fafb57667647388bd4e3a1c8acf0c453bc1ef8604f427fa1e9f8d3922"
 dependencies = [
  "laravel-rust-inflector",
  "laravel-rust-macro-support",
@@ -4218,9 +4225,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-notifications"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b399fd974287b4a9524e8db077cc82290e275ae5286f7471a12f12c1ae5f009"
+checksum = "2ab8adf9bbafd2cdda88d6ee2c5a00279d270bc8bcc03f46d5ca6667b435e236"
 dependencies = [
  "anyhow",
  "aws-config",
@@ -4248,9 +4255,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-queue"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa9ab36226177f32b7753202ae5925c305ffaec432285da8be2f11cb1ce1b9b6"
+checksum = "2d0873c7e8057166eb76203cbbe0626ea07a87250c9cbe19adabeb26da408b2a"
 dependencies = [
  "aws-config",
  "aws-sdk-sqs",
@@ -4271,7 +4278,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -4280,9 +4287,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-queue-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0edf47db9fd7282749c498049f4337dad004b0da20b569495dcf3e4590542119"
+checksum = "bc9a5be5881f198059350ed8946d9798b0d5fb17c98a4bca0502a81b225d3750"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -4292,9 +4299,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-redis"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b1b61e57c4952cd82749417fbad1369ee35ee3fd711736411f2b2977b2e2e6f"
+checksum = "5be89f22f1181f2a51a08db8f18b1d2ce90629d30a480559c3fc328701a5b407"
 dependencies = [
  "futures-util",
  "inventory",
@@ -4308,9 +4315,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-schedule"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b45d0cd9ed40c3f19c9feaec4a332cf5ec96381acd019b95de2544b2bc77045"
+checksum = "44df0299431faef1a03b0dd350eef00b094b26f68a84c335bd41e1e5c9951b71"
 dependencies = [
  "bytes",
  "clap",
@@ -4337,9 +4344,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-search"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62e673778d6c10ec4464553dfc4d11b1669c13ba8a909b36a8ef7d86aa82f336"
+checksum = "cc6727f3651ee93bf0065057010d854891aa1ceb012ce750f1d2a81ac3bec304"
 dependencies = [
  "futures-util",
  "hex",
@@ -4361,9 +4368,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-validation-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f52faf8df532787e3f9fb5a55c5e255a12ae3889600f490648672fd464d0cd1"
+checksum = "2b840c4bb32e439503d547bf4bade579da8d6e9517ba6805258d006e2b493929"
 dependencies = [
  "jiff",
  "laravel-rust-macro-support",
@@ -4375,9 +4382,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-workflow"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b538e02872af4d19146c6a108246d202967601c905525b2b48a23a15171916e"
+checksum = "f4ce3a43521108a5022f0a70f1b34218a8d8f2e4f8f96beec66cbc76ca29eb33"
 dependencies = [
  "axum",
  "clap",
@@ -4395,7 +4402,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "url",
@@ -4404,13 +4411,13 @@ dependencies = [
 
 [[package]]
 name = "laravel-vite-rust"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45ab6914d5afe7eb6d2e656ea90f3ff4156bbfba9fc891f3e5009f2fa98540dc"
+checksum = "959303953e9a4e13d5ef9b5db57c74a72c109f9c6926be4e8288a310867bb614"
 dependencies = [
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tracing",
 ]
 
@@ -4763,7 +4770,7 @@ dependencies = [
  "objc2-ui-kit",
  "png",
  "serde",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "windows-sys 0.61.2",
 ]
 
@@ -4812,7 +4819,7 @@ dependencies = [
  "rustls",
  "serde",
  "socket2",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-rustls",
  "tokio-util",
@@ -4843,7 +4850,7 @@ dependencies = [
  "serde_json",
  "sha1 0.10.7",
  "sha2 0.10.9",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "uuid",
 ]
 
@@ -4921,7 +4928,7 @@ dependencies = [
  "serde",
  "serde_json",
  "subtle",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "yrs",
@@ -4942,20 +4949,20 @@ dependencies = [
 
 [[package]]
 name = "notes"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative",
  "laravel-rust",
  "serde",
  "serde_json",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "notes-native"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "include_dir",
  "laranative-build",
@@ -5050,9 +5057,9 @@ dependencies = [
 
 [[package]]
 name = "num_enum"
-version = "0.7.6"
+version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26"
+checksum = "3366ff2f9d8e9a371fafcbf03e1b747312f1f0cbdb188bfab2dd17e97f825a24"
 dependencies = [
  "num_enum_derive",
  "rustversion",
@@ -5060,14 +5067,14 @@ dependencies = [
 
 [[package]]
 name = "num_enum_derive"
-version = "0.7.6"
+version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
+checksum = "b91242475ccaa0ffebbaf838d3d463cb942504f3300d4db21288b8b9adefea68"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -5740,18 +5747,18 @@ checksum = "dc375e1527247fe1a97d8b7156678dfe7c1af2fc075c9a4db3690ecd2a148068"
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.112"
+version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263"
+checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
 ]
 
 [[package]]
 name = "pxfm"
-version = "0.2.4"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26c301690eb006f320690710c034b16ae9951e083276b5c0adc6dce26be3d1ae"
+checksum = "740e594f0899d249fa3a476bb2bdb6e1854ab64aa7729113a19b16db138a0a1c"
 
 [[package]]
 name = "qrcode"
@@ -5779,7 +5786,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "subtle",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "url",
@@ -5827,7 +5834,7 @@ dependencies = [
  "rustc-hash",
  "rustls",
  "socket2",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
  "web-time",
@@ -5850,7 +5857,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "slab",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tinyvec",
  "tracing",
  "web-time",
@@ -5867,7 +5874,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6035,9 +6042,9 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "redis"
-version = "1.8.5"
+version = "1.8.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83cab959dede97fd49a1b0bdceb5cecede918c8ae4d64f1002a85d9d7e37555d"
+checksum = "6643a5433313aed133ba2ef16d3511b4c28b6f2ba10441cd3099d3ff014d29d1"
 dependencies = [
  "arc-swap",
  "arcstr",
@@ -6082,7 +6089,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -6309,7 +6316,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6503,7 +6510,7 @@ checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -6551,7 +6558,7 @@ checksum = "8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -6594,7 +6601,7 @@ dependencies = [
  "darling",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -6764,6 +6771,16 @@ name = "siphasher"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
+
+[[package]]
+name = "sirocco"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe0bb60b4d32f2b470fe03345e9595395ea33f6ae1e41d2b2d83a8d7efe03fab"
+dependencies = [
+ "adler32furious",
+ "crc32fast",
+]
 
 [[package]]
 name = "slab"
@@ -6969,9 +6986,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.10"
+version = "3.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+checksum = "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6995,7 +7012,7 @@ checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -7123,7 +7140,7 @@ dependencies = [
  "tauri-runtime",
  "tauri-runtime-wry",
  "tauri-utils",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tokio",
  "tray-icon",
  "url",
@@ -7172,7 +7189,7 @@ dependencies = [
  "sha2 0.11.3",
  "syn 2.0.119",
  "tauri-utils",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "uuid",
  "walkdir",
 ]
@@ -7221,7 +7238,7 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tauri-utils",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tracing",
  "url",
  "windows-registry",
@@ -7230,14 +7247,14 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-laranative"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laranative-catalog",
  "serde",
  "serde_json",
  "tauri",
  "tauri-plugin",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "tracing",
 ]
 
@@ -7259,7 +7276,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri-utils",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "url",
  "webkit2gtk",
  "webview2-com",
@@ -7322,7 +7339,7 @@ dependencies = [
  "serde_json",
  "serde_with",
  "swift-rs",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "toml",
  "url",
  "urlpattern",
@@ -7348,10 +7365,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7406,11 +7423,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.24"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6"
+checksum = "ea02127266918ef4da7ab8c4599b7fbd21e7bc6627fc2454b9834b3a17cfb7c6"
 dependencies = [
- "thiserror-impl 2.0.24",
+ "thiserror-impl 2.0.27",
 ]
 
 [[package]]
@@ -7426,13 +7443,14 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.24"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
+checksum = "8affb847cf9e2042115052c2c7103652ebffd3a83225849e2434b0266e7a0e1f"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
+ "unicode-ident",
 ]
 
 [[package]]
@@ -7523,9 +7541,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.55.0"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "bytes",
  "libc",
@@ -7545,7 +7563,7 @@ checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -7779,7 +7797,7 @@ checksum = "56e3fe0775abb70cbc66b077673efaa6dcaaf562728ff553d61e82537737a554"
 dependencies = [
  "crossbeam-channel",
  "symlink",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "time",
  "tracing-subscriber",
 ]
@@ -7792,7 +7810,7 @@ checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -7875,7 +7893,7 @@ dependencies = [
  "objc2-foundation",
  "png",
  "serde",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "windows-sys 0.61.2",
 ]
 
@@ -7898,7 +7916,7 @@ dependencies = [
  "log",
  "rand 0.9.5",
  "sha1 0.10.7",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -7914,7 +7932,7 @@ dependencies = [
  "log",
  "rand 0.10.5",
  "sha1 0.11.0",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -8232,7 +8250,7 @@ dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
  "wasm-bindgen-shared",
 ]
 
@@ -8381,7 +8399,7 @@ version = "0.39.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b3a07132775117d6065853d9d1178157b8c90e228de47129d6bce2c7edebedfb"
 dependencies = [
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "windows",
  "windows-core",
 ]
@@ -8421,7 +8439,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8818,7 +8836,7 @@ dependencies = [
  "sha2 0.11.3",
  "soup3",
  "tao-macros",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
  "url",
  "webkit2gtk",
  "webkit2gtk-sys",
@@ -8893,7 +8911,7 @@ checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
  "synstructure",
 ]
 
@@ -8912,7 +8930,7 @@ dependencies = [
  "serde_json",
  "smallstr",
  "smallvec",
- "thiserror 2.0.24",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -8952,7 +8970,7 @@ checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
  "synstructure",
 ]
 
@@ -9008,7 +9026,7 @@ checksum = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]

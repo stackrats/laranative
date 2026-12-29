@@ -19,7 +19,7 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-The CLI and phone need matching preview support. CLI 0.3.0 pairs with LaraNative Dev 0.1.4.
+The CLI and phone need matching preview support. CLI 0.4.0 pairs with LaraNative Dev 0.1.4.
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
 or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
 network. Only install a build you trust. The Play build and a local debug-signed APK use
@@ -171,7 +171,7 @@ native feature, on the emulator:
 | What changed | How it reaches the phone | Time |
 | --- | --- | --- |
 | Nothing | No build to speak of, no install: the app restarts | about 8 s |
-| A view, or a file in `public/` (`--watch`) | Sent as a file into the app's Laravel directory; the app restarts | about 2.5 s |
+| A view, a translation, or a file in `public/` (`--watch`) | Sent as a file into the app's Laravel directory; the app restarts | about 2.5 s |
 | The frontend's sources (`--watch`) | The frontend built, the files it changed sent; the app restarts | about 5 s |
 | The app's Rust | The app built and installed | about 19 s |
 
@@ -232,7 +232,7 @@ BuildBridge's engine, and docs at laranative.com.
 
 ```
 my-app/                    a normal Laravel Rust app, still deployable to a server
-  Cargo.toml               + laranative = "0.3"
+  Cargo.toml               + laranative = "0.4"
   .env                     + the phone app's ID and version (NATIVE_APP_ID, NATIVE_APP_VERSION)
   src/app.rs               + LaraNative's service provider: its settings, and the laranative:* commands
   src/…                    handlers call laranative::dialog::alert(..), listeners get NativeEvent
@@ -1114,6 +1114,9 @@ pub async fn sign_in(Valid(form): Valid<SignIn>) -> laravel::Result<Response> {
         None => Err(laravel::abort_with(401, "The email or password is wrong.")),
     }
 }
+// (For a user with Laravel's two-factor authentication on, `issue_token` fails, which the phone hears
+// as `CodeNeeded`, and signs in again with `sign_in_with_code`. The server checks the code itself, and
+// issues the token with `create_token`: docs/guide/accounts.md.)
 
 // ...a guard for the API's routes, which finds who a token's for...
 impl RequestGuard for DeviceTokens {
@@ -1255,8 +1258,8 @@ below.
 
 ## Updates over the air
 
-`laranative updates` ([the guide](guide/updates.md)) publishes `public/` and `resources/views/` to the
-phones that have a release. Everything the phone does is Rust shared by Android and iOS, in
+`laranative updates` ([the guide](guide/updates.md)) publishes `public/`, `resources/views/` and `lang/` to
+the phones that have a release. Everything the phone does is Rust shared by Android and iOS, in
 `laranative-runtime`'s `updates` feature, which apps have off until they turn updates on.
 
 | Part | Where |
@@ -1277,6 +1280,9 @@ phones that have a release. Everything the phone does is Rust shared by Android 
 - **An update is for one build number**, as its pages count on that build's routes. `publish` compares
   a digest of the code compiled in (`src/`, `database/`, `native/`, the manifests) with the one each
   release build writes into `native/updates.json`.
+- **`lang/` is for builds after 0.3.0.** Those before refuse an update that names a folder they don't
+  know, so each release build writes `translations` into `native/updates.json` when its runtime takes
+  them, and `publish` leaves `lang/` out for a release without it, and says so.
 - **A start is a try.** Two that show nothing leave the update. One in the background doesn't count:
   on Android that start is `background!`'s, which never tries an update, and on iOS it's the whole
   app with its webview out of sight, which the shim says.
@@ -1518,6 +1524,7 @@ laranative run android
 | A Laravel Go app on Android (hello-go, Android 16 emulator, 26 December 2026) | Builds, installs and shows its page. Since 0.1.1 the phone's SQLite driver hadn't compiled, which nothing here noticed, as only a phone's build has it; `scripts/check` looks at it now, where there's an NDK. |
 | Out and about (Gallery with no WebView, Android 16 emulator, 27 December 2026) | Pass, with every walk-through of Gallery's (`scripts/e2e-gallery`): each move on the screen as the phone made it, the phone's location left alone while the app was away and followed again once it was back, how long that was, the torch lit, a black screenshot and no picture in the recent apps while it's private, and a PDF in the phone's viewer with Gallery back after it. A daily reminder showed, once, within five minutes of its time, and set its next for the day after; it was set again as the app opened after a force stop, and moved with the time zone. A weekly one was set, and hasn't been waited for. Previewed in LaraNative Dev 0.1.4 from CLI 0.3.0, the same, with the PDF sent from the laptop; and leaving the preview put out the torch, and stopped the privacy screen and following the phone. |
 | Out and about (Gallery with no WebView, iPhone 17 Pro simulator with iOS 26.5, in CI, 27 December 2026) | Pass, with every other walk-through of Gallery's: each move on the screen as the phone made it, how long the owner was away, a PDF in the phone's viewer with Gallery back after it, and a reminder set for every day, then for Mondays in its place, then for none. While it's private, nothing of the screen showed behind iOS's question about notifications, and it was back once that was answered. No simulator has a torch, and none of it has been on a real iPhone. |
+| Laravel 0.7 (Android 16 emulator, projects made by Tauri's CLI 2.13.1, 29 December 2026) | Pass: new apps in Laravel Rust and Laravel Go open on their welcome screens. The Rust one, with a `lang/es.json` and `APP_LOCALE=es`, showed its text in Spanish; an update over the air changed the translation at the next start but one, and `laranative updates revert` took it back. `scripts/e2e-updates` passes for an app with Vue pages. |
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
 
 ## Running it

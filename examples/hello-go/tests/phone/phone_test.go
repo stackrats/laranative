@@ -7,6 +7,7 @@ package phone_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -232,5 +233,48 @@ func TestNothingOfOnePersonsReachesTheNext(t *testing.T) {
 	}
 	if !noneStartingWith(s.titlesFrom("ada-token"), "Grace") {
 		t.Fatalf("none of Grace's sent as Ada's, not %v", s.titlesFrom("ada-token"))
+	}
+}
+
+func TestAnAccountWithTwoFactorsSignsInWithItsCode(t *testing.T) {
+	// (The first phone installed stays, with whoever another test left signed in.)
+	laranative.Install(&phone{secureStorage: map[string]string{}})
+	client := tests.New(t)
+	ctx := client.Context()
+	// A server as Laravel's guide to signing mobile apps in has it...
+	httpclienttest.New(client).Respond("server.test/api/laranative/tokens", httpclienttest.AnswerFunc(func(req *httpclienttest.Request) httpclienttest.Answer {
+		if req.Method == "DELETE" {
+			return httpclienttest.JSON(map[string]any{})
+		}
+		var form map[string]string
+		if err := json.Unmarshal(req.Body, &form); err != nil || form["password"] != "password" || form["device"] != "A phone" {
+			t.Errorf("the phone sent %s", req.Body)
+		}
+		switch code, given := form["code"]; {
+		case !given:
+			return httpclienttest.JSON(map[string]any{"two_factor": true})
+		case code == "123456":
+			return httpclienttest.JSON(map[string]any{"token": "adas-token", "name": "Ada"})
+		default:
+			return httpclienttest.JSON(map[string]any{"message": "The provided two-factor authentication code was invalid."}).WithStatus(422)
+		}
+	}))
+	const server, email, password = "https://server.test", "ada@example.com", "password"
+	if err := account.SignOut(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := account.SignIn(ctx, server, email, password); !errors.Is(err, account.ErrCodeNeeded) {
+		t.Fatalf("a code asked for, not %v", err)
+	}
+	if _, err := account.SignInWithCode(ctx, server, email, password, "000000"); err == nil || !strings.Contains(err.Error(), "code was invalid") {
+		t.Fatalf("the server's word on a wrong code, not %v", err)
+	}
+	if _, signedIn, _ := account.Current(ctx); signedIn {
+		t.Fatal("signed in without the code")
+	}
+	signedIn, err := account.SignInWithCode(ctx, server, email, password, " 123456 ")
+	if err != nil || signedIn.Name != "Ada" || signedIn.Token != "adas-token" {
+		t.Fatalf("signed in as %v, with %v", signedIn, err)
 	}
 }

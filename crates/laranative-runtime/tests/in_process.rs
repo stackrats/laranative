@@ -7,6 +7,7 @@ use laranative_runtime::{Bundle, NativeApp, Options};
 
 static PUBLIC: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../examples/notes/public");
 static VIEWS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../examples/notes/resources/views");
+static LANG: Dir = include_dir!("$CARGO_MANIFEST_DIR/tests/lang");
 
 const ORIGIN: &str = "http://laravel.localhost";
 
@@ -100,6 +101,32 @@ async fn saves_a_note_through_an_inertia_form() {
     let rejected = native.handle(forged).await;
     assert_eq!(rejected.status(), StatusCode::FORBIDDEN, "{}", body(&rejected));
     assert_eq!(rejected.headers()["x-csrf-error"], "token-mismatch", "{}", body(&rejected));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_app_speaks_the_language_it_carries() {
+    // An empty note, refused by Laravel's own validation...
+    async fn refusal(data_dir: &std::path::Path, bundle: Bundle) -> String {
+        // (APP_LOCALE is one of the settings `laranative_build` builds in.)
+        let options = Options::new(data_dir, ORIGIN).env("APP_LOCALE", "es").bundle(bundle);
+        let native = NativeApp::start(app::configure(), options).await.unwrap();
+        let empty = Request::post("/notes")
+            .header(header::ORIGIN, ORIGIN)
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::ACCEPT, "application/json")
+            .body(Bytes::from_static(br#"{"body":""}"#))
+            .unwrap();
+        let refused = native.handle(empty).await;
+        assert_eq!(refused.status(), StatusCode::UNPROCESSABLE_ENTITY, "{}", body(&refused));
+        body(&refused)
+    }
+
+    let data = tempfile::tempdir().unwrap();
+    let said = refusal(data.path(), Bundle::new(&PUBLIC, &VIEWS).translations(&LANG)).await;
+    assert!(said.contains("El campo body es obligatorio."), "{said}");
+    // ...and a build without the language leaves the last one's behind.
+    let said = refusal(data.path(), Bundle::new(&PUBLIC, &VIEWS)).await;
+    assert!(said.contains("The body field is required."), "{said}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -296,6 +323,27 @@ async fn ticks_repeat_while_the_app_runs() {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     panic!("the tick never ran");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_that_needs_a_code_answers_as_the_phone_reads_it() {
+    // What `laranative::account::issue_token` returns for a user with two-factor authentication on.
+    async fn sign_in() -> laravel::Result<&'static str> {
+        Err(laravel::Error::new(401, laravel::auth::TwoFactorRequired))
+    }
+
+    let data = tempfile::tempdir().unwrap();
+    let configure = app::configure().with_routing(|routing, _| {
+        routing.web(|route| {
+            route.get("/sign-in", sign_in);
+        });
+    });
+    let native = NativeApp::start(configure, Options::new(data.path(), ORIGIN).bundle(Bundle::new(&PUBLIC, &VIEWS)))
+        .await
+        .unwrap();
+    let request = Request::get("/sign-in").header(header::ACCEPT, "application/json").body(Bytes::new()).unwrap();
+    let answered = native.handle(request).await;
+    assert_eq!((answered.status(), body(&answered).as_str()), (StatusCode::OK, r#"{"two_factor":true}"#));
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -28,8 +28,8 @@
 //!
 //! Both build the app's `NATIVE_*` settings in, from its `.env` and the build's own environment, as
 //! Vite builds `VITE_*` into a page: a phone app has no `.env` of its own, so these are its
-//! settings, such as `NATIVE_SERVER_URL`. Nothing else goes with the app: keep secrets in other
-//! keys.
+//! settings, such as `NATIVE_SERVER_URL`, with its languages, `APP_LOCALE` and
+//! `APP_FALLBACK_LOCALE`. Nothing else goes with the app: keep secrets in other keys.
 //!
 //! Both link the app's plugins (the crates its `native/Cargo.toml` depends on whose build script is
 //! [`plugin`]): on Android, Tauri's build includes each one's Android library in the app's Gradle
@@ -57,11 +57,12 @@ use laranative_catalog::updates;
 /// The Go app's library, on a phone: its name, which the app's own libraries are searched for.
 pub const ANDROID_LIBRARY: &str = "libgoapp.so";
 
-/// A Laravel Rust app's phone crate: Tauri's build, its plugins, and a rebuild when the web files
-/// and views it carries change.
+/// A Laravel Rust app's phone crate: Tauri's build, its plugins, and a rebuild when the web files,
+/// views and language files it carries change.
 #[cfg(feature = "app")]
 pub fn rust_app() {
     watch_bundle();
+    watch_translations();
     phone_settings();
     phone_updates();
     link_plugins();
@@ -284,9 +285,17 @@ fn copy_if_changed(from: &Path, to: &Path) -> std::io::Result<()> {
 /// The prefix of the settings that go with the phone app.
 pub const PHONE_PREFIX: &str = "NATIVE_";
 
-/// The app's `NATIVE_*` settings, from its `.env` and then the build's environment, which comes
-/// first, as Laravel's `env()` has it: as `LARANATIVE_PHONE_SETTINGS`, JSON pairs, for the shell to
-/// give the app's Laravel as it starts.
+/// Laravel's own settings that go with it too: the language the app speaks, and the one for what
+/// that hasn't got.
+const LOCALES: [&str; 2] = ["APP_LOCALE", "APP_FALLBACK_LOCALE"];
+
+fn is_for_the_phone(key: &str) -> bool {
+    key.starts_with(PHONE_PREFIX) || LOCALES.contains(&key)
+}
+
+/// The app's settings for the phone, `NATIVE_*` and [`LOCALES`], from its `.env` and then the
+/// build's environment, which comes first, as Laravel's `env()` has it: as
+/// `LARANATIVE_PHONE_SETTINGS`, JSON pairs, for the shell to give the app's Laravel as it starts.
 fn phone_settings() {
     let env = Path::new(&var("CARGO_MANIFEST_DIR")).join("../.env");
     println!("cargo::rerun-if-changed={}", env.display());
@@ -299,7 +308,7 @@ fn phone_settings() {
     println!("cargo::rustc-env=LARANATIVE_PHONE_SETTINGS={json}");
 }
 
-/// The `NATIVE_*` settings in `file`, a `.env`, with `environment`'s over them, in order.
+/// The phone's settings in `file`, a `.env`, with `environment`'s over them, in order.
 fn phone_settings_from(file: &str, environment: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
     let mut settings: Vec<(String, String)> = Vec::new();
     let mut set = |key: String, value: String| match settings.iter_mut().find(|(kept, _)| *kept == key) {
@@ -314,7 +323,7 @@ fn phone_settings_from(file: &str, environment: impl Iterator<Item = (String, St
         }
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
-        if !key.starts_with(PHONE_PREFIX) {
+        if !is_for_the_phone(key) {
             continue;
         }
         let value = value.trim();
@@ -325,7 +334,7 @@ fn phone_settings_from(file: &str, environment: impl Iterator<Item = (String, St
         set(key.to_owned(), value.to_owned());
     }
     for (key, value) in environment {
-        if key.starts_with(PHONE_PREFIX) {
+        if is_for_the_phone(&key) {
             set(key, value);
         }
     }
@@ -420,8 +429,20 @@ fn other_verifiers(lock: &str) -> Vec<(&str, &str)> {
 fn watch_bundle() {
     println!("cargo::rerun-if-changed=../public");
     println!("cargo::rerun-if-changed=../resources/views");
-    println!("cargo::rustc-check-cfg=cfg(laranative_embedded_views)");
+    println!("cargo::rustc-check-cfg=cfg(laranative_embedded_views, laranative_lang)");
     native_only_public();
+}
+
+/// The language files the phone app carries, from `../lang`, which an app has once it's translated:
+/// `laranative_lang` has `laranative_runtime::app!` carry them. (A Laravel Go app compiles its own
+/// in.)
+fn watch_translations() {
+    if PathBuf::from(var("CARGO_MANIFEST_DIR")).join("..").join(updates::LANG).is_dir() {
+        println!("cargo::rerun-if-changed=../{}", updates::LANG);
+        println!("cargo::rustc-cfg=laranative_lang");
+    } else {
+        println!("cargo::rerun-if-env-changed={}", updates::LANG_IN_BUILD);
+    }
 }
 
 /// A native-only app (`--native-only`, the crate's `native-only` feature) carries the web files its
@@ -807,12 +828,14 @@ mod tests {
     }
 
     #[test]
-    fn the_phone_gets_native_settings_alone_with_the_builds_own_first() {
-        let file = "APP_NAME=Notes\nDB_PASSWORD=secret\n# NATIVE_OLD=x\nNATIVE_SERVER_URL=\"https://notes.example.com\"\nexport NATIVE_FLAG=on # a comment\nNATIVE_EMPTY=\n";
+    fn the_phone_gets_native_settings_and_languages_alone_with_the_builds_own_first() {
+        let file = "APP_NAME=Notes\nAPP_LOCALE=es\nAPP_FALLBACK_LOCALE=en\nDB_PASSWORD=secret\n# NATIVE_OLD=x\nNATIVE_SERVER_URL=\"https://notes.example.com\"\nexport NATIVE_FLAG=on # a comment\nNATIVE_EMPTY=\n";
         let environment = [("NATIVE_FLAG".to_owned(), "off".to_owned()), ("PATH".to_owned(), "/bin".to_owned())];
         assert_eq!(
             phone_settings_from(file, environment.into_iter()),
             [
+                ("APP_LOCALE".to_owned(), "es".to_owned()),
+                ("APP_FALLBACK_LOCALE".to_owned(), "en".to_owned()),
                 ("NATIVE_SERVER_URL".to_owned(), "https://notes.example.com".to_owned()),
                 ("NATIVE_FLAG".to_owned(), "off".to_owned()),
                 ("NATIVE_EMPTY".to_owned(), String::new()),

@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -102,9 +103,14 @@ func boot(raw string) error {
 	// LaraNative's runtime suite, in a build for it (-tags laranative_suite)...
 	o.Packages = append(o.Packages, suitePackages...)
 	if s.Mode == "dev" {
-		// The project's own .env, at the address phones load it from...
+		// The project's own .env, which libraries read from the process, as laravel.Run has it...
 		env := config.ReadEnv(s.BasePath)
-		overrides := map[string]string{"APP_URL": s.Origin}
+		if err := env.Export(); err != nil {
+			return fmt.Errorf("couldn't set .env's variables: %w", err)
+		}
+		// ...at the address phones load it from, with the frontend that's built here, as the phone
+		// app carries its own, and not a CDN's...
+		overrides := map[string]string{"APP_URL": s.Origin, "ASSET_URL": ""}
 		// ...and a project with no database or key of its own gets the phone's: SQLite in
 		// storage/app, and a key kept in storage.
 		if _, ok := env.Lookup("DATABASE_URL"); !ok {
@@ -145,7 +151,7 @@ func boot(raw string) error {
 	if o.Env.String("QUEUE_CONNECTION", "") == "database" {
 		go work()
 	}
-	go tick()
+	go tick(app)
 	go scheduleEachMinute()
 	return nil
 }
@@ -229,7 +235,8 @@ const queueIdle = 2 * time.Second
 // is running.
 const backgroundWait = time.Minute
 
-// workQueue runs the jobs waiting, returning once none is waiting or running, or after
+// workQueue runs the jobs waiting, returning once none is waiting or running, and the
+// application's background work is done, or after
 // backgroundWait: the phone's time in the background may end soon after. The worker beside the app
 // may have just taken a job, and a worker started now would find the queue empty and stop while
 // that job still runs, so the queue's sizes say when it's done.
@@ -246,13 +253,19 @@ func workQueue() {
 		}
 		left, ok := jobsLeft()
 		if !ok || left == 0 {
-			return
+			break
 		}
 		if time.Now().After(deadline) {
 			slog.Warn("the app's time in the background is ending with jobs not done", "left", left)
 			return
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+	// ...and so has what listeners and jobs left to run beside them (laravel.Background).
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	if err := app.WaitBackground(ctx); err != nil {
+		slog.Warn("the app's time in the background is ending with work not done", "error", err)
 	}
 }
 
@@ -270,9 +283,29 @@ func jobsLeft() (int64, bool) {
 	return sizes.Pending + sizes.Reserved, true
 }
 
-// tick runs the application's ticks meant for its server, as serve would: the phone app serves
+// background runs work as Laravel runs app's own background work, and closes the channel it returns
+// once work has returned or panicked: Laravel reports either. The context has somewhere for
+// laravel.OnFinish to leave what runs at the end, which app.Context's alone doesn't.
+func background(app *laravel.App, work func(ctx context.Context) error) <-chan struct{} {
+	done := make(chan struct{})
+	laravel.Background(app.Context(context.Background()), func(ctx context.Context) error {
+		defer close(done)
+		return work(ctx)
+	})
+	return done
+}
+
+// untilNext is how long t waits for its next run: Every, give or take its Jitter.
+func untilNext(t laravel.Tick) time.Duration {
+	if t.Jitter <= 0 {
+		return t.Every
+	}
+	return t.Every - t.Jitter + rand.N(2*t.Jitter+1)
+}
+
+// tick runs app's ticks meant for its server, as serve would: the phone app serves
 // the application's requests.
-func tick() {
+func tick(app *laravel.App) {
 	defer func() {
 		if r := recover(); r != nil {
 			slog.Error("panic in tick scheduler", "panic", r)
@@ -286,26 +319,22 @@ func tick() {
 					slog.Error("panic in tick", "tick", t.Name, "panic", r)
 				}
 			}()
-			wait := t.Every
+			wait := untilNext(t)
 			if t.Immediately {
 				wait = 0
 			}
 			for {
 				time.Sleep(wait)
-				wait = t.Every
-				func() {
-					defer func() {
-						if r := recover(); r != nil {
-							slog.Error("a tick panicked", "tick", t.Name, "panic", r)
-						}
-					}()
+				<-background(app, func(ctx context.Context) error {
 					if t.When != nil && !t.When(host) {
-						return
+						return nil
 					}
-					if err := t.Run(app.Context(context.Background())); err != nil {
-						slog.Error("a tick failed", "tick", t.Name, "error", err)
+					if err := t.Run(ctx); err != nil {
+						return fmt.Errorf("the tick %s failed: %w", t.Name, err)
 					}
-				}()
+					return nil
+				})
+				wait = untilNext(t)
 			}
 		}()
 	}
@@ -401,7 +430,13 @@ func dispatch(name string, payload json.RawMessage) error {
 		}
 		return errors.New("the application failed to start")
 	}
-	return event.Dispatch(app.Context(context.Background()), laranative.NativeEvent{Name: name, Payload: payload})
+	// (What a listener returns is the shell's to say, and a panic Laravel's.)
+	err := fmt.Errorf("a listener for %s panicked: the log says where", name)
+	<-background(app, func(ctx context.Context) error {
+		err = event.Dispatch(ctx, laranative.NativeEvent{Name: name, Payload: payload})
+		return nil
+	})
+	return err
 }
 
 // The native calls waiting for the shell's answers, by id.

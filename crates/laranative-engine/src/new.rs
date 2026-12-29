@@ -17,12 +17,12 @@ use crate::vue::Frontend;
 /// Where the official Laravel Rust skeleton lives.
 pub const SKELETON: &str = "https://github.com/laravel/rust.git";
 
-/// The skeleton's releases that LaraNative's crates are built for: Laravel Rust 0.6. Another
+/// The skeleton's releases that LaraNative's crates are built for: Laravel Rust 0.7. Another
 /// series's skeleton depends on a Laravel Rust the crates aren't, and two of it don't build.
-const SKELETON_SERIES: (u64, u64) = (0, 6);
+const SKELETON_SERIES: (u64, u64) = (0, 7);
 
 /// The newest of the skeleton's release tags, among `refs` (`git ls-remote --tags`'s lines), in
-/// [`SKELETON_SERIES`]: `v0.6.0`.
+/// [`SKELETON_SERIES`]: `v0.7.0`.
 fn skeleton_release(refs: &str) -> Option<String> {
     refs.lines()
         .filter_map(|line| line.split_whitespace().nth(1)?.strip_prefix("refs/tags/"))
@@ -168,9 +168,26 @@ fn choose_frontend(dir: &Path, language: Language, frontend: Frontend, reporter:
             crate::vue::use_vue(dir, language, reporter)?;
             if dir.join("node_modules").is_dir() {
                 process::run(&process::script("npm"), &["install", "--no-audit", "--no-fund"], dir, &[], reporter)?;
+            } else if dir.join("package-lock.json").is_file() {
+                update_lockfile(dir, reporter);
             }
             Ok(())
         }
+    }
+}
+
+/// Bring the skeleton's `package-lock.json` into line with the packages Vue put in place of
+/// React's: until it is, `npm ci` refuses it, which the app's CI and a deploy run. The app works
+/// without this, as the first `npm install` does the same, so a computer without npm or offline
+/// gets a warning.
+fn update_lockfile(dir: &Path, reporter: &dyn Reporter) {
+    let args = ["install", "--package-lock-only", "--no-audit", "--no-fund"];
+    if let Err(error) = process::run(&process::script("npm"), &args, dir, &[], reporter) {
+        reporter.report(Event::Warning {
+            message: format!(
+                "package-lock.json still has React's packages ({error}): run `npm install` before you commit it."
+            ),
+        });
     }
 }
 
@@ -324,11 +341,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_skeleton_is_its_newest_release_for_laravel_rust_0_6() {
-        let refs = "b5641f2\trefs/tags/v0.6.0\n53c0ea1\trefs/tags/v0.6.3\nd72b9ce\trefs/tags/v0.5.0\n\
-                    46f2828\trefs/tags/v0.7.0\n1111111\trefs/tags/v0.6.10\n2222222\trefs/tags/v0.6.4-beta\n";
-        assert_eq!(skeleton_release(refs).as_deref(), Some("v0.6.10"));
-        assert_eq!(skeleton_release("46f2828\trefs/tags/v0.7.0\nd72b9ce\trefs/tags/v0.3.0\n"), None);
+    fn the_skeleton_is_its_newest_release_for_laravel_rust_0_7() {
+        let refs = "b5641f2\trefs/tags/v0.7.0\n53c0ea1\trefs/tags/v0.7.3\nd72b9ce\trefs/tags/v0.6.0\n\
+                    46f2828\trefs/tags/v0.8.0\n1111111\trefs/tags/v0.7.10\n2222222\trefs/tags/v0.7.4-beta\n";
+        assert_eq!(skeleton_release(refs).as_deref(), Some("v0.7.10"));
+        assert_eq!(skeleton_release("46f2828\trefs/tags/v0.8.0\nd72b9ce\trefs/tags/v0.3.0\n"), None);
         assert_eq!(skeleton_release(""), None);
     }
 

@@ -11,7 +11,8 @@
 # It makes an app as `laranative new` does, turns updates on at this computer's own address, and
 # runs a debug build that takes them. Then it publishes an update, which the app has the next time
 # it starts, and keeps; one that breaks the page, which the app goes back from by itself; and word
-# to go back to the files it was built with. The Android device reaches this computer with `adb
+# to go back to the files it was built with. Each has its own translation too (lang/es.json), which the
+# page shows beside its own words. The Android device reaches this computer with `adb
 # reverse`, and the simulator is on it. Needs Maestro (https://maestro.mobile.dev), Node and what
 # `laranative doctor` asks for.
 set -euo pipefail
@@ -91,13 +92,21 @@ step "Making an app with $pages pages"
 "$laranative" new "$app" --"$frontend" --identifier "$id" --path "$root"
 cd "$app"
 
-# What the app's page says, which is how each step tells which one it's showing...
+# The app speaks Spanish, in what its route gives its page...
+perl -pi -e 's/^APP_LOCALE=.*/APP_LOCALE=es/' .env
+perl -pi -e 's/laravelVersion => laravel::VERSION/said => laravel::lang::get!("Not translated")/' src/http/handlers/welcome.rs
+grep -q '^APP_LOCALE=es$' .env && grep -q 'lang::get!' src/http/handlers/welcome.rs \
+    || fail "The skeleton's .env or welcome handler isn't as this script knows it."
+mkdir -p lang
+
+# What the app's page says, which is how each step tells which one it's showing, and its translation...
 page() {
     if [[ $frontend == vue ]]; then
-        printf '<template>\n    <main><h1>%s</h1></main>\n</template>\n' "$1" >resources/js/pages/Welcome.vue
+        printf '<script setup lang="ts">\ndefineProps<{ said: string }>();\n</script>\n\n<template>\n    <main>\n        <h1>%s</h1>\n        <p>{{ said }}</p>\n    </main>\n</template>\n' "$1" >resources/js/pages/Welcome.vue
     else
-        printf 'export default function Welcome() {\n    return (\n        <main>\n            <h1>%s</h1>\n        </main>\n    );\n}\n' "$1" >resources/js/pages/Welcome.tsx
+        printf 'export default function Welcome({ said }: { said: string }) {\n    return (\n        <main>\n            <h1>%s</h1>\n            <p>{said}</p>\n        </main>\n    );\n}\n' "$1" >resources/js/pages/Welcome.tsx
     fi
+    printf '{\n    "Not translated": "En español: %s"\n}\n' "$1" >lang/es.json
 }
 entry=$(ls resources/js/app.ts*)
 
@@ -108,12 +117,15 @@ appId: $id
 - extendedWaitUntil:
       visible: \${TEXT}
       timeout: 60000
+- assertVisible: \${SAID}
 YAML
-# Open the app afresh, and wait for it to say this...
+# Open the app afresh, and wait for it to say this, in Spanish too unless it's Laravel's error page...
 opens() {
-    "$maestro" --device "$device" test "$work/open.yaml" -e TEXT="$1" >"$work/maestro.log" 2>&1 || {
+    local said="En español: $1"
+    [[ $1 != "Something went wrong"* ]] || said=$1
+    "$maestro" --device "$device" test "$work/open.yaml" -e TEXT="$1" -e SAID="$said" >"$work/maestro.log" 2>&1 || {
         tail -20 "$work/maestro.log"
-        fail "The app doesn't show \"$1\": the screenshots are in ~/.maestro/tests/."
+        fail "The app doesn't show \"$1\", or not its translation: the screenshots are in ~/.maestro/tests/."
     }
     echo "  It shows \"$1\""
 }

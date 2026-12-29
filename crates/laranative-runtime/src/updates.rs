@@ -1,10 +1,10 @@
-//! Updates over the air: new web files and views for an app that's already installed, downloaded
-//! while it runs and installed when it next starts.
+//! Updates over the air: new web files, views and language files for an app that's already
+//! installed, downloaded while it runs and installed when it next starts.
 //!
 //! An app's code is compiled into it, so what an update brings is what the app reads from its data
-//! directory: `public/`, with the frontend's build, and `resources/views/`. They're installed
-//! before Laravel starts, as the app's own are, because a release build of Laravel reads Vite's
-//! manifest and its templates once and keeps them.
+//! directory: `public/`, with the frontend's build, `resources/views/` and `lang/`. They're
+//! installed before Laravel starts, as the app's own are, because a release build of Laravel reads
+//! Vite's manifest, its templates and its translations once and keeps them.
 //!
 //! A new update is on trial until the app shows something with it: a page that's drawn, or a
 //! native screen. One that doesn't, or takes the app down, is left for good, and the next start
@@ -28,7 +28,7 @@ use std::time::{Duration, SystemTime};
 use laranative_catalog::updates::{File, Invalid, MAX_MANIFEST_BYTES, Manifest, Phone, check_url, is_loopback, sha256};
 use serde::{Deserialize, Serialize};
 
-use crate::bundle::{self, Bundle, PUBLIC, VIEWS};
+use crate::bundle::{self, Bundle, FOLDERS};
 
 /// How many times an update may start the app without anything being shown, before it's left: one
 /// may be the app closed straight away.
@@ -268,7 +268,7 @@ impl Store {
         }
 
         bundle::begin(&self.base_path)?;
-        for folder in [PUBLIC, VIEWS] {
+        for folder in FOLDERS {
             if manifest.replaces(folder) {
                 bundle::clear(folder, &self.base_path)?;
             } else if let Some(bundle) = &self.bundle {

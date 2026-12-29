@@ -29,7 +29,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 ## Connecting a phone
 
-On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.3.0 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.0 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
 
 1. Open LaraNative Dev on the phone and tap **Scan QR code**.
 2. Scan **Connect** in the dev console. The terminal code works inside the app too.
@@ -70,6 +70,7 @@ A phone paired for wireless debugging works the same way: [Pair a phone over Wi-
 
 - **Rust code**: the app rebuilds and restarts. A native screen stays open with what's typed and where it was scrolled while the phone reconnects, then loads again in place. While it rebuilds, LaraNative Dev's banner says what changed; if it doesn't build, the banner shows the compiler's first error, with the rest a tap away.
 - **Templates in `resources/views`**: the computer renders them, so an edit shows the next time the screen loads.
+- **Translations in `lang/`**: the app restarts, as Laravel reads them once, as it starts.
 - **Web pages in `resources/`**: Vite's hot reload updates the page as you save, without reloading it or restarting the app.
 - **Laravel Go code**: Go rebuilds it by itself, in a few seconds, while the app keeps serving.
 

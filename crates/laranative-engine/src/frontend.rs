@@ -35,8 +35,14 @@ pub fn build(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
     }
 
     reporter.report(Event::Step { title: "Building the frontend".to_owned() });
-    process::run(&npm, &["run", "build"], &project.dir, &[], reporter)
+    // (Blank, over the app's `.env`: see `ASSET_URL`.)
+    process::run(&npm, &["run", "build"], &project.dir, &[(ASSET_URL, "".into())], reporter)
 }
+
+/// Where a website keeps its built frontend, such as a CDN. Laravel's Vite plugin builds it into
+/// what the frontend loads as it goes, such as a page's own script, and its images. The phone app
+/// carries its frontend, and loads it from itself.
+const ASSET_URL: &str = "ASSET_URL";
 
 /// Build the frontend unless its last build is newer than everything it's built from: the files
 /// under `resources/`, and the frontend's settings at the app's root. `laranative run` builds
@@ -47,12 +53,21 @@ pub fn build(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
 ///
 /// Returns an error when npm can't run or fails.
 pub fn build_if_changed(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
-    if is_built(&project.dir) {
+    // (One built with a CDN's address may be somebody's own `npm run build`, for the website.)
+    if is_built(&project.dir) && !has_asset_url(project) {
         reporter
             .report(Event::Info { message: "The frontend is as built: nothing it's built from changed.".to_owned() });
         return Ok(());
     }
     build(project, reporter)
+}
+
+fn has_asset_url(project: &Project) -> bool {
+    let env = std::fs::read_to_string(project.dir.join(".env")).unwrap_or_default();
+    std::env::var(ASSET_URL)
+        .ok()
+        .or_else(|| crate::config::parse_env(&env).remove(ASSET_URL))
+        .is_some_and(|url| !url.trim().is_empty())
 }
 
 /// Whether `dir`'s frontend build is newer than everything it's built from.
@@ -312,6 +327,30 @@ mod tests {
     }
 
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_phones_frontend_is_built_for_the_phone_and_not_a_cdn() {
+        let dir = tempfile::tempdir().unwrap();
+        for (path, contents) in [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"demo\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.7\"\n",
+            ),
+            // What Vite's plugin would have, over `.env`'s...
+            ("package.json", r#"{"scripts":{"build":"printf 'ASSET_URL=[%s]' \"${ASSET_URL-unset}\" > built"}}"#),
+            (".env", "ASSET_URL=https://cdn.example.com\n"),
+        ] {
+            std::fs::write(dir.path().join(path), contents).unwrap();
+        }
+        std::fs::create_dir(dir.path().join("node_modules")).unwrap();
+        let project = Project::find(dir.path()).unwrap();
+        build(&project, &crate::events::ignore()).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.path().join("built")).unwrap(), "ASSET_URL=[]");
+        assert!(has_asset_url(&project), "a build that's there may be the website's");
+        std::fs::write(dir.path().join(".env"), "ASSET_URL=\n").unwrap();
+        assert!(!has_asset_url(&project));
+    }
 
     #[test]
     fn public_hot_sends_pages_to_where_they_came_from_whenever_vite_writes_it() {

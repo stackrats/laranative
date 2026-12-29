@@ -35,10 +35,14 @@ impl Framework for ApplicationBuilder {
                 Mode::Phone => (self.replace_env(environment(&base_path, &origin, app_key(&base_path)?, env)), false),
                 #[cfg(feature = "dev")]
                 Mode::Dev { logs } => {
-                    // The project's own `.env`, at the address phones load it from...
-                    let builder = self.with_envs(env).with_env("APP_URL", origin).with_logging(move |layers, _| {
-                        layers.layer(logs);
-                    });
+                    // The project's own `.env`, at the address phones load it from, with the frontend
+                    // that's built here, as the phone app carries its own, and not a CDN's...
+                    let builder =
+                        self.with_env("ASSET_URL", "").with_envs(env).with_env("APP_URL", origin).with_logging(
+                            move |layers, _| {
+                                layers.layer(logs);
+                            },
+                        );
                     (builder, true)
                 }
             };
