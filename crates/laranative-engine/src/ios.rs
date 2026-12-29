@@ -13,6 +13,7 @@ use std::process::Command;
 
 use crate::events::{Event, Reporter};
 use crate::project::{Language, Project};
+use crate::updates::Platform;
 use crate::{Error, frontend, process, updates};
 
 /// Where the app runs: a simulator, by its name or UDID, or an iPhone, by its name.
@@ -77,8 +78,10 @@ fn prepare(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
     if !native.join("gen/apple").is_dir() {
         reporter.report(Event::Step { title: "Generating the Xcode project".to_owned() });
         process::run("cargo", &["tauri", "ios", "init", "--ci"], &native, &[], reporter)?;
+        crate::appearance::place_icons(project, Platform::Ios)?;
     }
     patch_xcode_project(project, reporter)?;
+    add_privacy_manifest(project, reporter)?;
     // The plugins' usage descriptions and entitlements, as they are now, and the icons and launch
     // screen...
     crate::plugins::sync_ios(project, reporter)?;
@@ -320,6 +323,114 @@ fn patch_xcode_project(project: &Project, reporter: &dyn Reporter) -> Result<(),
     Ok(())
 }
 
+/// What the app says it does with what Apple guards: the app's own file, in `native/`.
+const PRIVACY_MANIFEST: &str = "PrivacyInfo.xcprivacy";
+
+/// The one an app starts with: the APIs LaraNative and Laravel use, and nothing collected.
+const OWN_PRIVACY_MANIFEST: &str = include_str!("../templates/native/PrivacyInfo.xcprivacy");
+
+/// Put the app's privacy manifest in the app, as App Store Connect refuses one that uses these APIs
+/// without it: made in `native/` if there's none, and listed in the Xcode project, and in the
+/// `project.yml` Tauri regenerates it from. An app that lists one of its own is left as it is.
+fn add_privacy_manifest(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
+    let path = project.native_dir().join(PRIVACY_MANIFEST);
+    match std::fs::read_to_string(&path) {
+        Ok(kept) => {
+            let missing: Vec<&str> = accessed_apis(OWN_PRIVACY_MANIFEST)
+                .filter(|api| !accessed_apis(&kept).any(|kept| kept == *api))
+                .collect();
+            if !missing.is_empty() {
+                reporter.report(Event::Warning {
+                    message: format!(
+                        "native/{PRIVACY_MANIFEST} doesn't declare {}, which LaraNative uses: App Store Connect may refuse the app",
+                        missing.join(", ")
+                    ),
+                });
+            }
+        }
+        Err(_) => {
+            std::fs::write(&path, OWN_PRIVACY_MANIFEST)
+                .map_err(|source| Error::Write { path: path.clone(), source })?;
+            reporter.report(Event::Updated { path, change: "what the app does with what Apple guards".to_owned() });
+        }
+    }
+
+    let apple = project.native_dir().join("gen/apple");
+    let Ok(entries) = std::fs::read_dir(&apple) else { return Ok(()) };
+    for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+        let (file, listed): (_, fn(&str) -> Option<String>) =
+            if path.extension().is_some_and(|extension| extension == "xcodeproj") {
+                (path.join("project.pbxproj"), in_xcode_project)
+            } else if path.file_name().is_some_and(|name| name == "project.yml") {
+                (path, in_project_yml)
+            } else {
+                continue;
+            };
+        let Ok(text) = std::fs::read_to_string(&file) else { continue };
+        if text.contains(PRIVACY_MANIFEST) {
+            continue;
+        }
+        let Some(updated) = listed(&text) else {
+            reporter.report(Event::Warning {
+                message: format!(
+                    "couldn't add native/{PRIVACY_MANIFEST} to {}: add it to the app's target in Xcode, or App Store Connect will refuse the app",
+                    file.display()
+                ),
+            });
+            continue;
+        };
+        std::fs::write(&file, updated).map_err(|source| Error::Write { path: file.clone(), source })?;
+        reporter.report(Event::Updated { path: file, change: "the app has its privacy manifest".to_owned() });
+    }
+    Ok(())
+}
+
+/// The APIs a privacy manifest gives reasons for, such as `NSPrivacyAccessedAPICategoryDiskSpace`.
+fn accessed_apis(manifest: &str) -> impl Iterator<Item = &str> {
+    manifest
+        .split("<string>")
+        .filter_map(|rest| rest.split("</string>").next())
+        .filter(|value| value.starts_with("NSPrivacyAccessedAPICategory"))
+}
+
+/// The Xcode project `text` with the privacy manifest in the app: beside the launch screen, which
+/// Tauri's always has, in each of the four places Xcode lists a file.
+fn in_xcode_project(text: &str) -> Option<String> {
+    // Xcode's IDs are 24 hexadecimal digits, and need only be the project's own.
+    const FILE: &str = "4C4152414E41544956450001 /* PrivacyInfo.xcprivacy */";
+    const RESOURCE: &str = "4C4152414E41544956450002 /* PrivacyInfo.xcprivacy in Resources */";
+    let mut text = text.to_owned();
+    for (after, added) in [
+        (
+            "/* Begin PBXBuildFile section */\n",
+            format!("\t\t{RESOURCE} = {{isa = PBXBuildFile; fileRef = {FILE}; }};\n"),
+        ),
+        (
+            "/* Begin PBXFileReference section */\n",
+            format!(
+                "\t\t{FILE} = {{isa = PBXFileReference; lastKnownFileType = text.xml; name = {PRIVACY_MANIFEST}; path = ../../{PRIVACY_MANIFEST}; sourceTree = SOURCE_ROOT; }};\n"
+            ),
+        ),
+        (" /* LaunchScreen.storyboard */,\n", format!("\t\t\t\t{FILE},\n")),
+        (" /* LaunchScreen.storyboard in Resources */,\n", format!("\t\t\t\t{RESOURCE},\n")),
+    ] {
+        let at = text.find(after)? + after.len();
+        text.insert_str(at, &added);
+    }
+    Some(text)
+}
+
+/// `project.yml`'s `text` with the privacy manifest in the app, beside the launch screen.
+fn in_project_yml(text: &str) -> Option<String> {
+    let after = "      - path: LaunchScreen.storyboard\n";
+    let at = text.find(after)? + after.len();
+    Some(format!(
+        "{}      - path: ../../{PRIVACY_MANIFEST}\n        buildPhase: resources\n{}",
+        &text[..at],
+        &text[at..]
+    ))
+}
+
 /// `text` with `added` after each line that starts with `start`.
 fn insert_after_lines(text: &str, start: &str, added: &str) -> String {
     let mut out = String::with_capacity(text.len() + added.len() * 2);
@@ -492,5 +603,100 @@ mod tests {
         assert_eq!(devices.iter().map(|device| device.udid.as_str()).collect::<Vec<_>>(), ["A", "B", "C"]);
         assert_eq!(devices.iter().rev().find(|device| device.name.starts_with("iPhone")).unwrap().udid, "C");
         assert_eq!(version_of("com.apple.CoreSimulator.SimRuntime.iOS-26-0"), [26, 0]);
+    }
+
+    /// The parts of an Xcode project of Tauri's that list its files.
+    const XCODE_PROJECT: &str = "/* Begin PBXBuildFile section */
+\t\t001C688A9BE3A941627E5491 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9A34F36DCCB98144AC23547D /* LaunchScreen.storyboard */; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+\t\t9A34F36DCCB98144AC23547D /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = \"<group>\"; };
+/* End PBXFileReference section */
+/* Begin PBXGroup section */
+\t\t\tchildren = (
+\t\t\t\t9A34F36DCCB98144AC23547D /* LaunchScreen.storyboard */,
+\t\t\t);
+/* End PBXGroup section */
+/* Begin PBXResourcesBuildPhase section */
+\t\t\tfiles = (
+\t\t\t\t001C688A9BE3A941627E5491 /* LaunchScreen.storyboard in Resources */,
+\t\t\t);
+/* End PBXResourcesBuildPhase section */
+";
+
+    #[test]
+    fn the_app_has_its_privacy_manifest_once_and_the_apps_own_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("go.mod"),
+            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.7.0\n",
+        )
+        .unwrap();
+        let native = dir.path().join("native");
+        let xcode = native.join("gen/apple/hello-native.xcodeproj/project.pbxproj");
+        let yml = native.join("gen/apple/project.yml");
+        std::fs::create_dir_all(xcode.parent().unwrap()).unwrap();
+        std::fs::write(&xcode, XCODE_PROJECT).unwrap();
+        std::fs::write(&yml, "    sources:\n      - path: LaunchScreen.storyboard\n    info:\n").unwrap();
+        let project = Project::find(dir.path()).unwrap();
+
+        let said = std::sync::Mutex::new(Vec::new());
+        let reporter = |event: Event| said.lock().unwrap().push(event);
+        add_privacy_manifest(&project, &reporter).unwrap();
+        add_privacy_manifest(&project, &reporter).unwrap();
+        assert!(!said.lock().unwrap().iter().any(|event| matches!(event, Event::Warning { .. })));
+
+        assert_eq!(std::fs::read_to_string(native.join(PRIVACY_MANIFEST)).unwrap(), OWN_PRIVACY_MANIFEST);
+        let text = std::fs::read_to_string(&xcode).unwrap();
+        let section = |name: &str| {
+            text.split(&format!("/* Begin {name} section */")).nth(1).unwrap().split("/* End").next().unwrap()
+        };
+        for name in ["PBXBuildFile", "PBXFileReference", "PBXGroup", "PBXResourcesBuildPhase"] {
+            let lines = section(name).lines().filter(|line| line.contains(PRIVACY_MANIFEST)).count();
+            assert_eq!(lines, 1, "{name}: {text}");
+        }
+        assert!(section("PBXFileReference").contains("path = ../../PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT;"));
+        assert_eq!(
+            std::fs::read_to_string(&yml).unwrap(),
+            "    sources:\n      - path: LaunchScreen.storyboard\n      - path: ../../PrivacyInfo.xcprivacy\n        buildPhase: resources\n    info:\n"
+        );
+
+        // The app's own, with what it collects, is never written over: it's told what's missing.
+        let own = OWN_PRIVACY_MANIFEST
+            .replace("NSPrivacyAccessedAPICategoryDiskSpace", "NSPrivacyAccessedAPICategoryActiveKeyboards");
+        std::fs::write(native.join(PRIVACY_MANIFEST), &own).unwrap();
+        add_privacy_manifest(&project, &reporter).unwrap();
+        assert_eq!(std::fs::read_to_string(native.join(PRIVACY_MANIFEST)).unwrap(), own);
+        let said = said.into_inner().unwrap();
+        let warnings: Vec<_> = said
+            .iter()
+            .filter_map(|event| if let Event::Warning { message } = event { Some(message.as_str()) } else { None })
+            .collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("declare NSPrivacyAccessedAPICategoryDiskSpace,"), "{warnings:?}");
+    }
+
+    #[test]
+    fn a_project_the_privacy_manifest_does_not_fit_is_left_alone() {
+        // Without the launch screen beside which it goes, nothing's half done.
+        assert_eq!(in_xcode_project(&XCODE_PROJECT.replace("LaunchScreen", "Launch")), None);
+        assert_eq!(in_project_yml("    sources: []\n"), None);
+    }
+
+    #[test]
+    fn laranative_dev_has_its_privacy_manifest_and_icons() {
+        let native = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/dev-app/native");
+        // (Only in LaraNative's own repository.)
+        let Ok(own) = std::fs::read_to_string(native.join(PRIVACY_MANIFEST)) else { return };
+        assert_eq!(own, OWN_PRIVACY_MANIFEST);
+
+        // Tauri alone builds it, from an Xcode project it might have made again.
+        let apple = native.join("gen/apple");
+        for (listed, times) in [("project.yml", 1), ("laranative-dev-native.xcodeproj/project.pbxproj", 4)] {
+            let text = std::fs::read_to_string(apple.join(listed)).unwrap();
+            assert_eq!(text.lines().filter(|line| line.contains(PRIVACY_MANIFEST)).count(), times, "{listed}");
+        }
+        let icon = |folder: &Path| std::fs::read(folder.join("AppIcon-512@2x.png")).unwrap();
+        assert!(icon(&native.join("icons/ios")) == icon(&apple.join("Assets.xcassets/AppIcon.appiconset")));
     }
 }

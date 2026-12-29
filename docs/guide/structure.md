@@ -34,6 +34,7 @@ A Laravel Rust app keeps the skeleton's layout. These are the parts a LaraNative
 | `native/Cargo.toml` | The phone app's crates, and the [modules](modules.md) the app includes |
 | `native/tauri.conf.json` | The app's ID, name, version and icons, which `laranative` writes from `.env` as it builds, and the [links that open it](links.md) |
 | `native/Info.ios.plist` | What iOS asks the owner, for each permission. `laranative plugin add` writes it |
+| `native/PrivacyInfo.xcprivacy` | What the iPhone app collects, and why it uses some of iOS's features: [the privacy manifest](building.md#what-apple-checks), which the first iOS build writes |
 | `native/icons/` | The app's icons |
 | `native/gen/android/`, `native/gen/apple/` | The Android project and the Xcode project, made as the app first builds |
 

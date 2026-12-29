@@ -9,6 +9,7 @@ use crate::Error;
 use crate::events::{Event, Reporter};
 use crate::project::Project;
 use crate::toolchain::{Device, Toolchain};
+use crate::updates::Platform;
 use crate::{frontend, process, signing, updates};
 
 /// Where Tauri writes a debug APK.
@@ -84,6 +85,7 @@ pub fn prepare(project: &Project, toolchain: &Toolchain, reporter: &dyn Reporter
             reporter,
         )?;
         signing::patch_gradle(project, reporter)?;
+        crate::appearance::place_icons(project, Platform::Android)?;
     }
     crate::install::add_missing_build_files(project, reporter)?;
     patch_main_activity(project, reporter)?;

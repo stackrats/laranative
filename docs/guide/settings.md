@@ -66,6 +66,8 @@ The icon is one square image, kept as `native/app-icon.png` (or `.svg`), which `
 
 When iOS asks the owner for a permission, it says why, from `native/Info.ios.plist`, which is merged into the app's `Info.plist`. `laranative plugin add` writes a description for each permission its plugins need, such as "The camera reads QR codes and barcodes." for the scanner. Write your own there, and yours win.
 
+The camera, the microphone and the calendar have a description in every app, as [Apple wants](building.md#what-apple-checks) one from any app with code that can ask. `LaraNativeUnusedUsage` lists those your app doesn't ask with.
+
 ## Other files in native/
 
 | File | What it holds |
@@ -73,6 +75,7 @@ When iOS asks the owner for a permission, it says why, from `native/Info.ios.pli
 | `native/tauri.conf.json` | The app's ID, name and version from `.env`; your Apple development team, as `bundle.iOS.developmentTeam`, for running on an iPhone; and the [links that open the app](links.md), which `laranative links` writes |
 | `native/Cargo.toml` | The phone app's crates, and the app's plugins, under `[package.metadata.laranative]` |
 | `native/updates.json` | Where the app's [updates over the air](updates.md) are, the public half of their key, and the releases they can be for, which `laranative updates` and each release build write |
+| `native/PrivacyInfo.xcprivacy` | The iPhone app's [privacy manifest](building.md#what-apple-checks): what it collects, and why it uses some of iOS's features |
 | `native/google-services.json` | The app's Firebase project, for [push](notifications.md#push) on Android, from the Firebase console |
 
 ## The website's settings

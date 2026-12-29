@@ -338,12 +338,13 @@ jobs:
                   IPHONEOS_DEPLOYMENT_TARGET=16.0 \
                       cargo check -p laranative-runtime --features tauri,updates --target aarch64-apple-ios-sim
 
-            # The Xcode project isn't kept in Git: Tauri makes it. A simulator build needs no signing...
+            # A simulator build needs no signing. App Store Connect refuses an app with no privacy
+            # manifest...
             - name: LaraNative Dev for the iPhone simulator
               working-directory: apps/dev-app/native
               run: |
-                  cargo tauri ios init --ci
                   cargo tauri ios build --debug --target aarch64-sim --no-sign
+                  plutil -p "$(find gen/apple/build -path '*.app/PrivacyInfo.xcprivacy' -print -quit)"
 
             # Compile every plugin's Swift package (including push and the example plugin, which
             # LaraNative Dev leaves out) against the bridge's plugin interface, as laranative-build
