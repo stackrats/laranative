@@ -19,7 +19,7 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-The CLI and phone need matching preview support. CLI 0.4.0 pairs with LaraNative Dev 0.1.4.
+The CLI and phone need matching preview support. CLI 0.4.1 pairs with LaraNative Dev 0.1.4.
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
 or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
 network. Only install a build you trust. The Play build and a local debug-signed APK use

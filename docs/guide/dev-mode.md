@@ -29,7 +29,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 ## Connecting a phone
 
-On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.0 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.1 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
 
 1. Open LaraNative Dev on the phone and tap **Scan QR code**.
 2. Scan **Connect** in the dev console. The terminal code works inside the app too.
@@ -96,8 +96,7 @@ On a Mac with Xcode, run LaraNative Dev on the iPhone simulator from a checkout 
 
 ```sh
 cd apps/dev-app/native
-cargo tauri ios init     # once
-cargo tauri ios dev      # with the simulator selected
+cargo tauri ios dev     # with the simulator selected
 ```
 
 In the dev console, choose **Connect → Copy link**. Run this on the Mac to pass the complete link, including its server key, to the simulator. Tap **Open** if iOS asks.

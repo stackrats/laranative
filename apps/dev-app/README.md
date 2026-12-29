@@ -18,7 +18,7 @@ as any app is: a Laravel Rust app for its own screens, and a phone shell in `nat
 ## Pairing
 
 Use [LaraNative Dev on Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
-or a matching local build. CLI 0.4.0 and LaraNative Dev 0.1.4 pair over TLS 1.3 on Wi-Fi and USB.
+or a matching local build. CLI 0.4.1 and LaraNative Dev 0.1.4 pair over TLS 1.3 on Wi-Fi and USB.
 After upgrading, restart `laranative dev` and scan **Connect** again. Only approve your own server.
 
 `native/src/transport.rs` checks the public key from the pairing code before passing traffic

@@ -33,9 +33,9 @@ For an app with no web pages, `laranative doctor --native-only` leaves Node.js o
 
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev) to preview your app on Android. Check the version at the bottom of its home screen.
 
-**CLI 0.4.0 pairs with LaraNative Dev 0.1.4.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
+**CLI 0.4.1 pairs with LaraNative Dev 0.1.4.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
 
-LaraNative Dev 0.1.3 works with CLI 0.4.0 too, without what 0.3 added on the phone: the torch, opening a file, the privacy screen, hearing the app being left and opened, following the phone as it moves, and notifications that come round. Asking it for one is a `FUNCTION_NOT_FOUND` error, and a notification that comes round shows once, straight away. They work in a build of your own app whichever you have.
+LaraNative Dev 0.1.3 works with CLI 0.4.1 too, without what 0.3 added on the phone: the torch, opening a file, the privacy screen, hearing the app being left and opened, following the phone as it moves, and notifications that come round. Asking it for one is a `FUNCTION_NOT_FOUND` error, and a notification that comes round shows once, straight away. They work in a build of your own app whichever you have.
 
 If your phone still has 0.1.2 and Play doesn't offer the update yet, use `laranative run android` to install your own app on a connected device, or build the matching companion yourself.
 
@@ -43,7 +43,7 @@ Check [LaraNative Dev downloads](https://laranative.com/#download) for iPhone av
 
 ### Building the Android companion
 
-Run the build from a [LaraNative checkout matching your CLI](https://github.com/stackrats/laranative/tree/v0.4.0).
+Run the build from a [LaraNative checkout matching your CLI](https://github.com/stackrats/laranative/tree/v0.4.1).
 
 ```sh
 cargo run --locked -p laranative-cli -- dev-app build
@@ -57,10 +57,10 @@ If the CLI was built from that checkout, `laranative dev --build-client` builds 
 
 ## Upgrading an existing app
 
-Updating the CLI leaves your project's dependencies unchanged. LaraNative 0.4 targets Laravel Rust 0.7 and Laravel Go 0.7. Follow the [release notes](https://github.com/stackrats/laranative/releases/tag/v0.4.0) and the upgrade guide for each Laravel version you cross.
+Updating the CLI leaves your project's dependencies unchanged. LaraNative 0.4 targets Laravel Rust 0.7 and Laravel Go 0.7. Follow the [release notes](https://github.com/stackrats/laranative/releases) and the upgrade guide for each Laravel version you cross.
 
 - **Rust apps** should update `laravel-rust` to `0.7` and the LaraNative crates in `Cargo.toml` and `native/Cargo.toml` to `0.4`, including the build crate, runtime, Tauri bridge and first-party plugins. A `config::app::App` your code writes out in full has a new field, `asset_url`. See [upgrading Laravel Rust](https://laravel.com/rust/docs/upgrading).
-- **Go apps** should update `go.laravel.com` to the 0.7 series and `laranative.com/go` to `v0.4.0`. Update the LaraNative crates in `native/Cargo.toml` as above. Compare a `numeric.Decimal` with `Equal`, as `==` no longer compiles, and panics between two `any` values that hold one. See [upgrading Laravel Go](https://laravel.com/go/docs/upgrading).
+- **Go apps** should update `go.laravel.com` to the 0.7 series and `laranative.com/go` to `v0.4.1`. Update the LaraNative crates in `native/Cargo.toml` as above. Compare a `numeric.Decimal` with `Equal`, as `==` no longer compiles, and panics between two `any` values that hold one. See [upgrading Laravel Go](https://laravel.com/go/docs/upgrading).
 
 If your `.env` sets `ASSET_URL`, your website's pages now load their built assets from there. The phone app and `laranative dev` leave it out: a phone carries its own.
 
