@@ -4,7 +4,8 @@
 //! The icon's image is kept in `native/app-icon.png` (or `.svg`): square, and best at 1024 pixels.
 //! `laranative icon` puts it there, and each build makes the icons from it again when it's changed,
 //! or the Android or Xcode project is new. iOS icons can't be see-through: `NATIVE_ICON_BACKGROUND`
-//! is the colour behind it there.
+//! is the colour behind it there. An app without an image has the icons in `native/icons`, from when
+//! its Android or Xcode project is made: LaraNative's, until it has its own.
 //!
 //! The splash screen is a colour, in the app's `.env`, which Android 12 and later show with the
 //! icon in the middle, and iOS shows by itself:
@@ -23,6 +24,7 @@ use std::path::{Path, PathBuf};
 use crate::config::parse_env;
 use crate::events::{Event, Reporter};
 use crate::project::Project;
+use crate::updates::Platform;
 use crate::{Error, process};
 
 pub const SPLASH: &str = "NATIVE_SPLASH_BACKGROUND";
@@ -90,6 +92,11 @@ impl Settings {
             }
         };
         Ok(Self { splash: get(SPLASH)?, splash_dark: get(SPLASH_DARK)?, icon_background: get(ICON_BACKGROUND)? })
+    }
+
+    /// The colour behind the icon on iOS.
+    fn behind_icon(&self) -> Colour {
+        self.icon_background.unwrap_or(Colour(255, 255, 255))
     }
 }
 
@@ -192,12 +199,97 @@ fn icon_stamp(project: &Project, source: &Path, settings: &Settings) -> Option<S
     bytes.hash(&mut hasher);
     let made_for: Vec<&str> =
         ["gen/android", "gen/apple"].into_iter().filter(|dir| project.native_dir().join(dir).is_dir()).collect();
-    Some(format!(
-        "{:016x} {} {}\n",
-        hasher.finish(),
-        settings.icon_background.map_or_else(|| "#ffffff".to_owned(), Colour::hex),
-        made_for.join(",")
-    ))
+    // (`opaque`: from 0.4.1, iOS's have no alpha channel, so an app's from before are made again.)
+    Some(format!("{:016x} {} {} opaque\n", hasher.finish(), settings.behind_icon().hex(), made_for.join(",")))
+}
+
+/// Give the project Tauri has just made for `platform` the icons in `native/icons`, in place of
+/// Tauri's own: LaraNative's, until the app has others. The app's image, if it keeps one, makes
+/// them again after ([`sync`]).
+///
+/// # Errors
+///
+/// Returns an error for a colour that isn't one, or when an icon can't be read or written.
+pub fn place_icons(project: &Project, platform: Platform) -> Result<(), Error> {
+    let native = project.native_dir();
+    match platform {
+        Platform::Android => copy_files(&native.join("icons/android"), &native.join("gen/android/app/src/main/res")),
+        Platform::Ios => {
+            let icons = native.join("gen/apple/Assets.xcassets/AppIcon.appiconset");
+            copy_files(&native.join("icons/ios"), &icons)?;
+            without_alpha(&icons, Settings::of(project)?.behind_icon())
+        }
+    }
+}
+
+/// Copy what's in the folder `from`, if there is one, into `to`, over what's there.
+fn copy_files(from: &Path, to: &Path) -> Result<(), Error> {
+    let Ok(entries) = std::fs::read_dir(from) else { return Ok(()) };
+    std::fs::create_dir_all(to).map_err(|source| Error::Write { path: to.to_owned(), source })?;
+    for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+        let Some(name) = path.file_name() else { continue };
+        let copy = to.join(name);
+        if path.is_dir() {
+            copy_files(&path, &copy)?;
+        } else {
+            std::fs::copy(&path, &copy).map_err(|source| Error::Write { path: copy, source })?;
+        }
+    }
+    Ok(())
+}
+
+/// Write the PNGs in `folder` again with no alpha channel, over `background`. Tauri gives iOS's
+/// icons one, with every pixel opaque; App Store Connect refuses a large icon that has one at all.
+fn without_alpha(folder: &Path, background: Colour) -> Result<(), Error> {
+    let Ok(entries) = std::fs::read_dir(folder) else { return Ok(()) };
+    for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+        if path.extension().is_none_or(|extension| extension != "png") {
+            continue;
+        }
+        let bytes = std::fs::read(&path).map_err(|source| Error::Read { path: path.clone(), source })?;
+        let opaque = opaque_png(&bytes, background)
+            .map_err(|error| Error::Manifest { path: path.clone(), message: format!("it isn't a PNG: {error}") })?;
+        if let Some(opaque) = opaque {
+            std::fs::write(&path, opaque).map_err(|source| Error::Write { path, source })?;
+        }
+    }
+    Ok(())
+}
+
+/// The RGBA PNG `bytes` as RGB, over `background`; none when it's another kind, as Tauri makes
+/// only these.
+fn opaque_png(bytes: &[u8], background: Colour) -> Result<Option<Vec<u8>>, png::DecodingError> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
+    if reader.output_color_type() != (png::ColorType::Rgba, png::BitDepth::Eight) {
+        return Ok(None);
+    }
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or(png::DecodingError::LimitsExceeded)?];
+    let frame = reader.next_frame(&mut pixels)?;
+    let over = |colour: u8, behind: u8, alpha: u8| {
+        let (colour, behind, alpha) = (u32::from(colour), u32::from(behind), u32::from(alpha));
+        u8::try_from((colour * alpha + behind * (255 - alpha) + 127) / 255).unwrap_or(u8::MAX)
+    };
+    let opaque: Vec<u8> = pixels[..frame.buffer_size()]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|[red, green, blue, alpha]| {
+            [over(*red, background.0, *alpha), over(*green, background.1, *alpha), over(*blue, background.2, *alpha)]
+        })
+        .collect();
+
+    let mut made = Vec::new();
+    let mut encoder = png::Encoder::new(&mut made, frame.width, frame.height);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::High);
+    let written = encoder.write_header().and_then(|mut writer| {
+        writer.write_image_data(&opaque)?;
+        writer.finish()
+    });
+    // Into memory, of the size it said: nothing to go wrong.
+    written.map_err(|error| png::DecodingError::IoError(std::io::Error::other(error)))?;
+    Ok(Some(made))
 }
 
 fn sync_icons(project: &Project, settings: &Settings, reporter: &dyn Reporter) -> Result<(), Error> {
@@ -209,8 +301,17 @@ fn sync_icons(project: &Project, settings: &Settings, reporter: &dyn Reporter) -
     }
     reporter.report(Event::Step { title: "Making the app's icons".to_owned() });
     let name = source.file_name().and_then(|name| name.to_str()).unwrap_or("app-icon.png");
-    let background = settings.icon_background.map_or_else(|| "#ffffff".to_owned(), Colour::hex);
-    process::run("cargo", &["tauri", "icon", name, "--ios-color", &background], &project.native_dir(), &[], reporter)?;
+    let background = settings.behind_icon();
+    process::run(
+        "cargo",
+        &["tauri", "icon", name, "--ios-color", &background.hex()],
+        &project.native_dir(),
+        &[],
+        reporter,
+    )?;
+    for icons in ["gen/apple/Assets.xcassets/AppIcon.appiconset", "icons/ios"] {
+        without_alpha(&project.native_dir().join(icons), background)?;
+    }
     if let Some(parent) = stamp_path.parent() {
         std::fs::create_dir_all(parent).map_err(|source| Error::Write { path: parent.to_owned(), source })?;
     }
@@ -527,5 +628,53 @@ mod tests {
             std::fs::read_to_string(dir.path().join(".env")).unwrap(),
             "APP_NAME=Demo\n# NATIVE_ICON_BACKGROUND=#000\nNATIVE_APP_VERSION=1.1.0\nNATIVE_ICON_BACKGROUND=#ffffff\n"
         );
+    }
+
+    /// A 2 by 1 PNG: an opaque orange pixel, and one of black that's a fifth there.
+    fn see_through() -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut encoder = png::Encoder::new(&mut bytes, 2, 1);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().unwrap().write_image_data(&[245, 48, 3, 255, 0, 0, 0, 51]).unwrap();
+        bytes
+    }
+
+    fn pixels(png: &[u8]) -> (png::ColorType, Vec<u8>) {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(png)).read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        (reader.output_color_type().0, pixels)
+    }
+
+    #[test]
+    fn a_new_project_has_the_apps_own_icons_and_no_alpha_channel_on_ios() {
+        let (dir, project) = app("NATIVE_ICON_BACKGROUND=#ffffff\n");
+        let native = dir.path().join("native");
+        let ios = "gen/apple/Assets.xcassets/AppIcon.appiconset";
+        for (path, bytes) in [
+            ("icons/ios/AppIcon-512@2x.png", see_through()),
+            ("icons/android/mipmap-hdpi/ic_launcher.png", see_through()),
+            // What Tauri makes the projects with...
+            ("gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", b"Tauri's".to_vec()),
+            ("gen/apple/Assets.xcassets/AppIcon.appiconset/Contents.json", b"{}".to_vec()),
+            ("gen/android/app/src/main/res/mipmap-hdpi/ic_launcher.png", b"Tauri's".to_vec()),
+        ] {
+            let path = native.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        }
+
+        place_icons(&project, Platform::Ios).unwrap();
+        place_icons(&project, Platform::Android).unwrap();
+
+        let icon = std::fs::read(native.join(ios).join("AppIcon-512@2x.png")).unwrap();
+        assert_eq!(pixels(&icon), (png::ColorType::Rgb, vec![245, 48, 3, 204, 204, 204]));
+        assert_eq!(std::fs::read(native.join(ios).join("Contents.json")).unwrap(), b"{}");
+        // Android's can be see-through...
+        let android = native.join("gen/android/app/src/main/res/mipmap-hdpi/ic_launcher.png");
+        assert_eq!(std::fs::read(android).unwrap(), see_through());
+        // ...and an icon with no alpha channel is left as it is.
+        assert_eq!(opaque_png(&icon, Colour(0, 0, 0)).unwrap(), None);
     }
 }

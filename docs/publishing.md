@@ -168,8 +168,16 @@ must preserve all these fields in the app link. Keep them in the fragment of the
 On a Mac with Xcode:
 
 1. An Apple Developer account, and an App ID `com.laranative.dev`.
-2. In `apps/dev-app/native`: `cargo tauri ios init`, then set the team and signing in Xcode (or
-   `bundle.iOS.developmentTeam` in `tauri.conf.json`).
+2. In `apps/dev-app/native`, set the team, as `APPLE_DEVELOPMENT_TEAM` (or
+   `bundle.iOS.developmentTeam` in `tauri.conf.json`). The Xcode project is in `gen/apple`.
 3. `cargo tauri ios build --export-method app-store-connect`, and upload the `.ipa` with Transporter.
 4. App Review reads the usage descriptions in `Info.ios.plist`, local network included: they say
    what each is for.
+5. App Store Connect asks about **encryption** for each build. The app has Rust's TLS library in it
+   (rustls, with AWS-LC), and uses it to talk to the developer's computer, so the honest answer is
+   standard algorithms, in addition to Apple's own. Apple then wants a French encryption declaration
+   if the app is sold in France, and nothing more
+   ([Apple's table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)).
+6. The app does nothing without a computer running `laranative dev`, so the **notes for App Review**
+   need a way to try it: a project served somewhere the reviewer can reach, with its Connect code, or
+   a video of the app at work on an iPhone. Screenshots for an iPad are needed too, as it runs on one.

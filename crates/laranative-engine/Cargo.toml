@@ -28,6 +28,8 @@ laranative-dev-protocol = { workspace = true, features = ["tls"] }
 # The dev console, a Laravel Rust app with Vue pages, which the dev server mounts at /_laranative.
 laranative-dev-console.workspace = true
 notify = "9"
+# Takes the alpha channel out of iOS's icons, which the App Store refuses.
+png = "0.18"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 # Use the same rustls provider as Laravel, even when DevTools starts before the app.
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

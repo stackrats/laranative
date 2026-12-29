@@ -3,6 +3,25 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## Unreleased
+
+App Store Connect refuses an iPhone app built with 0.4.0 or earlier. Update LaraNative and build again,
+and commit the two files it writes in `native/`.
+
+- **Fixed: iPhone apps had no privacy manifest.** LaraNative's never reached the app. An app has its
+  own now, `native/PrivacyInfo.xcprivacy`, which the next iOS build writes: add what your app
+  collects. See [the guide](docs/guide/building.md#what-apple-checks).
+- **Fixed: an iPhone app with no icon of its own had Tauri's**, and not the ones in `native/icons`. So
+  did an Android app. It's put right as the Android and Xcode projects are made, so an app you've
+  built already keeps Tauri's until it has its own, with `laranative icon`. The stand-in for new apps is
+  LaraNative's mark now.
+- **Fixed: every iPhone app explains the camera, microphone and calendar**, in
+  `native/Info.ios.plist`, as Apple wants of any app with code that can ask for them, whether it does
+  or not. A plugin's words, or yours, take their place.
+- **An iPhone app's icons have no alpha channel**, which App Store Connect turns down.
+- **LaraNative Dev for iPhone uses Apple's public setting** to let the dev console look at its pages,
+  and explains the calendar.
+
 ## 0.4.0
 
 LaraNative is built for Laravel Rust 0.7 and Laravel Go 0.7. Update an app's `laravel-rust` (or

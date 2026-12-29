@@ -23,7 +23,8 @@
 //! each build; iOS usage descriptions and other `Info.plist` entries, in a marked block of
 //! `native/Info.ios.plist`, which Tauri merges into the iOS app's (what the app writes there itself,
 //! outside the block, wins), and entitlements, in the Xcode project's. Leaving one out takes all of
-//! it away again, and what builds on it.
+//! it away again, and what builds on it. (An iOS app explains the camera, microphone and calendar
+//! whatever it includes, as Apple wants of any app with code that can ask for them.)
 //!
 //! Adding and removing work everything out first, a crate from crates.io included, and then write
 //! every file together (`crate::changes`): one that fails part way leaves the app as it was.
@@ -58,6 +59,22 @@ const BEGIN_APPLICATION: &str = "<!-- laranative:application: `laranative plugin
 const END_APPLICATION: &str = "<!-- /laranative:application -->";
 const BEGIN_IOS: &str = "<!-- laranative:usage: `laranative plugin add` keeps these -->";
 const END_IOS: &str = "<!-- /laranative:usage -->";
+
+/// What Apple wants explained in every app, as LaraNative's own code in it can ask: App Store
+/// Connect refuses an app that has the code and no description, whether or not the app uses it.
+/// Each is written unless a plugin, or the app, has its own words for it.
+const USAGE_IN_EVERY_APP: &[(&str, &str)] = &[
+    ("NSCameraUsageDescription", "The flashlight is the camera's light."),
+    ("NSMicrophoneUsageDescription", "The microphone records sound when you choose to."),
+    ("NSCalendarsUsageDescription", "Events you add go in your calendar."),
+];
+
+/// The descriptions in `Info.plist` that are there for Apple alone, as the app doesn't include the
+/// plugin that asks: `hasUsageDescription`, in the iOS plugin interface, says there are none.
+const UNUSED_USAGE: &str = "LaraNativeUnusedUsage";
+
+/// Those of [`USAGE_IN_EVERY_APP`] that a plugin asks with, so an app without it can't.
+const USAGE_OF_PLUGINS: &[&str] = &["NSCameraUsageDescription", "NSMicrophoneUsageDescription"];
 const BEGIN_LIBRARIES: &str = "// laranative:libraries: `laranative plugin add` keeps these";
 const END_LIBRARIES: &str = "// /laranative:libraries";
 const BEGIN_ENTITLEMENTS: &str = "<!-- laranative:entitlements: `laranative plugin add` keeps these -->";
@@ -983,11 +1000,6 @@ fn stage_ios(changes: &mut Changes, project: &Project, plugins: &[Plugin]) -> Re
     let path = project.native_dir().join("Info.ios.plist");
     stage_ios_entitlements(changes, project, plugins)?;
     let text = changes.text(&path)?.unwrap_or_default();
-    if text.is_empty()
-        && plugins.iter().all(|plugin| plugin.manifest.ios.usage.is_empty() && plugin.manifest.ios.plist.is_empty())
-    {
-        return Ok(());
-    }
     let text_or_empty = if text.is_empty() { EMPTY_PLIST.to_owned() } else { text.clone() };
 
     let outside = remove_block(&text_or_empty, BEGIN_IOS, END_IOS);
@@ -1011,17 +1023,27 @@ fn stage_ios(changes: &mut Changes, project: &Project, plugins: &[Plugin]) -> Re
         keys.extend(entry_keys.iter().map(|key| (*key).to_owned()));
         block.push_str(entry);
     }
+    // ...and what every app explains, whether it uses it or not. The list of those it doesn't is
+    // written even when it's empty, as Tauri adds to the Xcode project's own Info.plist, and takes
+    // nothing away.
+    let mut unused = String::new();
+    for (key, description) in USAGE_IN_EVERY_APP {
+        if outside.contains(&format!("<key>{key}</key>")) || keys.contains(*key) {
+            continue;
+        }
+        block.push_str(&format!("    <key>{key}</key>\n    <string>{}</string>\n", escape_xml(description)));
+        if USAGE_OF_PLUGINS.contains(key) {
+            unused.push_str(&format!("        <string>{key}</string>\n"));
+        }
+    }
+    block.push_str(&format!("    <key>{UNUSED_USAGE}</key>\n    <array>\n{unused}    </array>\n"));
     let Some(updated) = with_usage(&outside, &block) else {
         return Err(Error::Manifest { path, message: "it has no <dict>".to_owned() });
     };
-    // A file LaraNative made, with nothing left in it, goes.
-    if block.is_empty() && Some(&updated) == with_usage(EMPTY_PLIST, "").as_ref() {
-        return changes.remove(&path, "iOS asks for nothing a plugin needs");
-    }
     changes.write(&path, updated, "iOS asks with these descriptions")
 }
 
-/// An `Info.ios.plist` with nothing in it, as LaraNative makes one for the first usage description.
+/// An `Info.ios.plist` with nothing in it, as LaraNative makes one.
 const EMPTY_PLIST: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n</dict>\n</plist>\n";
 
 /// `outside`, a plist without LaraNative's block, with the block of `entries` at the top of its
@@ -1172,7 +1194,7 @@ mod tests {
         let manifest = read(&dir, "native/Cargo.toml");
         assert!(manifest.contains("laranative-plugin-biometrics") && !manifest.contains("scanner"), "{manifest}");
         let ios = read(&dir, "native/Info.ios.plist");
-        assert!(!ios.contains("NSCameraUsageDescription"), "{ios}");
+        assert!(!ios.contains("The camera reads QR codes"), "{ios}");
         assert_eq!(ios.matches(BEGIN_IOS).count(), 1, "{ios}");
         remove(&project, &["biometrics".to_owned()], &crate::events::ignore()).unwrap();
         let manifest = read(&dir, "native/Cargo.toml");
@@ -1243,6 +1265,7 @@ mod tests {
         gradle(&dir);
         std::fs::write(dir.path().join("native/google-services.json"), "{\"project_info\": {}}").unwrap();
         sync_android(&project, &crate::events::ignore()).unwrap();
+        sync_ios(&project, &crate::events::ignore()).unwrap();
         let before = files(&dir);
 
         // With push, the Android build applies Google's plugin, with a copy of the file...
@@ -1361,8 +1384,8 @@ NSMotionUsageDescription = "It counts steps."
             "{android}"
         );
         assert!(!read(&dir, "native/gen/android/app/build.gradle.kts").contains("battery-saver"));
-        // (Info.ios.plist had nothing but what plugins asked for, so it's gone.)
-        assert!(!dir.path().join("native/Info.ios.plist").exists());
+        let ios = read(&dir, "native/Info.ios.plist");
+        assert!(!ios.contains("NSMotionUsageDescription") && !ios.contains("UIRequiresPersistentWiFi"), "{ios}");
         // ...with the notifications it brought, which nothing else requires.
         assert!(names(&project).is_empty());
     }
@@ -1446,6 +1469,52 @@ NSMotionUsageDescription = "It counts steps."
         assert!(ios.contains("Scan tickets."), "{ios}");
     }
 
+    /// The descriptions `ios` says are there for Apple alone.
+    fn unused(ios: &str) -> Vec<&str> {
+        let list = ios.split(&format!("<key>{UNUSED_USAGE}</key>")).nth(1).unwrap();
+        list.split("</array>")
+            .next()
+            .unwrap()
+            .split("<string>")
+            .skip(1)
+            .map(|key| &key[..key.find('<').unwrap()])
+            .collect()
+    }
+
+    #[test]
+    fn every_ios_app_explains_what_laranatives_own_code_can_ask() {
+        let (dir, project) = app();
+        sync_ios(&project, &crate::events::ignore()).unwrap();
+        let ios = read(&dir, "native/Info.ios.plist");
+        for (key, description) in USAGE_IN_EVERY_APP {
+            let explained = format!("<key>{key}</key>\n    <string>{}</string>", escape_xml(description));
+            assert_eq!(ios.matches(&explained).count(), 1, "{ios}");
+        }
+        // The calendar's screen is every app's; the camera and microphone are plugins'...
+        assert_eq!(unused(&ios), USAGE_OF_PLUGINS);
+
+        // ...whose own words take their place, and are used...
+        add(&project, &["camera".to_owned()], &crate::events::ignore()).unwrap();
+        let ios = read(&dir, "native/Info.ios.plist");
+        assert_eq!(ios.matches("<key>NSCameraUsageDescription</key>").count(), 1, "{ios}");
+        assert!(ios.contains("The camera takes the photos and videos you add."), "{ios}");
+        assert!(unused(&ios).is_empty(), "{ios}");
+
+        // ...as are the app's.
+        remove(&project, &["camera".to_owned()], &crate::events::ignore()).unwrap();
+        let own = "    <key>NSMicrophoneUsageDescription</key>\n    <string>Hum to search.</string>\n</dict>";
+        std::fs::write(
+            dir.path().join("native/Info.ios.plist"),
+            read(&dir, "native/Info.ios.plist").replacen("</dict>", own, 1),
+        )
+        .unwrap();
+        sync_ios(&project, &crate::events::ignore()).unwrap();
+        let ios = read(&dir, "native/Info.ios.plist");
+        assert_eq!(ios.matches("<key>NSMicrophoneUsageDescription</key>").count(), 1, "{ios}");
+        assert!(ios.contains("Hum to search."), "{ios}");
+        assert_eq!(unused(&ios), ["NSCameraUsageDescription"]);
+    }
+
     #[test]
     fn background_work_brings_its_ios_task() {
         let (dir, project) = app();
@@ -1459,7 +1528,8 @@ NSMotionUsageDescription = "It counts steps."
         let ios = read(&dir, "native/Info.ios.plist");
         assert_eq!(ios.matches("BGTaskSchedulerPermittedIdentifiers").count(), 1, "{ios}");
         remove(&project, &["background".to_owned()], &crate::events::ignore()).unwrap();
-        assert!(!dir.path().join("native/Info.ios.plist").exists());
+        let ios = read(&dir, "native/Info.ios.plist");
+        assert!(!ios.contains("BGTaskSchedulerPermittedIdentifiers") && !ios.contains("processing"), "{ios}");
     }
 
     /// Every file in the app, by its path in it, but for the plugins the tests write in `plugins/`.

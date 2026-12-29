@@ -13,3 +13,9 @@ google-chrome --headless=new --hide-scrollbars --default-background-color=000000
 from them: Android's adaptive icon from the background, foreground and monochrome layers (its mask
 takes the outer third, so the foreground's glyph is smaller), iOS's and the desktop's from
 `icon.png`.
+
+`cargo tauri icon` writes iOS's as RGBA. App Store Connect turns down an icon with an alpha channel, so
+they're saved again as RGB, with the same pixels.
+
+**New apps' stand-in icon**, in `crates/laranative-engine/templates/native/icons`, is the same mark on a
+near-black tile (`#1b1b18`), so an app that hasn't its own icon yet isn't taken for LaraNative Dev.

@@ -21,6 +21,11 @@
     <array>
         <string>$(PRODUCT_BUNDLE_IDENTIFIER).laranative.background</string>
     </array>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Events you add go in your calendar.</string>
+    <key>LaraNativeUnusedUsage</key>
+    <array>
+    </array>
     <!-- /laranative:usage -->
 </dict>
 </plist>

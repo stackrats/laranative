@@ -83,6 +83,16 @@ laranative build ios
 
 It builds an IPA for the App Store and TestFlight, signed by your team with Xcode's automatic signing, and says where it is. Your team is `bundle.iOS.developmentTeam` in `native/tauri.conf.json` (its ID is in Xcode, under Settings, Accounts), or `APPLE_DEVELOPMENT_TEAM`. Upload the IPA to App Store Connect with Apple's Transporter app, or `xcrun altool --upload-app`. `--native-only` builds it with no WebView.
 
+### What Apple checks
+
+App Store Connect looks an app over as it's uploaded, and refuses one with something missing. LaraNative writes what its own code needs:
+
+- **The privacy manifest**, `native/PrivacyInfo.xcprivacy`, says why the app uses some of iOS's features, such as reading a file's date, and what it collects. The first iOS build writes it, with LaraNative's reasons and nothing collected. It's yours from then on: commit it, and add [what your app collects](https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests), and any reasons your own native code has. A build warns you if one of LaraNative's is missing.
+- **What iOS says when it asks the owner**, in `native/Info.ios.plist`. Every app has a description for the camera, the microphone and the calendar, as Apple wants one from any app with code that can ask, even if it never does. [Write your own](settings.md#what-ios-asks) where your app does ask.
+- **The icon**, with no see-through parts and no alpha channel.
+
+App Store Connect also asks about **encryption**, for each build. The Laravel in an app brings its own TLS, Rust's or Go's, so an app that connects to a server uses standard encryption that isn't Apple's. [Apple's table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption) says what each answer needs, such as a declaration to sell the app in France. The answer is yours to give. Once you have it, `ITSAppUsesNonExemptEncryption` in `native/Info.ios.plist` [saves being asked again](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+
 ## Versions
 
 ```sh
@@ -103,7 +113,7 @@ A change to the frontend, views or translations alone doesn't need a new version
 laranative icon icon.png --background "#1b1b18"
 ```
 
-One square image, a PNG at 1024 pixels or an SVG, makes every icon Android and iOS want. It's kept as `native/app-icon.png` (or `.svg`), and each build makes the icons again when it changes, or when the Android or Xcode project is new. iOS icons can't be see-through, so `--background` is the colour behind it there: white, if you don't give one.
+One square image, a PNG at 1024 pixels or an SVG, makes every icon Android and iOS want. It's kept as `native/app-icon.png` (or `.svg`), and each build makes the icons again when it changes, or when the Android or Xcode project is new. Without one, the app has the icons in `native/icons`, which are LaraNative's until you change them. iOS icons can't be see-through, so `--background` is the colour behind it there: white, if you don't give one.
 
 The splash screen is a colour in `.env`: `NATIVE_SPLASH_BACKGROUND`, and `NATIVE_SPLASH_BACKGROUND_DARK` for dark mode. Android 12 and later show the icon in the middle of it; iOS shows the colour. [App settings](settings.md#the-icon-and-the-splash-screen)
 

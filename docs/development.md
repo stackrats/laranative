@@ -31,8 +31,8 @@ and scan a new code after upgrading from CLI 0.1.x. [Troubleshooting](guide/dev-
 ## iPhone simulator, USB, or Mast
 
 - **iPhone simulator** uses the same Quest setup with `laranative dev` as the last command.
-  On a Mac with Xcode and Tauri's iOS tools, run `cargo tauri ios init` once from `apps/dev-app/native`,
-  then `cargo tauri ios dev` with the simulator selected. Pass the console's complete QR link
+  On a Mac with Xcode and Tauri's iOS tools, run `cargo tauri ios dev` from `apps/dev-app/native`
+  with the simulator selected. Pass the console's complete QR link
   to `xcrun simctl openurl booted` and tap **Open** if iOS asks.
 - **USB on Android** needs no Wi-Fi. `laranative dev` gives every device `adb` sees the dev
   server's port on its own loopback (`adb reverse`), so a phone plugged in with USB debugging on
@@ -269,7 +269,9 @@ installs a debug build over one with a higher build number.
 **The icon** is one square image, a PNG at 1024 pixels or an SVG, which `laranative icon` keeps
 as `native/app-icon.png` (or `.svg`). Each build makes every size Android and iOS want from it
 (with Tauri's `icon` command) when it's changed, or when the Android or Xcode project is new.
-Without one, the app has LaraNative's.
+Without one, the app has the icons in `native/icons`, which are LaraNative's until it changes them:
+Tauri puts its own in an Android or Xcode project it makes, so `laranative` copies the app's over
+them. The iOS ones are RGB, with no alpha channel, as App Store Connect turns down one that has it.
 
 **The version** moves on with `laranative version major|minor|patch`, or `laranative version 2.0.0`;
 `laranative version build` keeps the version and raises the build number, to upload the same
@@ -456,7 +458,9 @@ manifest (for LaraNative's own, `laranative-catalog`, which a test holds to the 
   of its `build.gradle.kts`, kept in step before each build;
 - the iOS usage descriptions and other `Info.plist` entries, in `native/Info.ios.plist`, which Tauri
   merges into the app's `Info.plist` (what you write there yourself wins), and entitlements, such as
-  push's, in the Xcode project's.
+  push's, in the Xcode project's. The camera, microphone and calendar are described in every app, as
+  the bridge has the code that asks, and App Store Connect goes by the code. `LaraNativeUnusedUsage`
+  lists the ones there for that alone, so the bridge still says a plugin isn't installed.
 
 `laranative plugin remove` takes all of it away again, what builds on it, and what came only with
 it: removing push takes away the notifications it brought, but not notifications the app added
@@ -1683,8 +1687,18 @@ a `.env` with an `APP_KEY`; `cargo run -p notes -- key:generate`).
   regenerated; its icons come from `apps/dev-app/native/icons/source` (`cargo tauri icon`).
   (`laranative dev-app build` adds its own: release builds signed with the debug key, or with the
   upload key `LARANATIVE_UPLOAD_KEY` names for `--store`. [`publishing.md`](publishing.md).)
-- **LaraNative Dev's release build keeps its webview inspectable** (Tauri's `devtools` feature),
-  or the dev console couldn't preview it or open DevTools on it.
+- **LaraNative Dev's Xcode project, `apps/dev-app/native/gen/apple`, is kept too**, for what Tauri
+  leaves out of one it makes (`cargo tauri ios init`): `PrivacyInfo.xcprivacy`, in `project.yml` and
+  the Xcode project, and its icons, from `icons/ios`. `laranative` adds both to an app's, but LaraNative
+  Dev isn't a Laravel app, so Tauri builds it alone. A test checks they're there.
+- **LaraNative Dev's release build keeps its webview inspectable**, or the dev console couldn't
+  preview it or open DevTools on it. On Android that's Tauri's `devtools` feature. On iOS the feature
+  also sets `developerExtrasEnabled`, which is private, and App Review can refuse an app for that, so
+  the app sets `WKWebView.isInspectable` itself.
+- **A Swift package's privacy manifest doesn't reach the app.** Tauri links each package as a static
+  library, and leaves its resources behind. So the manifest is the app's own file,
+  `native/PrivacyInfo.xcprivacy`, which `laranative` makes from its template and lists in the Xcode
+  project. A build warns if the app's leaves out a reason LaraNative's code needs.
 
 - **A stopped app's tapped notification came as a new intent nobody heard.** Android keeps an
   app's task after stopping its process, and brings the task back for the tap: the activity

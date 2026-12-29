@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- laranative:usage: `laranative plugin add` keeps these -->
+    <key>NSCameraUsageDescription</key>
+    <string>The flashlight is the camera's light.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>The microphone records sound when you choose to.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Events you add go in your calendar.</string>
+    <key>LaraNativeUnusedUsage</key>
+    <array>
+        <string>NSCameraUsageDescription</string>
+        <string>NSMicrophoneUsageDescription</string>
+    </array>
+    <!-- /laranative:usage -->
+</dict>
+</plist>

@@ -174,7 +174,31 @@ fn window<R: Runtime>(app: &tauri::App<R>, native: &Arc<NativeApp>) -> tauri::Re
     );
     #[cfg(not(mobile))]
     let builder = builder.title("LaraNative Dev").inner_size(420.0, 820.0);
-    builder.build().map(|_| ())
+    let window = builder.build()?;
+    #[cfg(target_os = "ios")]
+    window.with_webview(|webview| make_inspectable(&webview))?;
+    #[cfg(not(target_os = "ios"))]
+    let _ = window;
+    Ok(())
+}
+
+/// Let Safari on a Mac inspect the page in a release build, from iOS 16.4: only on an iPhone whose
+/// owner has Web Inspector on. With WebKit's public setting: Tauri's `devtools` feature sets a
+/// private one too.
+#[cfg(target_os = "ios")]
+fn make_inspectable(webview: &tauri::webview::PlatformWebview) {
+    use objc2::runtime::AnyObject;
+    use objc2::{msg_send, sel};
+
+    // SAFETY: Tauri lends its own `WKWebView`, on the main thread, for as long as this runs, and
+    // `setInspectable:` is called only where it's there.
+    unsafe {
+        let webview: &AnyObject = &*webview.inner().cast();
+        let inspectable: bool = msg_send![webview, respondsToSelector: sel!(setInspectable:)];
+        if inspectable {
+            let (): () = msg_send![webview, setInspectable: true];
+        }
+    }
 }
 
 /// Whether `url` is the connected laptop's, rather than LaraNative Dev's own.
