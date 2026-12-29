@@ -41,7 +41,7 @@ kotlin {
 dependencies {
 
     // What plugins' code builds on too: the activity they work with is a FragmentActivity.
-    api("androidx.core:core-ktx:1.16.0")
+    api("androidx.core:core-ktx:1.17.0")
     api("androidx.appcompat:appcompat:1.7.1")
     implementation("com.google.android.material:material:1.14.0")
     implementation(project(":tauri-android"))
@@ -51,9 +51,9 @@ dependencies {
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
 
-    // Background.WhenOnline: the app's time in the background, once the phone is online. 2.9 is
-    // the last built for Kotlin 1.9, which Tauri's apps build with.
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Background.WhenOnline: the app's time in the background, once the phone is online. 2.10 is
+    // the last that Kotlin 1.9 can read, which apps made before Tauri's CLI 2.12 build with.
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
     // Plugins, LaraNative's own (the scanner, maps...) and others', are Android libraries of their
     // own, each with what it needs: the bridge names none of them (NativePlugin).
 

@@ -51,6 +51,47 @@ pub async fn sign_out(request: Request) -> laravel::Result<Response> {
 
 `issue_token` checks the password, and returns a new token: 40 random letters and digits. It's `None` when the password's wrong, or there's no such user, and a wrong email takes as long to refuse as a wrong password, so it doesn't say which emails are users'. The `name` in the answer is who the phone says is signed in.
 
+### Two-factor authentication
+
+A user with [Laravel's two-factor authentication](https://laravel.com/rust/docs/two-factor-authentication) on signs in with a code too. `issue_token` checks a password alone, so for them it issues nothing: it fails, and Laravel answers the phone `{"two_factor": true}`. To take the code, check both yourself, then make the token with `create_token`:
+
+```rust title="src/http/handlers/account.rs"
+use laravel::auth::{Auth, TwoFactor};
+use laravel::hash::Password;
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct SignIn {
+    #[validate(required, email, max_length(255))]
+    email: String,
+    #[validate(required)]
+    password: Password,
+    #[validate(max_length(120))]
+    device: Option<String>,
+    code: Option<Password>,
+}
+
+pub async fn sign_in(
+    auth: Auth<User>,
+    two_factor: TwoFactor<User>,
+    Valid(form): Valid<SignIn>,
+) -> laravel::Result<Response> {
+    let Some(user) = auth.validate(form.email.trim(), &form.password).await? else {
+        return Err(laravel::abort_with(401, "The email or password is wrong."));
+    };
+    if user.has_two_factor() {
+        let Some(code) = &form.code else {
+            return Ok(Json(json!({ "two_factor": true })).into_response());
+        };
+        two_factor.verify(&user, code).await?;
+    }
+    let token = laranative::account::create_token(&user, &form.device.unwrap_or_default()).await?;
+    Ok(Json(json!({ "token": token, "name": user.name })).into_response())
+}
+```
+
+Laravel holds `auth.validate` and `two_factor.verify` to five attempts a minute each, and a recovery code works once. [The phone's part](#an-account-with-two-factor-authentication) asks for the code.
+
 ### The guard
 
 A guard finds who a token is for, on the routes behind it:
@@ -110,6 +151,17 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 `laranative::account::revoke_all(user.id)` forgets every token of a user's, signing out all their phones, as after their password changes. With [push](notifications.md#sending-from-your-server), revoking a token also forgets the push token that phone shared under it, so a phone that's signed out gets no more of that user's notifications.
 
+### Laravel's own tokens
+
+If your server already issues [Laravel's personal access tokens](https://laravel.com/rust/docs/api-authentication), a phone can have one of those. Answer `POST /api/laranative/tokens` with it, as `token`, and put `Authenticate` on the API's routes, in place of the guard above and LaraNative's table:
+
+```rust
+let token = PersonalAccessToken::create(&user, &device).await?;
+Ok(Json(json!({ "token": token.plain_text(), "name": user.name })).into_response())
+```
+
+`DELETE /api/laranative/tokens` is the phone signing out, so revoke the token it sent: `auth.token()`, then `revoke()`. With push, call `laranative::push::server::forget_tokens_from(&request)` there too.
+
 ## On the phone
 
 ```rust
@@ -123,11 +175,28 @@ A server on the internet is asked over HTTPS: `sign_in` refuses an `http://` add
 | Function | What it does |
 | --- | --- |
 | `account::sign_in(server, email, password)` | Signs in, and keeps the account |
+| `account::sign_in_with_code(server, email, password, code)` | The same, with a code: see below |
 | `account::current()` | The account the phone's signed in to, if it is |
 | `account::sign_out()` | Signs out: see below |
 | `account.remote("/api/sync/tasks")` | The server's route, asked with this phone's token: for [syncing tables](tables.md) |
 | `account.url("/api/me")` | The server's address for a path |
 | `account.token()` | The token, for a request of your own, as `Authorization: Bearer` |
+
+### An account with two-factor authentication
+
+`sign_in` fails with `CodeNeeded` when the server asks for a code. Show a field for it, and sign in with all three:
+
+```rust
+match account::sign_in(&server, &email, &password).await {
+    Ok(account) => { /* signed in */ }
+    Err(error) if error.is::<account::CodeNeeded>() => { /* ask for the code */ }
+    Err(error) => { /* the server's message */ }
+}
+
+let account = account::sign_in_with_code(&server, &email, &password, &code).await?;
+```
+
+The code is the one their authenticator app shows, or one of their recovery codes. Nothing is kept on the phone until it's right.
 
 ### Signing out, and signing in as someone else
 
@@ -166,7 +235,7 @@ Outside a native app there's no secure storage, so `sign_in`, `current` and `sig
 
 ## In Laravel Go
 
-`laranative.com/go/account` has the same: `SignIn`, `Current`, `SignOut`, `IssueToken`, `TokenUser`, `RevokeToken`, `RevokeAll` and `Migrate`. A guard is Laravel Go's `auth.Via`:
+`laranative.com/go/account` has the same: `SignIn`, `SignInWithCode`, `Current`, `SignOut`, `IssueToken`, `CreateToken`, `TokenUser`, `RevokeToken`, `RevokeAll` and `Migrate`. A guard is Laravel Go's `auth.Via`:
 
 ```go title="handlers/account/account.go"
 var DeviceTokens = auth.Via(func(r *web.Request) (*models.User, error) {
@@ -195,5 +264,32 @@ func SignOut(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{})
 }
 ```
+
+Go's `IssueToken` checks a password alone, and doesn't know whether the user has two-factor authentication on. If your users may, which takes [two methods on your user model](https://laravel.com/go/docs/two-factor-authentication), check them with Laravel's own functions, then make the token with `CreateToken`:
+
+```go title="handlers/account/account.go"
+user, err := auth.Validate[models.User](r, form.Email, form.Password)
+if err != nil {
+	return web.Fail(err)
+}
+if user == nil {
+	return web.Abortf(401, "The email or password is wrong.")
+}
+if auth.HasTwoFactor(user) {
+	if form.Code == "" {
+		return web.JSON(map[string]bool{"two_factor": true})
+	}
+	if _, err := auth.VerifyTwoFactor(r, user, form.Code); err != nil {
+		return web.Fail(err)
+	}
+}
+token, err := account.CreateToken(r, strconv.FormatInt(user.ID, 10), form.Device)
+if err != nil {
+	return web.Fail(err)
+}
+return web.JSON(map[string]string{"token": token, "name": user.Name})
+```
+
+On the phone, `SignIn`'s error is `account.ErrCodeNeeded` when it needs a code: `errors.Is(err, account.ErrCodeNeeded)`.
 
 Hello Go, in LaraNative's `examples/`, has the routes and their tests.

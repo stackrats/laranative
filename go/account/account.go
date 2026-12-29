@@ -15,6 +15,10 @@
 //		return db.Table("users").Where("id", "=", id).First[models.User](r.Context())
 //	})).Post("/api/sync/tasks", syncTasks)
 //
+// An account with two-factor authentication on (Laravel's own) is asked for a code too: the server
+// answers {"two_factor": true}, which is [ErrCodeNeeded] on the phone, and [SignInWithCode] signs
+// in with it.
+//
 // Tokens are 40 random letters and digits, and the server keeps only their SHA-256, in
 // laranative_tokens, which [Migrate] makes.
 package account
@@ -122,22 +126,38 @@ func (a Account) Remote(path string) laranative.Remote {
 	return laranative.Remote{URL: a.URL(path), Bearer: a.Token}
 }
 
+// ErrCodeNeeded is that the account has two-factor authentication on, so it signs in with a code
+// too: ask for the one its authenticator app shows, or a recovery code, and use [SignInWithCode].
+var ErrCodeNeeded = errors.New("This account signs in with a code too: the one its authenticator app shows, or a recovery code.")
+
 // SignIn signs the phone in to the app's server at server, with email and password, and keeps the
 // token it gives this device in the phone's Keychain or Keystore. The server's route at
 // [TokensPath] answers, with {"token": "..."}.
 //
-// A server on the internet is asked over HTTPS: plain HTTP is only for this computer and the local
+// An account with two-factor authentication on fails with [ErrCodeNeeded], for [SignInWithCode]. A
+// server on the internet is asked over HTTPS: plain HTTP is only for this computer and the local
 // network, while developing.
 func SignIn(ctx context.Context, server, email, password string) (Account, error) {
+	return signIn(ctx, server, email, map[string]any{"email": email, "password": password})
+}
+
+// SignInWithCode is [SignIn], for an account with two-factor authentication on, with the code its
+// authenticator app shows, or one of its recovery codes. The server has it as code. A code that's
+// wrong is the server's to say, as a password is.
+func SignInWithCode(ctx context.Context, server, email, password, code string) (Account, error) {
+	return signIn(ctx, server, email, map[string]any{"email": email, "password": password, "code": strings.TrimSpace(code)})
+}
+
+func signIn(ctx context.Context, server, email string, form map[string]any) (Account, error) {
 	server, err := signInServer(server)
 	if err != nil {
 		return Account{}, err
 	}
-	name := "A phone"
+	form["device"] = "A phone"
 	if info, err := device.GetInfo(ctx); err == nil && info.Model != nil {
-		name = *info.Model
+		form["device"] = *info.Model
 	}
-	res, err := httpclient.JSON(map[string]any{"email": email, "password": password, "device": name}).
+	res, err := httpclient.JSON(form).
 		Header("Accept", "application/json").
 		Timeout(20*time.Second).
 		// The password goes to this address alone: a redirect is an answer, not somewhere else to
@@ -160,6 +180,9 @@ func SignIn(ctx context.Context, server, email, password string) (Account, error
 	answer, err := res.JSON[map[string]any]()
 	if err != nil {
 		return Account{}, err
+	}
+	if needed, _ := answer["two_factor"].(bool); needed {
+		return Account{}, ErrCodeNeeded
 	}
 	token, _ := answer["token"].(string)
 	if token == "" {
@@ -263,6 +286,9 @@ func now() int64 { return time.Now().UnixMilli() }
 // IssueToken is a new token for the user whose ID is user and whose password hash is passwordHash,
 // for their phone named device, if password is theirs; false when it isn't, or there's no such
 // user (user empty). The check takes as long either way, so it doesn't say which emails are users'.
+//
+// It checks the password alone. When the app's users may have two-factor authentication on, check
+// them with Laravel's auth.Validate and auth.VerifyTwoFactor, and use [CreateToken].
 func IssueToken(ctx context.Context, user, passwordHash, password, device string) (string, bool, error) {
 	if user == "" || passwordHash == "" {
 		_, _ = hash.Make(ctx, password)
@@ -271,18 +297,46 @@ func IssueToken(ctx context.Context, user, passwordHash, password, device string
 	if !hash.Check(password, passwordHash) {
 		return "", false, nil
 	}
+	token, err := CreateToken(ctx, user, device)
+	return token, err == nil, err
+}
+
+// CreateToken is a new token for the phone named device of the user whose ID is user, who you've
+// checked is signing in: their password, and their code if they have two-factor authentication on.
+// [IssueToken] checks a password itself.
+//
+//	user, err := auth.Validate[models.User](r, form.Email, form.Password)
+//	if err != nil {
+//		return web.Fail(err)
+//	}
+//	if user == nil {
+//		return web.Abortf(401, "The email or password is wrong.")
+//	}
+//	if auth.HasTwoFactor(user) {
+//		if form.Code == "" {
+//			return web.Fail(auth.ErrTwoFactorRequired)
+//		}
+//		if _, err := auth.VerifyTwoFactor(r, user, form.Code); err != nil {
+//			return web.Fail(err)
+//		}
+//	}
+//	token, err := account.CreateToken(r, strconv.FormatInt(user.ID, 10), form.Device)
+func CreateToken(ctx context.Context, user, device string) (string, error) {
 	token := str.Random(40)
 	device = strings.TrimSpace(device)
 	if device == "" {
 		device = "A phone"
 	}
-	if len(device) > 120 {
-		device = device[:120]
+	if letters := []rune(device); len(letters) > 120 {
+		device = string(letters[:120])
 	}
 	err := db.Table(tokens).Insert(ctx, db.Values{
 		"user": user, "device": device, "hash": digest(token), "created": now(),
 	})
-	return token, err == nil, err
+	if err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 // TokenUser is who r's token is for (the user's ID, as [IssueToken] kept it), if it carries one

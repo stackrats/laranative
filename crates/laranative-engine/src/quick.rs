@@ -1,9 +1,9 @@
 //! Getting a debug build onto an Android phone quickly, as `laranative run android` does.
 //!
 //! A build that changed nothing in the APK isn't installed again: the app restarts. With
-//! `--watch`, saved views and web files go to the phone as files, into the app's Laravel
-//! directory, with nothing built but the frontend, and the app restarts: a second or two, as
-//! Laravel reads them from there. The app's Rust has to be built and installed.
+//! `--watch`, saved views, language files and web files go to the phone as files, into the app's
+//! Laravel directory, with nothing built but the frontend, and the app restarts: a second or two,
+//! as Laravel reads them from there. The app's Rust has to be built and installed.
 //!
 //! What each phone has is kept in `native/gen/android/app/build/laranative/phones.json`, so a
 //! clean build starts again with a full install.
@@ -20,7 +20,7 @@ use notify::{EventKind, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
 use crate::events::{Event, Reporter};
-use crate::project::Project;
+use crate::project::{Language, Project};
 use crate::toolchain::{Device, Toolchain};
 use crate::{Error, android, process};
 
@@ -93,7 +93,7 @@ pub fn deliver(
     // the phone now has those of this build...
     match (installed_apk(&adb, &device.serial, &app), signature) {
         (Some(installed), Some(apk)) => {
-            phones.insert(device.serial.clone(), Phone { installed, apk, files: snapshot(&project.dir) });
+            phones.insert(device.serial.clone(), Phone { installed, apk, files: snapshot(project) });
         }
         _ => {
             phones.remove(&device.serial);
@@ -121,7 +121,7 @@ pub fn send_files(
     let mut phones = load(project);
     let Some(phone) = phones.get_mut(&device.serial) else { return Ok(None) };
 
-    let now = snapshot(&project.dir);
+    let now = snapshot(project);
     let changed: Vec<&String> =
         now.iter().filter(|(path, hash)| phone.files.get(*path) != Some(*hash)).map(|(path, _)| path).collect();
     let removed: Vec<&String> = phone.files.keys().filter(|path| !now.contains_key(*path)).collect();
@@ -151,7 +151,7 @@ pub fn send_files(
 /// What changed, and so what `--watch` does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Change {
-    /// Views or public files: send them.
+    /// Views, a Laravel Rust app's language files, or public files: send them.
     Files,
     /// The frontend's sources: build it, then send the files.
     Frontend,
@@ -188,7 +188,7 @@ pub fn watch(project: &Project, stop: &AtomicBool, mut apply: impl FnMut(Change)
 
 fn watched(project: &Project) -> Vec<(PathBuf, RecursiveMode)> {
     let dir = &project.dir;
-    let mut paths: Vec<(PathBuf, RecursiveMode)> = ["src", "database", "resources", "public", "native/src"]
+    let mut paths: Vec<(PathBuf, RecursiveMode)> = ["src", "database", "lang", "resources", "public", "native/src"]
         .iter()
         .map(|path| dir.join(path))
         // ...and a Laravel Go app's Go, wherever it is...
@@ -211,11 +211,11 @@ fn needs(project: &Project, event: &notify::Event) -> Option<Change> {
     if !matches!(event.kind, EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)) {
         return None;
     }
-    event.paths.iter().filter_map(|path| classify(&project.dir, path)).max()
+    event.paths.iter().filter_map(|path| classify(project, path)).max()
 }
 
-fn classify(dir: &Path, path: &Path) -> Option<Change> {
-    let relative = path.strip_prefix(dir).ok()?;
+fn classify(project: &Project, path: &Path) -> Option<Change> {
+    let relative = path.strip_prefix(&project.dir).ok()?;
     // A Laravel Go app's Go builds into the app, even in `resources`...
     if crate::project::is_go_code(relative) {
         return Some(Change::Rust);
@@ -227,19 +227,23 @@ fn classify(dir: &Path, path: &Path) -> Option<Change> {
     if relative.starts_with("resources/views") || relative.starts_with("public") {
         return Some(Change::Files);
     }
+    if relative.starts_with("lang") && project.language == Language::Rust {
+        return Some(Change::Files);
+    }
     if relative.starts_with("resources") {
         return Some(Change::Frontend);
     }
     Some(Change::Rust)
 }
 
-/// The app's web files and views, by their path in its Laravel directory, and hash. Files whose
-/// names a phone's shell can't be trusted with are left out: they reach the phone with the next
-/// build instead.
-fn snapshot(dir: &Path) -> BTreeMap<String, String> {
+/// The app's web files, views and language files, by their path in its Laravel directory, and
+/// hash. Files whose names a phone's shell can't be trusted with are left out: they reach the phone
+/// with the next build instead. (A Laravel Go app has its language files compiled in.)
+fn snapshot(project: &Project) -> BTreeMap<String, String> {
     let mut files = BTreeMap::new();
-    for (local, on_phone) in [("public", "public"), ("resources/views", "resources/views")] {
-        add_files(&dir.join(local), on_phone, &mut files);
+    let lang = (project.language == Language::Rust).then_some("lang");
+    for folder in ["public", "resources/views"].into_iter().chain(lang) {
+        add_files(&project.dir.join(folder), folder, &mut files);
     }
     files.remove("public/hot");
     files
@@ -514,10 +518,24 @@ mod tests {
         assert!(apk_signature(&dir.path().join("not.apk")).is_err());
     }
 
+    fn project(dir: &Path, language: Language) -> Project {
+        let (manifest, contents) = match language {
+            Language::Rust => (
+                "Cargo.toml",
+                "[package]\nname = \"demo\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.7\"\n",
+            ),
+            Language::Go => ("go.mod", "module app\n\nrequire go.laravel.com v0.7.0\n"),
+        };
+        std::fs::write(dir.join(manifest), contents).unwrap();
+        Project::find(dir).unwrap()
+    }
+
     #[test]
     fn changes_say_what_they_need() {
-        let dir = Path::new("/app");
-        let need = |path: &str| classify(dir, &dir.join(path));
+        let dir = tempfile::tempdir().unwrap();
+        let app = project(dir.path(), Language::Rust);
+        let need = |path: &str| classify(&app, &app.dir.join(path));
+        assert_eq!(need("lang/es.json"), Some(Change::Files));
         assert_eq!(need("resources/views/welcome.blade.php"), Some(Change::Files));
         assert_eq!(need("public/favicon.ico"), Some(Change::Files));
         assert_eq!(need("resources/js/pages/Home.vue"), Some(Change::Frontend));
@@ -529,6 +547,11 @@ mod tests {
         assert_eq!(need("public/build/manifest.json"), None);
         assert_eq!(need("public/hot"), None);
         assert_eq!(Some(Change::Files).max(Some(Change::Rust)), Some(Change::Rust));
+
+        // A Laravel Go app's translations are compiled into it...
+        let dir = tempfile::tempdir().unwrap();
+        let app = project(dir.path(), Language::Go);
+        assert_eq!(classify(&app, &app.dir.join("lang/es.json")), Some(Change::Rust));
     }
 
     #[test]
@@ -542,7 +565,7 @@ mod tests {
     }
 
     #[test]
-    fn the_snapshot_has_web_files_and_views_by_their_place_on_the_phone() {
+    fn the_snapshot_has_web_files_views_and_translations_by_their_place_on_the_phone() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("public/build/assets")).unwrap();
         std::fs::create_dir_all(dir.path().join("resources/views")).unwrap();
@@ -550,10 +573,16 @@ mod tests {
         std::fs::write(dir.path().join("public/hot"), "http://localhost:5173").unwrap();
         std::fs::write(dir.path().join("public/it's.txt"), "skipped").unwrap();
         std::fs::write(dir.path().join("resources/views/app.blade.php"), "<div id=app>").unwrap();
-        let files = snapshot(dir.path());
-        assert_eq!(files.keys().collect::<Vec<_>>(), ["public/build/assets/app-1.js", "resources/views/app.blade.php"]);
+        std::fs::create_dir(dir.path().join("lang")).unwrap();
+        std::fs::write(dir.path().join("lang/es.json"), "{}").unwrap();
+        let app = project(dir.path(), Language::Rust);
+        let files = snapshot(&app);
+        assert_eq!(
+            files.keys().collect::<Vec<_>>(),
+            ["lang/es.json", "public/build/assets/app-1.js", "resources/views/app.blade.php"]
+        );
         std::fs::write(dir.path().join("public/build/assets/app-1.js"), "two").unwrap();
-        assert_ne!(snapshot(dir.path())["public/build/assets/app-1.js"], files["public/build/assets/app-1.js"]);
+        assert_ne!(snapshot(&app)["public/build/assets/app-1.js"], files["public/build/assets/app-1.js"]);
     }
 
     #[test]

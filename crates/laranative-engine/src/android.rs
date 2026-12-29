@@ -178,6 +178,7 @@ pub fn build_release(
     // builds use, stays as it is...
     let mut env = toolchain.android_env();
     env.push(("CARGO_PROFILE_RELEASE_STRIP", "symbols".into()));
+    env.extend(updates::translations_env(project));
     tauri_kotlin(project, toolchain, targets, reporter)?;
     process::run("cargo", &args, &project.native_dir(), &env, reporter)?;
 
@@ -232,6 +233,7 @@ pub fn build(
     tauri_kotlin(project, toolchain, targets, reporter)?;
     let mut env = toolchain.android_env();
     env.extend(updates::try_env());
+    env.extend(updates::translations_env(project));
     process::run("cargo", &args, &project.native_dir(), &env, reporter)?;
 
     let apk = project.native_dir().join(DEBUG_APK);

@@ -55,7 +55,7 @@ pub fn run(
     if native_only {
         args.extend(["--features", "native-only"]);
     }
-    process::run("cargo", &args, &native, &Vec::from_iter(updates::try_env()), reporter)?;
+    process::run("cargo", &args, &native, &debug_env(project), reporter)?;
     Ok(name)
 }
 
@@ -83,6 +83,11 @@ fn prepare(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
     // screen...
     crate::plugins::sync_ios(project, reporter)?;
     crate::appearance::sync(project, reporter)
+}
+
+/// What a debug build is told of the app.
+fn debug_env(project: &Project) -> Vec<(&'static str, std::ffi::OsString)> {
+    updates::try_env().into_iter().chain(updates::translations_env(project)).collect()
 }
 
 /// The team that signs the app: `bundle.iOS.developmentTeam` in `native/tauri.conf.json`, or
@@ -124,7 +129,8 @@ pub fn build_release(project: &Project, native_only: bool, reporter: &dyn Report
         args.extend(["--features", "native-only"]);
     }
     // Phones download every byte: no symbols, for this build only...
-    let env = [("CARGO_PROFILE_RELEASE_STRIP", "symbols".into())];
+    let mut env = vec![("CARGO_PROFILE_RELEASE_STRIP", "symbols".into())];
+    env.extend(updates::translations_env(project));
     process::run("cargo", &args, &project.native_dir(), &env, reporter)?;
 
     let build = project.native_dir().join("gen/apple/build");
@@ -187,7 +193,7 @@ fn run_on_simulator(
         args.extend(["--features", "native-only"]);
     }
     let started = std::time::SystemTime::now();
-    let built = process::run("cargo", &args, &native, &Vec::from_iter(updates::try_env()), reporter);
+    let built = process::run("cargo", &args, &native, &debug_env(project), reporter);
 
     let fresh = |app: &std::path::PathBuf| last_changed(app).is_some_and(|modified| modified >= started);
     let archived = built_app(&native.join("gen/apple/build")).filter(|app| fresh(app));
@@ -446,7 +452,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("go.mod"),
-            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.6.0\n",
+            "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.7.0\n",
         )
         .unwrap();
         let apple = dir.path().join("native/gen/apple");

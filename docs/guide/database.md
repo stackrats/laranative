@@ -92,7 +92,7 @@ Under `laranative dev`, the app runs on your computer, with your project's `.env
 
 ## Files
 
-The app's storage is on the phone, so Laravel's file functions work there. `public/` and `resources/views/` are carried by the app, and installed into its data only when they change: that's the app's `APP_BASE_PATH`.
+The app's storage is on the phone, so Laravel's file functions work there. `public/`, `resources/views/` and `lang/` are carried by the app, and installed into its data only when they change: that's the app's `APP_BASE_PATH`.
 
 Files the owner picks, and photos the camera takes, are copied into the app's storage, and are the app's to keep or delete: [Native features](native-features.md#files).
 
@@ -102,4 +102,4 @@ The same app, deployed, runs on your server with MySQL or Postgres, and the same
 
 ## In Laravel Go
 
-A Laravel Go app's database on the phone is SQLite too, through `modernc.org/sqlite`, which is pure Go. Its migrations run on every launch, as Laravel Go's `migrate` runs them. Under `laranative dev`, with no `DATABASE_URL` in its `.env`, it keeps its data in SQLite in `storage/app`, as the phone does.
+A Laravel Go app's database on the phone is SQLite too, compiled into the app from SQLite's own C code. Its migrations run on every launch, as Laravel Go's `migrate` runs them. Under `laranative dev`, with no `DATABASE_URL` in its `.env`, it keeps its data in SQLite in `storage/app`, as the phone does.

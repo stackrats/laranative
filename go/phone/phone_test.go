@@ -3,15 +3,19 @@ package phone
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
+
 	laranative "laranative.com/go"
 )
 
@@ -203,5 +207,117 @@ func TestExportsNullAndBoundsSafety(t *testing.T) {
 	s := shell{bridge: bridge{}}
 	if _, err := s.Call(context.Background(), "Test.Fn", json.RawMessage(`{}`)); err != laranative.ErrUnavailable {
 		t.Fatalf("expected ErrUnavailable for nil bridge call, got %v", err)
+	}
+}
+
+// use has the application of o running, as start leaves it, without a phone's database.
+func use(t *testing.T, o laravel.Options) {
+	t.Helper()
+	t.Cleanup(resetState)
+	resetState()
+	o.Env = config.NewEnv(map[string]string{"APP_KEY": "base64:" + strings.Repeat("A", 43) + "="})
+	built, err := laravel.New(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app = built
+	close(running)
+}
+
+func TestAListenersWorkFinishesAsLaravelsDoes(t *testing.T) {
+	finished := make(chan string, 1)
+	failure := errors.New("no room")
+	use(t, laravel.Options{Listeners: []laravel.Listener{
+		laravel.Listen(func(ctx context.Context, e laranative.NativeEvent) error {
+			switch e.Name {
+			case "Fails":
+				return failure
+			case "Panics":
+				panic("boom")
+			}
+			// What app.Context's own context panics on...
+			laravel.OnFinish(ctx, func(context.Context) error {
+				finished <- e.Name
+				return nil
+			})
+			return nil
+		}),
+	}})
+
+	if err := dispatch("Photo", nil); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case name := <-finished:
+		if name != "Photo" {
+			t.Fatalf("finished %q", name)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("what the listener left for the end never ran")
+	}
+	// The shell hears of a listener that fails, or panics, and the app carries on...
+	if err := dispatch("Fails", nil); !errors.Is(err, failure) {
+		t.Fatalf("dispatch returned %v, want %v", err, failure)
+	}
+	if err := dispatch("Panics", nil); err == nil || !strings.Contains(err.Error(), "a listener for Panics panicked") {
+		t.Fatalf("dispatch returned %v for a panic", err)
+	}
+	if err := dispatch("Photo", nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTicksRepeatThroughFailuresAndFinishTheirWork(t *testing.T) {
+	var runs atomic.Int32
+	finished := make(chan int32, 100)
+	use(t, laravel.Options{Ticks: []laravel.Tick{
+		{Name: "count", Every: 5 * time.Millisecond, Jitter: 2 * time.Millisecond, Immediately: true, Run: func(ctx context.Context) error {
+			run := runs.Add(1)
+			laravel.OnFinish(ctx, func(context.Context) error {
+				finished <- run
+				return nil
+			})
+			switch run {
+			case 1:
+				return errors.New("the first fails")
+			case 2:
+				panic("the second panics")
+			}
+			return nil
+		}},
+		{Name: "never", Every: time.Millisecond, When: laravel.Host.IsWorker, Run: func(context.Context) error {
+			t.Error("a worker's tick ran in the phone app")
+			return nil
+		}},
+	}})
+
+	go tick(app)
+	for want := int32(1); want <= 4; want++ {
+		select {
+		case run := <-finished:
+			if run != want {
+				t.Fatalf("run %d finished, want %d", run, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("run %d never finished", want)
+		}
+	}
+}
+
+func TestJitterKeepsToItsShareOfTheInterval(t *testing.T) {
+	jittered := laravel.Tick{Every: time.Second, Jitter: 100 * time.Millisecond}
+	seen := map[time.Duration]bool{}
+	for range 200 {
+		wait := untilNext(jittered)
+		if wait < 900*time.Millisecond || wait > 1100*time.Millisecond {
+			t.Fatalf("waited %s", wait)
+		}
+		seen[wait] = true
+	}
+	if len(seen) < 2 {
+		t.Fatal("every wait was the same")
+	}
+	if wait := untilNext(laravel.Tick{Every: time.Second}); wait != time.Second {
+		t.Fatalf("waited %s without jitter", wait)
 	}
 }

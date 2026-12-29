@@ -90,7 +90,9 @@ async fn a_phone_runs_the_apps_native_calls_and_sends_back_events() {
     assert!(
         raw(address, &elsewhere("/", "X-LaraNative-Dev-Token: another-token\r\n")).await.starts_with("HTTP/1.1 403")
     );
-    assert!(raw(address, &elsewhere("/", "X-LaraNative-Dev-Token: test-token\r\n")).await.contains("Notes"));
+    let page = raw(address, &elsewhere("/", "X-LaraNative-Dev-Token: test-token\r\n")).await;
+    assert!(page.contains("Notes") && page.contains("/build/assets/app-"), "{page}");
+    assert!(!page.contains("cdn.example.com"), "{page}");
 
     // ...which LaraNative Dev's webview has, as a cookie, from the session link it opens first...
     let session = raw(address, &elsewhere("/_laranative/session?token=test-token&to=/%3Fa%3D1", "")).await;
@@ -259,6 +261,8 @@ fn environment(base_path: &std::path::Path, url: &str) -> Env {
         ("APP_ENV", "local".to_owned()),
         ("APP_KEY", laravel::crypt::Encrypter::generate_key(laravel::crypt::Cipher::default())),
         ("APP_URL", url.to_owned()),
+        // The website's, whose frontend isn't the one being worked on...
+        ("ASSET_URL", "https://cdn.example.com".to_owned()),
         ("APP_BASE_PATH", base_path.display().to_string()),
         ("DB_CONNECTION", "sqlite".to_owned()),
         ("DATABASE_URL", format!("sqlite://{}?mode=rwc", database.display())),

@@ -91,6 +91,9 @@ pub fn run(framework: impl Framework, base_path: impl AsRef<Path>) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
+    #[cfg(feature = "laravel-rust")]
+    export_env();
+
     let runtime = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
         Ok(runtime) => runtime,
         Err(error) => {
@@ -105,6 +108,19 @@ pub fn run(framework: impl Framework, base_path: impl AsRef<Path>) -> ExitCode {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Put the project's `.env` in the process's environment, for libraries that read it there, as
+/// Laravel does when it runs the application itself. One that can't be read is Laravel's to say, as
+/// it starts. (A Laravel Go app does this for itself.)
+#[cfg(feature = "laravel-rust")]
+fn export_env() {
+    use laravel_core::config::dotenv;
+
+    if let Ok(Some(vars)) = dotenv::read(Path::new(".env")) {
+        // SAFETY: `run` is the dev server's `main`, and has started no other thread yet...
+        unsafe { dotenv::export(&vars) };
     }
 }
 

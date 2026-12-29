@@ -464,10 +464,11 @@ pub fn terminal_qr(text: &str) -> Option<String> {
     Some(out)
 }
 
-/// What to watch: the app's code, migrations, settings, the phone app's code, and the frontend.
+/// What to watch: the app's code, migrations, translations, settings, the phone app's code, and the
+/// frontend.
 fn watched(project: &Project) -> Vec<(PathBuf, RecursiveMode)> {
     let dir = &project.dir;
-    let mut paths: Vec<(PathBuf, RecursiveMode)> = ["src", "database", "resources", "native/src"]
+    let mut paths: Vec<(PathBuf, RecursiveMode)> = ["src", "database", "lang", "resources", "native/src"]
         .iter()
         .map(|path| dir.join(path))
         // ...and a Laravel Go app's Go, wherever it is...
@@ -679,7 +680,7 @@ mod tests {
     }
 
     fn go_app(dir: &Path) -> Project {
-        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.6.0\n")
+        std::fs::write(dir.join("go.mod"), "module example.com/hello\n\ngo 1.27\n\nrequire go.laravel.com v0.7.0\n")
             .unwrap();
         for (path, text) in [
             ("routes/web.go", "package routes"),
@@ -692,6 +693,17 @@ mod tests {
             std::fs::write(dir.join(path), text).unwrap();
         }
         Project::find(dir).unwrap()
+    }
+
+    #[test]
+    fn a_change_to_a_translation_starts_the_app_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = go_app(dir.path());
+        std::fs::create_dir(project.dir.join("lang")).unwrap();
+        std::fs::write(project.dir.join("lang/es.json"), "{}").unwrap();
+        // Laravel reads them once, as it starts, and Go compiles them in...
+        assert!(watched(&project).contains(&(project.dir.join("lang"), RecursiveMode::Recursive)));
+        assert_eq!(classify(&project, &project.dir.join("lang/es.json")), Some(Change::Go));
     }
 
     #[test]

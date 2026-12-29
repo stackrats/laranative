@@ -1,6 +1,6 @@
-//! Updates over the air: new web files and views for an app that's already installed, with no new
-//! build from the stores. This is what the tooling that publishes them and the phone that installs
-//! them share: where they are, how they're signed, and what one may hold.
+//! Updates over the air: new web files, views and language files for an app that's already
+//! installed, with no new build from the stores. This is what the tooling that publishes them and
+//! the phone that installs them share: where they are, how they're signed, and what one may hold.
 //!
 //! An update is static files, on any web server, under the app's `url`:
 //!
@@ -39,6 +39,11 @@ pub const TRY_IN_BUILD: &str = "CARGO_LARANATIVE_TRY_UPDATES";
 /// The folders of an app an update may replace, from its base path.
 pub const PUBLIC: &str = "public";
 pub const VIEWS: &str = "resources/views";
+pub const LANG: &str = "lang";
+
+/// Says to the app's build script that it has a `lang/` folder, for a first one to build the app
+/// again: Cargo can't watch for a folder that isn't there without building each time.
+pub const LANG_IN_BUILD: &str = "CARGO_LARANATIVE_LANG";
 
 /// The most a manifest may be, in bytes: thousands of files.
 pub const MAX_MANIFEST_BYTES: usize = 2 * 1024 * 1024;
@@ -67,6 +72,10 @@ pub struct Release {
     /// Built with no WebView, so it carries none of the frontend's build.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub native_only: bool,
+    /// Its LaraNative takes language files, `lang/`, in an update: 0.3 and before refuse any update
+    /// that has them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub translations: bool,
     /// A digest of the code compiled into each platform's build: an update's pages have to suit it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub android: Option<String>,
@@ -145,7 +154,7 @@ impl File {
 }
 
 impl Manifest {
-    /// Whether it has any files in `folder`, one of [`PUBLIC`] and [`VIEWS`].
+    /// Whether it has any files in `folder`, one of [`PUBLIC`], [`VIEWS`] and [`LANG`].
     pub fn replaces(&self, folder: &str) -> bool {
         self.files.iter().any(|file| is_in(&file.path, folder))
     }
@@ -254,7 +263,7 @@ fn is_in(path: &str, folder: &str) -> bool {
 /// Whether an update may have a file at `path`: a plain path, in a folder it replaces, on every
 /// system. (Not `public/hot`, which would send pages to somebody's Vite for their scripts.)
 fn is_allowed(path: &str) -> bool {
-    (is_in(path, PUBLIC) || is_in(path, VIEWS))
+    [PUBLIC, VIEWS, LANG].iter().any(|folder| is_in(path, folder))
         && path != "public/hot"
         && path.len() <= 1024
         && !path.contains(['\\', ':', '\0'])

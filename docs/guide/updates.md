@@ -9,6 +9,7 @@ An app can take new web pages and views from your web server, without a new buil
 | **The frontend**: Vue or React pages, their CSS and images | ✓ | |
 | **`public/`**: everything in it | ✓ | |
 | **`resources/views/`**: native screens written as [templates](templates.md), and the page Inertia starts from | ✓ | In Laravel Go, which builds them into the app |
+| **`lang/`**: your [translations](languages.md) | ✓, for releases built with LaraNative 0.4 or later | In Laravel Go, which builds them into the app |
 | **Your app's code**: routes, handlers, models, migrations, and screens written as builders | | ✓ |
 | **Native features**: plugins, permissions, the icon, the app's settings | | ✓ |
 
@@ -39,7 +40,7 @@ Each release build writes itself down in `native/updates.json`. Commit that with
 
 ## Publish one
 
-From the code you released, with your changes to the frontend or views:
+From the code you released, with your changes to the frontend, views or translations:
 
 ```sh
 laranative updates publish
@@ -86,10 +87,18 @@ The app looks for an update five seconds after it starts, and each hour while it
 
 Their data isn't touched: the database, uploads, sign-in and settings stay as they are.
 
-`NATIVE_UPDATE` is the update the app's running, in short, or empty when it's running the files it was built with. Show it beside the version, for support:
+`NATIVE_UPDATE` is the update the app's running, in short. It isn't set when the app's running the files it was built with. It's one of the app's settings, as those in `.env` are, so a config section reads it. Show it beside the version, for support:
 
 ```rust
-let update = std::env::var("NATIVE_UPDATE").unwrap_or_default();
+use laravel::config::Section;
+
+#[derive(Debug, Clone, Section)]
+pub struct Running {
+    #[env("NATIVE_UPDATE")]
+    pub update: Option<String>,
+}
+
+let update = laravel::config().section::<Running>().update.clone().unwrap_or_default();
 ```
 
 A new build from the stores leaves every update behind, and starts with its own files.
@@ -116,7 +125,7 @@ Copy `native/updates` to the web server again afterwards, as you do to publish.
 
 - **Only your key can sign an update.** The app carries the public half, and checks the signature, then every file against its SHA-256, before it installs anything. Someone who breaks into the web server can't change what your app runs.
 - **An update is for one app and one build**, and a phone never goes back to an older one, so an old update can't be passed off as new.
-- **It only writes to the folders it replaces**, `public/` and `resources/views/`.
+- **It only writes to the folders it replaces**, `public/`, `resources/views/` and `lang/`.
 
 To publish from CI, keep the key as a secret there, and set `LARANATIVE_UPDATES_KEY` to the file you write it to.
 
@@ -144,4 +153,4 @@ Turn updates on again with your real address before you build a release.
 
 ## In Laravel Go
 
-The same commands work. A Laravel Go app builds its views into its code, so an update carries `public/` alone: the frontend's pages change, and native screens don't.
+The same commands work. A Laravel Go app builds its views and translations into its code, so an update carries `public/` alone: the frontend's pages change, and native screens don't.

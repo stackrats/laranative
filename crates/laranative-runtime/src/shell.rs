@@ -20,7 +20,7 @@ use crate::{Bundle, NativeApp, Options};
 /// The scheme the webview loads the application from, as `http://laravel.localhost`.
 pub const SCHEME: &str = "laravel";
 
-/// A LaraNative phone app: its name, the web files and views it carries, and where it opens.
+/// A LaraNative phone app: its name, the files it carries, and where it opens.
 #[derive(Debug, Clone, Copy)]
 #[must_use]
 pub struct Shell {
@@ -40,8 +40,9 @@ impl Shell {
         Self { name, package, bundle: None, start: None, native_only: false, settings: "[]", updates: None }
     }
 
-    /// The app's own settings, which `laranative-build` builds in from its `.env`'s `NATIVE_*`
-    /// keys: JSON pairs, given to the app's Laravel over its defaults as it starts.
+    /// The app's own settings, which `laranative-build` builds in from its `.env`: its `NATIVE_*`
+    /// keys, and its languages. They're JSON pairs, given to the app's Laravel over its defaults as
+    /// it starts.
     pub const fn settings(mut self, settings: &'static str) -> Self {
         self.settings = settings;
         self
@@ -54,7 +55,8 @@ impl Shell {
         self
     }
 
-    /// The web files and views the app carries, which it installs into its data directory.
+    /// The web files, views and language files the app carries, which it installs into its data
+    /// directory.
     pub const fn bundle(mut self, bundle: Bundle) -> Self {
         self.bundle = Some(bundle);
         self
@@ -228,9 +230,9 @@ macro_rules! app {
     };
 }
 
-/// The web files and views an app carries: `app!`'s. An Android or iOS build with no webview
-/// carries the views its screens' templates are, and of the web files, those its screens show,
-/// such as images: not the frontend's build.
+/// The web files, views and language files an app carries: `app!`'s. An Android or iOS build with
+/// no webview carries the views its screens' templates are, and of the web files, those its screens
+/// show, such as images: not the frontend's build.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __app_bundle {
@@ -261,6 +263,21 @@ macro_rules! __app_views {
             include_dir::include_dir!("$CARGO_MANIFEST_DIR/../resources/views");
         #[cfg(all(not(debug_assertions), laranative_embedded_views))]
         static __LARANATIVE_VIEWS: include_dir::Dir = include_dir::Dir::new("", &[]);
+        $crate::__app_translations!();
+    };
+}
+
+/// The language files an app carries: its `lang/`, once it has one, which
+/// `laranative_build::rust_app` says with `laranative_lang`. A Laravel Go app has its own compiled
+/// in.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __app_translations {
+    () => {
+        #[cfg(laranative_lang)]
+        static __LARANATIVE_LANG: include_dir::Dir = include_dir::include_dir!("$CARGO_MANIFEST_DIR/../lang");
+        #[cfg(not(laranative_lang))]
+        static __LARANATIVE_LANG: include_dir::Dir = include_dir::Dir::new("", &[]);
     };
 }
 
@@ -268,10 +285,10 @@ macro_rules! __app_views {
 #[macro_export]
 macro_rules! __app_shell {
     ($shell:ident) => {
-        $shell.bundle($crate::Bundle::new(&__LARANATIVE_PUBLIC, &__LARANATIVE_VIEWS))
+        $shell.bundle($crate::Bundle::new(&__LARANATIVE_PUBLIC, &__LARANATIVE_VIEWS).translations(&__LARANATIVE_LANG))
     };
     ($shell:ident, true) => {{
-        let shell = $shell.bundle($crate::Bundle::new(&__LARANATIVE_PUBLIC, &__LARANATIVE_VIEWS));
+        let shell = $crate::__app_shell!($shell);
         #[cfg(all(any(target_os = "android", target_os = "ios"), feature = "native-only"))]
         let shell = shell.native_only();
         shell

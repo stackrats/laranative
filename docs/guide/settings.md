@@ -42,7 +42,7 @@ pub struct Native {
 }
 ```
 
-Nothing else in `.env` goes with the app, so keep secrets, such as database passwords and API keys, in other keys: anyone can read what's built into an app. The build's own environment comes first, as Laravel's `env()` has it, so a build can set its own: `NATIVE_SERVER_URL=https://staging.example.com laranative build android`. A change to them builds the app again.
+`APP_LOCALE` and `APP_FALLBACK_LOCALE`, the app's [languages](languages.md), go with it too, and nothing else in `.env` does, so keep secrets, such as database passwords and API keys, in other keys: anyone can read what's built into an app. The build's own environment comes first, as Laravel's `env()` has it, so a build can set its own: `NATIVE_SERVER_URL=https://staging.example.com laranative build android`. A change to them builds the app again.
 
 ## The icon and the splash screen
 

@@ -343,6 +343,24 @@ async fn an_update_is_there_when_the_app_next_starts_and_stays_once_its_shown() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_update_brings_translations_and_the_way_back_takes_them() {
+    let mut phone = Phone::new().await;
+    let mut files = update("one");
+    files.insert("lang/es.json".to_owned(), br#"{"Save":"Guardar"}"#.to_vec());
+    phone.publish(&files);
+    phone.start(&[Step::Check]);
+    let (html, _) = phone.page(&[Step::Shown]);
+    assert!(is(&html, "one"));
+    assert_eq!(std::fs::read_to_string(phone.laravel("lang/es.json")).unwrap(), r#"{"Save":"Guardar"}"#);
+
+    // One with none leaves the app's own, which here are none either...
+    phone.publish(&update("two"));
+    phone.start(&[Step::Check]);
+    let (html, _) = phone.page(&[Step::Shown]);
+    assert!(is(&html, "two") && !phone.laravel("lang/es.json").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_update_whose_page_stays_blank_is_left_for_what_the_app_had() {
     let mut phone = Phone::new().await;
     phone.publish(&update("good"));

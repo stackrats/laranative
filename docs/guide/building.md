@@ -17,7 +17,7 @@ This builds a debug build for the connected phone or emulator, installs it, and 
 | `--device <serial>` | Picks a device, from `adb devices`, when more than one is connected |
 | `--verbose` | Shows everything Cargo and Gradle print. Otherwise, the last lines show if a build fails |
 
-With `--watch`, a view, or a file in `public/`, goes straight to the phone, and the app restarts, in a few seconds. A change to the frontend's sources is built and sent the same way. A change to the app's Rust is built and installed, which takes longer: the phone has to install it. For changes in seconds, Rust included, use [dev mode](dev-mode.md).
+With `--watch`, a view, a translation, or a file in `public/`, goes straight to the phone, and the app restarts, in a few seconds. A change to the frontend's sources is built and sent the same way. A change to the app's Rust is built and installed, which takes longer: the phone has to install it. For changes in seconds, Rust included, use [dev mode](dev-mode.md).
 
 `laranative run android` installs a debug build over one with a higher build number.
 
@@ -95,7 +95,7 @@ laranative version build      # the same version, with the next build number
 
 Each writes the new version to `.env`. The build number goes up with it: by one, where `.env` sets `NATIVE_APP_VERSION_CODE`, or else with the version (1.2.3 is 1002003). Use `build` to upload the same version again, such as after a store turned a build down.
 
-A change to the frontend or views alone doesn't need a new version: an app can take those as [updates over the air](updates.md).
+A change to the frontend, views or translations alone doesn't need a new version: an app can take those as [updates over the air](updates.md).
 
 ## The icon and the splash screen
 

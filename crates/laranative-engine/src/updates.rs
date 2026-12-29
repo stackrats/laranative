@@ -1,9 +1,9 @@
 //! Updates over the air: `laranative updates on https://example.com/updates`, then `laranative
 //! updates publish`.
 //!
-//! An update replaces the web files and views a release build carries, `public/` and
-//! `resources/views/`, on the phones that have it. The code compiled into the app stays as it is:
-//! routes, models, migrations and native features only change with a build from the stores.
+//! An update replaces the web files, views and language files a release build carries, `public/`,
+//! `resources/views/` and `lang/`, on the phones that have it. The code compiled into the app stays
+//! as it is: routes, models, migrations and native features only change with a build from the stores.
 //!
 //! Turning updates on makes the key that signs them, kept outside the app as its upload key is,
 //! writes `native/updates.json`, and turns on the runtime's `updates` feature. From then on each
@@ -19,8 +19,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use laranative_catalog::updates::{Config, Release};
 use laranative_catalog::updates::{
-    FILE, File, Manifest, PUBLIC, Phone, SigningKey, TRY, TRY_IN_BUILD, VIEWS, check_url, is_loopback, is_public_key,
-    manifest_name, sha256,
+    FILE, File, LANG, LANG_IN_BUILD, Manifest, PUBLIC, Phone, SigningKey, TRY, TRY_IN_BUILD, VIEWS, check_url,
+    is_loopback, is_public_key, manifest_name, sha256,
 };
 use toml_edit::DocumentMut;
 
@@ -156,8 +156,8 @@ pub fn off(project: &Project, reporter: &dyn Reporter) -> Result<(), Error> {
     set_feature(project, false)
 }
 
-/// Publish the app's web files and views, as they are now, for the phones with a release build:
-/// build the frontend, and write the update to a folder for the web server, signed.
+/// Publish the app's web files, views and language files, as they are now, for the phones with a
+/// release build: build the frontend, and write the update to a folder for the web server, signed.
 ///
 /// # Errors
 ///
@@ -177,9 +177,9 @@ fn publish_with(project: &Project, key: &Path, options: &Options, reporter: &dyn
         frontend::build(project, reporter)?;
     }
     reporter.report(Event::Step { title: format!("Publishing an update for build {}", publisher.phone.build) });
-    let carried = carried(project, publisher.release.native_only, reporter)?;
+    let carried = carried(project, &publisher.release, reporter)?;
     if carried.is_empty() {
-        return Err(Error::Toolchain("there are no web files or views here to publish".to_owned()));
+        return Err(Error::Toolchain("there are no web files, views or translations here to publish".to_owned()));
     }
     publisher.publish(carried, reporter)
 }
@@ -201,6 +201,11 @@ pub fn revert(project: &Project, options: &Options, reporter: &dyn Reporter) -> 
 /// (`LARANATIVE_TRY_UPDATES=1`).
 pub(crate) fn try_env() -> Option<(&'static str, OsString)> {
     std::env::var_os(TRY).map(|value| (TRY_IN_BUILD, value))
+}
+
+/// What a build is told when the app has language files, for its first ones to build it again.
+pub(crate) fn translations_env(project: &Project) -> Option<(&'static str, OsString)> {
+    project.dir.join(LANG).is_dir().then(|| (LANG_IN_BUILD, "1".into()))
 }
 
 /// Write down that the app was built for `platform`, for updates to be published for it, if it has
@@ -229,6 +234,12 @@ pub(crate) fn record(
     *built = Some(code);
     release.version = conf.get("version").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned();
     release.native_only = native_only;
+    // (Both platforms' phones get the update, so one built with an older LaraNative keeps them out.)
+    let other = match platform {
+        Platform::Android => &before.ios,
+        Platform::Ios => &before.android,
+    };
+    release.translations = takes_translations(project) && (other.is_none() || before.translations);
     if *release == before {
         return Ok(());
     }
@@ -261,6 +272,30 @@ pub(crate) fn compiled_if_on(project: &Project, reporter: &dyn Reporter) -> Resu
     compiled(project).map(Some)
 }
 
+/// Whether the app's LaraNative takes language files in an update: the first that does is the one
+/// after 0.3.0, by the version its `Cargo.lock` has. (A Laravel Go app has its own compiled in.)
+fn takes_translations(project: &Project) -> bool {
+    let native = project.native_dir();
+    let Some(lock) = native.ancestors().map(|dir| dir.join("Cargo.lock")).find(|lock| lock.is_file()) else {
+        return false;
+    };
+    project.language == Language::Rust
+        && std::fs::read_to_string(lock)
+            .ok()
+            .and_then(|lock| locked_version(&lock, RUNTIME))
+            .is_some_and(|version| version > (0, 3, 0))
+}
+
+/// The version of the crate `name` in `lock`, a `Cargo.lock`.
+fn locked_version(lock: &str, name: &str) -> Option<(u64, u64, u64)> {
+    let mut lines = lock.lines();
+    // (Cargo writes a package's version straight after its name.)
+    lines.find(|line| line.strip_prefix("name = ").is_some_and(|found| found.trim_matches('"') == name))?;
+    let version = lines.next()?.strip_prefix("version = ")?.trim_matches('"');
+    let mut parts = version.split(['.', '-', '+']).map(|part| part.parse().ok());
+    Some((parts.next()??, parts.next()??, parts.next()??))
+}
+
 fn compiled(project: &Project) -> Result<String, Error> {
     let is_code = |path: &Path| {
         path.extension().is_some_and(|extension| ["rs", "go", "sql"].iter().any(|code| extension == *code))
@@ -285,8 +320,9 @@ fn compiled(project: &Project) -> Result<String, Error> {
                 collect(&dir, &mut packages)?;
             }
             files.extend(packages.into_iter().filter(|path| is_code(path)));
-            // Go embeds the app's views...
+            // Go embeds the app's views and language files...
             collect(&project.dir.join(VIEWS), &mut files)?;
+            collect(&project.dir.join(LANG), &mut files)?;
         }
     }
     let native = project.native_dir();
@@ -330,7 +366,7 @@ impl Publisher {
     /// The publisher for the build `options` say, with the key at `path`.
     fn of(project: &Project, path: &Path, options: &Options) -> Result<Self, Error> {
         let (config, key) = ready(project, path)?;
-        let (build, release) = release(&config, options)?;
+        let (build, release) = release(project, &config, options)?;
         let dir = options.to.clone().unwrap_or_else(|| project.native_dir().join(OUTPUT));
         if resolved(&dir).starts_with(resolved(&project.dir.join(PUBLIC))) {
             return Err(Error::Toolchain(format!(
@@ -451,11 +487,14 @@ fn ready(project: &Project, path: &Path) -> Result<(Config, SigningKey), Error> 
 }
 
 /// The release `options` are for.
-fn release(config: &Config, options: &Options) -> Result<(u32, Release), Error> {
+fn release(project: &Project, config: &Config, options: &Options) -> Result<(u32, Release), Error> {
     match options.build {
         Some(build) => match config.builds.get(&build) {
             Some(release) => Ok((build, release.clone())),
-            None if options.force => Ok((build, Release::default())),
+            // (One that isn't written down, such as a debug build that tries them, is this code's.)
+            None if options.force => {
+                Ok((build, Release { translations: takes_translations(project), ..Release::default() }))
+            }
             None => Err(Error::Toolchain(format!(
                 "native/{FILE} has no build {build}: it has {}. A release build writes itself down there, to be kept \
                  in Git; if phones do have this one, with updates on, publish for it with --force",
@@ -488,7 +527,7 @@ fn check_code(project: &Project, build: u32, release: &Release) -> Result<(), Er
     }
     let code = match project.language {
         Language::Rust => "Rust, in src/, database/ and native/",
-        Language::Go => "Go, its views, and native/",
+        Language::Go => "Go, its views and translations, and native/",
     };
     Err(Error::Toolchain(format!(
         "the code compiled into build {build} for {} isn't what's here now ({code}). An update only changes the \
@@ -501,13 +540,24 @@ fn check_code(project: &Project, build: u32, release: &Release) -> Result<(), Er
 
 /// The files a release build carries that an update replaces: where each goes in the app, and where
 /// it is now.
-fn carried(project: &Project, native_only: bool, reporter: &dyn Reporter) -> Result<Vec<(String, PathBuf)>, Error> {
+fn carried(project: &Project, release: &Release, reporter: &dyn Reporter) -> Result<Vec<(String, PathBuf)>, Error> {
     let public = project.dir.join(PUBLIC);
     let mut files = Vec::new();
-    // (A Laravel Go app's views are in its code.)
-    let views = (project.language == Language::Rust).then(|| project.dir.join(VIEWS));
-    for folder in [Some(public.clone()), views].into_iter().flatten() {
-        collect(&folder, &mut files)?;
+    collect(&public, &mut files)?;
+    // (A Laravel Go app's views and translations are in its code.)
+    if project.language == Language::Rust {
+        collect(&project.dir.join(VIEWS), &mut files)?;
+        let mut translations = Vec::new();
+        collect(&project.dir.join(LANG), &mut translations)?;
+        if release.translations {
+            files.append(&mut translations);
+        } else if !translations.is_empty() {
+            reporter.report(Event::Warning {
+                message: "Left out lang/: this release was built with a LaraNative that takes no translations in an \
+                          update, so its phones keep the ones they have"
+                    .to_owned(),
+            });
+        }
     }
     // `public/storage`, linked to what the app has stored here, is this computer's and no phone's.
     // The rest of what's skipped is what a build leaves out too...
@@ -521,7 +571,7 @@ fn carried(project: &Project, native_only: bool, reporter: &dyn Reporter) -> Res
     let mut carried: Vec<(String, PathBuf)> = files
         .into_iter()
         .map(|path| (relative(&project.dir, &path), path))
-        .filter(|(path, _)| path != "public/hot" && !(native_only && path.starts_with("public/build/")))
+        .filter(|(path, _)| path != "public/hot" && !(release.native_only && path.starts_with("public/build/")))
         .collect();
     carried.sort();
     Ok(carried)
@@ -680,7 +730,7 @@ mod tests {
         fn new() -> Self {
             Self::with(
                 "Cargo.toml",
-                "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.6\"\n",
+                "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n[lib]\nname = \"app\"\n[dependencies]\nlaravel-rust = \"0.7\"\n",
             )
         }
 
@@ -910,6 +960,53 @@ mod tests {
     }
 
     #[test]
+    fn an_update_has_the_translations_a_release_takes() {
+        let app = App::new();
+        app.write("lang/es.json", r#"{"Save":"Guardar"}"#);
+        let runtime = |version: &str| {
+            let lock = format!("[[package]]\nname = \"laranative-runtime\"\nversion = \"{version}\"\n");
+            app.write("Cargo.lock", &lock);
+        };
+        let publish = || {
+            let told = Mutex::new(Vec::new());
+            publish_with(&app.project, &app.key(), &Options::default(), &|event| told.lock().unwrap().push(event))
+                .unwrap();
+            let warned = told
+                .into_inner()
+                .unwrap()
+                .iter()
+                .any(|event| matches!(event, Event::Warning { message } if message.starts_with("Left out lang/")));
+            (app.phone(&app.dir.path().join("native/updates")).replaces(LANG), warned)
+        };
+
+        // A phone with 0.3 refuses an update that has them, so it isn't given them...
+        runtime("0.3.0");
+        app.release(Platform::Android, false);
+        assert_eq!(publish(), (false, true));
+        // ...whatever LaraNative the app has by the time it's published...
+        runtime("0.4.0");
+        assert_eq!(publish(), (false, true));
+        // ...until a release has it, and translations are nothing its code counts on.
+        app.release(Platform::Android, false);
+        app.write("lang/es.json", r#"{"Save":"Guarda"}"#);
+        assert_eq!(publish(), (true, false));
+        // An iOS build of it with an older LaraNative keeps them out of both platforms' update...
+        runtime("0.3.0");
+        app.release(Platform::Ios, false);
+        assert_eq!(publish(), (false, true));
+        runtime("0.4.0");
+        app.release(Platform::Android, false);
+        assert_eq!(publish(), (false, true));
+        // ...until the next one. A build that isn't written down is taken to be this code's.
+        let mut config = read(&app.project).unwrap().unwrap();
+        config.builds.clear();
+        app.write("native/updates.json", &serde_json::to_string(&config).unwrap());
+        app.publish(&Options { build: Some(1_002_003), force: true, ..Options::default() }).unwrap();
+        assert!(app.phone(&app.dir.path().join("native/updates")).replaces(LANG));
+        assert_eq!(translations_env(&app.project), Some((LANG_IN_BUILD, "1".into())));
+    }
+
+    #[test]
     fn a_go_apps_views_are_in_its_code() {
         let app = App::go();
         app.release(Platform::Android, false);
@@ -918,6 +1015,10 @@ mod tests {
         assert!(!manifest.replaces(VIEWS) && manifest.replaces(PUBLIC));
         app.write("routes/web_test.go", "package routes\n");
         app.write("resources/js/app.ts", "two()");
+        app.publish(&Options::default()).unwrap();
+        app.write("lang/es.json", "{}");
+        assert!(app.publish(&Options::default()).unwrap_err().to_string().contains("its views and translations"));
+        std::fs::remove_dir_all(app.dir.path().join("lang")).unwrap();
         app.publish(&Options::default()).unwrap();
         app.write("resources/views/app.html", "<html lang=\"en\"></html>");
         assert!(app.publish(&Options::default()).unwrap_err().to_string().contains("its views"));
@@ -950,7 +1051,9 @@ mod tests {
         app.release(Platform::Android, false);
         std::fs::remove_dir_all(app.dir.path().join("public")).unwrap();
         std::fs::remove_dir_all(app.dir.path().join("resources/views")).unwrap();
-        assert!(app.publish(&Options::default()).unwrap_err().to_string().contains("no web files or views"));
+        assert!(
+            app.publish(&Options::default()).unwrap_err().to_string().contains("no web files, views or translations")
+        );
         assert!(!app.dir.path().join("native/updates").exists());
     }
 }

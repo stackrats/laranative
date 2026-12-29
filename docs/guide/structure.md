@@ -11,6 +11,7 @@ A Laravel Rust app keeps the skeleton's layout. These are the parts a LaraNative
 | `src/routes/web.rs` | The routes your screens visit and submit to |
 | `src/http/handlers/` | Handlers, which answer with screens, redirects or pages. The first screen is `welcome.rs` |
 | `resources/views/` | Screens' templates, and pages' views. The phone app carries them |
+| `lang/` | Translations, if the app has any: [Languages](languages.md). The phone app carries them |
 | `src/listeners/` | Listeners, including those for what the phone reports: [Events](events.md) |
 | `src/models/` | Models |
 | `database/migrations/` | Migrations, which run on the phone as the app starts |
@@ -59,7 +60,7 @@ The phone app keeps the Laravel app's files in its own data:
 
 | Where | What |
 | --- | --- |
-| `laravel/` | `public/` and `resources/views/`, installed only when they change. This is `APP_BASE_PATH` |
+| `laravel/` | `public/`, `resources/views/` and `lang/`, installed only when they change. This is `APP_BASE_PATH` |
 | `storage/app/database.sqlite` | The app's database: [The app's database](database.md) |
 | `storage/app.key` | Its `APP_KEY`, made on its first launch |
 | `storage/logs/crash.log` | What a crash left, for the next start to report |

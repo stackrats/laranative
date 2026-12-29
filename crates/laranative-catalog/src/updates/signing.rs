@@ -177,9 +177,14 @@ mod tests {
     }
 
     #[test]
-    fn an_update_keeps_to_the_web_files_and_views() {
+    fn an_update_keeps_to_the_web_files_views_and_language_files() {
         let with = |path: &str| Manifest { files: vec![File::new(path, b"x")], ..manifest() }.check();
-        for path in ["public/build/manifest.json", "public/build/.vite/manifest.json", "resources/views/a/b.html"] {
+        for path in [
+            "public/build/manifest.json",
+            "public/build/.vite/manifest.json",
+            "resources/views/a/b.html",
+            "lang/pt_BR.json",
+        ] {
             assert_eq!(with(path), Ok(()), "{path}");
         }
         for path in [
@@ -194,6 +199,7 @@ mod tests {
             "C:/public/a.js",
             "public/hot",
             "resources/lang/en.json",
+            "language/en.json",
         ] {
             assert_eq!(with(path), Err(Invalid::Path(path.to_owned())), "{path}");
         }

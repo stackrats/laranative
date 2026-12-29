@@ -35,6 +35,10 @@
 //! }
 //! ```
 //!
+//! An account with two-factor authentication on (Laravel's own) is asked for a code too: the server
+//! answers `{"two_factor": true}`, which is [`CodeNeeded`] on the phone, and
+//! [`sign_in_with_code`] signs in with it.
+//!
 //! Tokens are random, 40 letters and digits, and the server keeps only their SHA-256, in
 //! `laranative_tokens` (made the first time it's needed), with the device's name and when it was
 //! last used.
@@ -134,6 +138,26 @@ impl Account {
     }
 }
 
+/// The account has two-factor authentication on, so it signs in with a code too: ask for the one
+/// its authenticator app shows, or a recovery code, and use [`sign_in_with_code`].
+///
+/// ```ignore
+/// match account::sign_in(&server, &email, &password).await {
+///     Err(error) if error.is::<account::CodeNeeded>() => ask_for_the_code(),
+///     // ...
+/// }
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CodeNeeded;
+
+impl std::fmt::Display for CodeNeeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("This account signs in with a code too: the one its authenticator app shows, or a recovery code.")
+    }
+}
+
+impl std::error::Error for CodeNeeded {}
+
 /// On the phone: sign in to the app's server at `server`, with `email` and `password`, and keep
 /// the token it gives this device, in the phone's Keychain or Keystore. The server's route at
 /// [`TOKENS_PATH`] answers, with `{"token": "..."}`.
@@ -142,18 +166,34 @@ impl Account {
 ///
 /// Fails when the server can't be reached, or says no: the message is the server's (`The email
 /// or password is wrong.`, for its 401), and outside a native app, where there's no secure storage.
-/// A server on the internet is asked over HTTPS: plain HTTP is only for this computer and the
-/// local network, while developing.
+/// An account with two-factor authentication on fails with [`CodeNeeded`], for
+/// [`sign_in_with_code`]. A server on the internet is asked over HTTPS: plain HTTP is only for this
+/// computer and the local network, while developing.
 pub async fn sign_in(server: &str, email: &str, password: &str) -> laravel::Result<Account> {
+    sign_in_as(server, email, json!({ "email": email, "password": password })).await
+}
+
+/// [`sign_in`], for an account with two-factor authentication on, with the `code` its
+/// authenticator app shows, or one of its recovery codes. The server has it as `code`.
+///
+/// # Errors
+///
+/// Fails as [`sign_in`] does. A code that's wrong is the server's to say, as a password is.
+pub async fn sign_in_with_code(server: &str, email: &str, password: &str, code: &str) -> laravel::Result<Account> {
+    sign_in_as(server, email, json!({ "email": email, "password": password, "code": code.trim() })).await
+}
+
+async fn sign_in_as(server: &str, email: &str, mut form: serde_json::Value) -> laravel::Result<Account> {
     let server = sign_in_server(server)?;
     let device = crate::device::info().await.ok().and_then(|info| info.model).unwrap_or_else(|| "A phone".to_owned());
+    form["device"] = device.into();
     let response = laravel::http::client::post(format!("{server}{TOKENS_PATH}"))
         .timeout(std::time::Duration::from_secs(20))
         // The password goes to this address alone: a redirect is an answer, not somewhere else to
         // send it...
         .configure_transport(|transport| transport.redirect(laravel::http::client::reqwest::redirect::Policy::none()))
         .header("accept", "application/json")
-        .json(json!({ "email": email, "password": password, "device": device }))
+        .json(form)
         .await?;
     if !response.successful() {
         let said: serde_json::Value = response.json().unwrap_or_default();
@@ -165,6 +205,9 @@ pub async fn sign_in(server: &str, email: &str, password: &str) -> laravel::Resu
         }));
     }
     let answer: serde_json::Value = response.json()?;
+    if answer.get("two_factor") == Some(&serde_json::Value::Bool(true)) {
+        return Err(CodeNeeded.into());
+    }
     let token = answer
         .get("token")
         .and_then(serde_json::Value::as_str)
@@ -281,7 +324,10 @@ fn now() -> i64 {
 ///
 /// # Errors
 ///
-/// Fails when the database can't be written.
+/// Fails when the database can't be written, and, once the password's right, for a user with
+/// two-factor authentication on, whose password isn't enough: return the error with `?`, and the
+/// phone is told a code's needed. Checking one is Laravel's `Auth::validate` and
+/// `TwoFactor::verify`, and then [`create_token`].
 pub async fn issue_token<U: laravel::auth::Authenticatable>(
     user: Option<&U>,
     password: &str,
@@ -299,6 +345,34 @@ where
     if !laravel::hash::check(password, stored).await {
         return Ok(None);
     }
+    if user.two_factor().is_some() {
+        return Err(laravel::Error::new(401, laravel::auth::TwoFactorRequired));
+    }
+    create_token(user, device).await.map(Some)
+}
+
+/// On the server: a new token for the phone named `device` of `user`, who you've checked is
+/// signing in: their password, and their code if they have two-factor authentication on.
+/// [`issue_token`] checks a password itself.
+///
+/// ```ignore
+/// let Some(user) = auth.validate(&form.email, &form.password).await? else {
+///     return Err(laravel::abort_with(401, "The email or password is wrong."));
+/// };
+/// if user.has_two_factor() {
+///     let Some(code) = &form.code else { return Err(laravel::Error::new(401, TwoFactorRequired)) };
+///     two_factor.verify(&user, code).await?;
+/// }
+/// let token = laranative::account::create_token(&user, &device).await?;
+/// ```
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn create_token<U: laravel::auth::Authenticatable>(user: &U, device: &str) -> laravel::Result<String>
+where
+    U::Id: std::fmt::Display,
+{
     ensure_table().await?;
     let token = laravel::str::random(40);
     let device: String = device.trim().chars().take(120).collect();
@@ -311,7 +385,7 @@ where
                 .set("created", now()),
         )
         .await?;
-    Ok(Some(token))
+    Ok(token)
 }
 
 /// On the server: who `request`'s token is for (the user's ID, as [`issue_token`] kept it), if it
