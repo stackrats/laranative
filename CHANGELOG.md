@@ -19,6 +19,9 @@ and commit the two files it writes in `native/`.
   `native/Info.ios.plist`, as Apple wants of any app with code that can ask for them, whether it does
   or not. A plugin's words, or yours, take their place.
 - **An iPhone app's icons have no alpha channel**, which App Store Connect turns down.
+- **Fixed: two texts in a row were far apart on iPhone**, each at the start of an equal share of the
+  row. Each has the width of its words now, as on Android. A spacer between them still pushes the
+  second to the end.
 - **LaraNative Dev for iPhone uses Apple's public setting** to let the dev console look at its pages,
   and explains the calendar.
 
