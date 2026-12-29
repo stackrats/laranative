@@ -3,10 +3,11 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
-## Unreleased
+## 0.4.1
 
-App Store Connect refuses an iPhone app built with 0.4.0 or earlier. Update LaraNative and build again,
-and commit the two files it writes in `native/`.
+App Store Connect refuses an iPhone app built with 0.4.0 or earlier. Update the `laranative` command, run
+`cargo update` in your app and build again, then commit the two files the build writes in `native/`.
+Nothing else changes for an app on 0.4.0.
 
 - **Fixed: iPhone apps had no privacy manifest.** LaraNative's never reached the app. An app has its
   own now, `native/PrivacyInfo.xcprivacy`, which the next iOS build writes: add what your app
