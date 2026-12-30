@@ -29,7 +29,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 ## Connecting a phone
 
-On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.1 with LaraNative Dev 0.1.4. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.2 with LaraNative Dev 0.1.5. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
 
 1. Open LaraNative Dev on the phone and tap **Scan QR code**.
 2. Scan **Connect** in the dev console. The terminal code works inside the app too.
@@ -50,12 +50,17 @@ On your computer, open the app at `http://localhost:<port>`. The network address
 
 ## Over USB
 
-With the phone plugged in and USB debugging on, no Wi-Fi is needed. `laranative dev` gives every device `adb` sees the dev server's port on its own loopback, so the phone reaches the computer through the cable.
+With the phone plugged in, no Wi-Fi is needed. Scan **Connect** as usual: LaraNative Dev tries the Wi-Fi first, and when the computer doesn't answer there, as on a guest Wi-Fi that keeps devices apart, it uses the cable by itself. It chooses when it connects, so after turning the Wi-Fi off, go back to your recent servers and connect again. The phone checks the same key either way.
 
-- **Open in LaraNative Dev**, under Devices in the dev console, connects the phone with no code to scan.
-- A scanned code tries the Wi-Fi first. When the computer doesn't answer there, as on a guest Wi-Fi that keeps devices apart, LaraNative Dev tries USB by itself.
+**Android**: turn on USB debugging. **Open in LaraNative Dev**, under Devices in the dev console, connects the phone with no code to scan. A phone paired for wireless debugging works the same way: [Pair a phone over Wi-Fi](dev-console.md#devices).
 
-A phone paired for wireless debugging works the same way: [Pair a phone over Wi-Fi](dev-console.md#devices).
+**iPhone**: the first time, unlock it and tap **Trust** when it asks about the computer. It needs LaraNative Dev 0.1.5 or later, and Apple's USB service on the computer:
+
+- A Mac has it.
+- On Linux, install `usbmuxd` (`sudo apt install usbmuxd` on Ubuntu and Debian).
+- On Windows, install Apple Devices from the Microsoft Store.
+
+The iPhone is listed under Devices in the dev console once the computer sees it.
 
 ## Troubleshooting
 
@@ -63,7 +68,7 @@ A phone paired for wireless debugging works the same way: [Pair a phone over Wi-
 | --- | --- |
 | The phone asks you to update the CLI | Run `laranative --version`. For a Cargo install, run `cargo install --locked laranative-cli`, restart `laranative dev` and scan **Connect** again. A 0.1.x code cannot start an encrypted preview. |
 | The phone can't verify the connection | Check that the address belongs to your computer. Scan the current code from that project's console. If the key changed unexpectedly, stop and confirm which server you're running before approving it. |
-| The computer is unreachable | Check local network permission, Wi-Fi isolation and the firewall. On Android, try **Devices → Open in LaraNative Dev** over USB. A phone browser cannot verify the paired server directly. |
+| The computer is unreachable | Check local network permission, Wi-Fi isolation and the firewall. Or [plug the phone in](#over-usb) and connect again. A phone browser cannot verify the paired server directly. |
 | The console has no APK to offer | Install the companion from Google Play or [build the matching APK](installation.md#building-the-android-companion). |
 
 ## What reloads when

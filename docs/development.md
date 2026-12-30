@@ -19,7 +19,7 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-The CLI and phone need matching preview support. CLI 0.4.1 pairs with LaraNative Dev 0.1.4.
+The CLI and phone need matching preview support. CLI 0.4.2 pairs with LaraNative Dev 0.1.5.
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
 or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
 network. Only install a build you trust. The Play build and a local debug-signed APK use
@@ -34,15 +34,25 @@ and scan a new code after upgrading from CLI 0.1.x. [Troubleshooting](guide/dev-
   On a Mac with Xcode and Tauri's iOS tools, run `cargo tauri ios dev` from `apps/dev-app/native`
   with the simulator selected. Pass the console's complete QR link
   to `xcrun simctl openurl booted` and tap **Open** if iOS asks.
-- **USB on Android** needs no Wi-Fi. `laranative dev` gives every device `adb` sees the dev
-  server's port on its own loopback (`adb reverse`), so a phone plugged in with USB debugging on
-  reaches the laptop through the cable:
-  - **Devices → Open in LaraNative Dev** in the console opens the app through it.
-  - A scanned QR code tries the Wi-Fi first. When the laptop doesn't answer there (another
-    network, a guest Wi-Fi that keeps devices apart, or Nearby devices denied), LaraNative Dev
-    tries USB by itself.
-  - The phone verifies the same project key over TLS 1.3 on both routes before sending
-    credentials. USB traffic reaches a separate listener that always refuses console access.
+- **USB** needs no Wi-Fi. A scanned QR code tries the Wi-Fi first. When the laptop doesn't answer
+  there (another network, a guest Wi-Fi that keeps devices apart, or Nearby devices denied),
+  LaraNative Dev tries USB by itself. The phone verifies the same project key over TLS 1.3 on
+  both routes before sending credentials. USB traffic reaches a separate listener that always
+  refuses console access.
+  - **Android**: `laranative dev` gives every device `adb` sees the dev server's port on its own
+    loopback (`adb reverse`), so a phone plugged in with USB debugging on reaches the laptop
+    through the cable. **Devices → Open in LaraNative Dev** in the console opens the app through
+    it.
+  - **iPhone**: Apple's USB service, `usbmuxd`, only connects the laptop to a port on the phone.
+    So LaraNative Dev waits on the dev server's port on its own loopback, and `laranative dev`
+    keeps six connections open to it (`crates/laranative-engine/src/dev/iphones.rs`), each leading
+    to the USB listener once the phone starts TLS on it
+    (`apps/dev-app/native/src/transport.rs`). iOS can close an app's listening sockets in the
+    background, so both of the phone's are opened again when it's back.
+  - **The iPhone's cable without an iPhone**: LaraNative Dev waits for the laptop on a simulator
+    too when it's launched with `SIMCTL_CHILD_LARANATIVE_DEV_CABLE=1`, and `laranative dev` looks
+    for `usbmuxd` at `USBMUXD_SOCKET_ADDRESS` (`UNIX:/path` or `host:port`). A stand-in there that
+    lists one phone and connects its ports to the simulator's Mac does the rest.
 - **Mast** imports the **Preview Quest on phone** command when you add the
   `examples/quest` folder. Start it after the Android setup above, then open the dev console
   URL from the command output.
@@ -1346,6 +1356,8 @@ with the compiler's errors when it fails, and what phones' webviews print to the
   tap or type on a simulator, so use the Simulator app for that. When the simulator shuts down,
   the preview says so. Only simulators mirror: showing a plugged-in iPhone's screen needs tools
   Xcode doesn't include. Off a Mac, nothing changes.
+- **iPhones** plugged in show under Devices by name, with their iOS version and whether
+  LaraNative Dev uses the cable, on any computer with `usbmuxd`.
 - **Crashes**: a panic in the app is written to `storage/logs/crash.log` in its data, with when,
   where and the backtrace, as the phone's own log is gone by the time anyone asks. The next start
   reports it in the log, keeps it as `crash.reported.log`, and gives it to the app as
@@ -1360,7 +1372,7 @@ with the compiler's errors when it fails, and what phones' webviews print to the
 ```
 computer                                              phone
   localhost:8000/_laranative  (local console)
-  laranative dev on the LAN or adb reverse ◄── TLS 1.3 ──► local relay on 127.0.0.1
+  laranative dev on the LAN or USB   ◄── TLS 1.3 ──►  local relay on 127.0.0.1
   ├─ app on a private port                                ├─ WebView and file requests
   └─ Vite on loopback                                     └─ native bridge WebSocket
   laranative::dialog::toast(..) ── Call ───────────►  Dialog.Toast
@@ -1530,6 +1542,8 @@ laranative run android
 | Out and about (Gallery with no WebView, iPhone 17 Pro simulator with iOS 26.5, in CI, 27 December 2026) | Pass, with every other walk-through of Gallery's: each move on the screen as the phone made it, how long the owner was away, a PDF in the phone's viewer with Gallery back after it, and a reminder set for every day, then for Mondays in its place, then for none. While it's private, nothing of the screen showed behind iOS's question about notifications, and it was back once that was answered. No simulator has a torch, and none of it has been on a real iPhone. |
 | Laravel 0.7 (Android 16 emulator, projects made by Tauri's CLI 2.13.1, 29 December 2026) | Pass: new apps in Laravel Rust and Laravel Go open on their welcome screens. The Rust one, with a `lang/es.json` and `APP_LOCALE=es`, showed its text in Spanish; an update over the air changed the translation at the next start but one, and `laranative updates revert` took it back. `scripts/e2e-updates` passes for an app with Vue pages. |
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
+| An iPhone's cable (LaraNative Dev 0.1.4 with 0.1.5's changes and Gallery, iPhone 11 with iOS 27.2.1, 31 December 2026) | Pass. With the phone's Wi-Fi off, a scanned code connected over USB and Gallery's screens opened and saved. It reconnected by itself after a drop, and 17 seconds after the cable, out for 9 seconds, was put back. The dev console listed the phone by name. The phone was on a Mac's `usbmuxd`, reached from `laranative dev` on Linux with `USBMUXD_SOCKET_ADDRESS`: Linux's own `usbmuxd` and Windows weren't tried. |
+| LaraNative Dev 0.1.5 on Android (Gallery, Android 16 emulator, 31 December 2026) | Pass: a code connected over the network, and one whose address didn't answer connected over `adb reverse`. The dev console had the phone's name both times. |
 
 ## Running it
 

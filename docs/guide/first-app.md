@@ -59,11 +59,11 @@ laranative dev
 
 The dev console opens in your browser. On your Android phone:
 
-1. Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). For CLI 0.4.1, check that the phone has [LaraNative Dev 0.1.4](installation.md#laranative-dev-for-your-phone).
+1. Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). For CLI 0.4.2, check that the phone has [LaraNative Dev 0.1.5](installation.md#laranative-dev-for-your-phone).
 2. In LaraNative Dev, tap **Scan QR code** and scan **Connect** in the console.
 3. Check the address on the phone. Tap **Connect** only if you started that server yourself.
 
-Your app opens on the phone. Keep the phone on the same Wi-Fi as your computer, or plug it in with USB debugging on. [Dev mode](dev-mode.md) has the details.
+Your app opens on the phone. Keep the phone on the same Wi-Fi as your computer, or [plug it in](dev-mode.md#over-usb). [Dev mode](dev-mode.md) has the details.
 
 ## Change the first screen
 

@@ -3,8 +3,9 @@
 //!
 //! It shows what the app does (requests, native calls, the phone's console, logs), the QR codes
 //! that connect a phone and install LaraNative Dev, and the phones and emulators `adb` sees, with
-//! a live preview of their screens and Chrome's DevTools for their webviews; on a Mac, the iOS
-//! simulators booted there too, with a preview of their screens, view only.
+//! a live preview of their screens and Chrome's DevTools for their webviews; the iPhones
+//! plugged in; and on a Mac, the iOS simulators booted there, with a preview of their screens, view
+//! only.
 //!
 //! The dev server keeps the plumbing: the phone's WebSocket, the app behind it, `adb`, and the
 //! DevTools protocol. The console asks it for the rest through [`DevServer`], which the dev server

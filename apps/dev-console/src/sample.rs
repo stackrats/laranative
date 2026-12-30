@@ -149,6 +149,12 @@ impl DevServer for Sample {
                     }],
                 }],
                 "emulators": [{ "name": "Pixel_9", "running": true }, { "name": "Pixel_Tablet", "running": false }],
+                "iphones": [{
+                    "udid": "00008150-000A1B2C3D4E5F6A",
+                    "name": "Taylor's iPhone",
+                    "ios": "26.5",
+                    "connected": true,
+                }],
                 "xcode": true,
                 "simulators": [{
                     "udid": SIMULATOR,

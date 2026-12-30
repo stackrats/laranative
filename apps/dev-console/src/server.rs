@@ -20,8 +20,8 @@ pub trait DevServer: Send + Sync + 'static {
     fn follow(&self) -> BoxStream<'static, Entry>;
 
     /// The phones and emulators `adb` sees, their inspectable webviews, and the emulators set up
-    /// on this computer, as the Devices panel shows them; on a Mac with Xcode, the iOS simulators
-    /// booted there too, whose screens the console shows, view only.
+    /// on this computer, as the Devices panel shows them, with the iPhones plugged in; on a Mac
+    /// with Xcode, the iOS simulators booted there too, whose screens the console shows, view only.
     fn devices(&self) -> BoxFuture<'_, Value>;
 
     /// Do `action` on the device `serial`: `connect` (open the app in LaraNative Dev),

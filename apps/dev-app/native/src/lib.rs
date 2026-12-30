@@ -130,6 +130,14 @@ pub fn run() {
                 leave(app);
             }
         })
+        .on_window_event(|_window, _event| {
+            #[cfg(target_os = "ios")]
+            if matches!(_event, tauri::WindowEvent::Resumed)
+                && let Some(preview) = &connection(_window.app_handle()).preview
+            {
+                preview.listen_again();
+            }
+        })
         .setup(|app| {
             let shell = laranative_runtime::shell::Shell::new("LaraNative Dev", env!("CARGO_PKG_NAME"))
                 .bundle(Bundle::new(&PUBLIC, &VIEWS));
@@ -344,8 +352,9 @@ async fn start<R: Runtime>(app: AppHandle<R>, link: ConnectLink) -> Result<(), S
     window.navigate(link.session_url()).map_err(|error| error.to_string())
 }
 
-/// Both routes require the same server key. The USB port belongs to adb reverse only
-/// while the laptop is connected, so never send credentials just because it is local.
+/// Over the Wi-Fi, or through the cable when the laptop doesn't answer there. Both routes require
+/// the same server key. The USB port leads to the laptop only while it's plugged in, so never send
+/// credentials just because it is local.
 async fn reach<R: Runtime>(
     app: &AppHandle<R>,
     link: ConnectLink,
@@ -363,7 +372,7 @@ async fn reach<R: Runtime>(
         };
         match wifi {
             Ok(connected) => connected,
-            Err(error) if cfg!(target_os = "android") => {
+            Err(error) if cfg!(mobile) => {
                 set_status(app, Stage::Laptop, "Trying an encrypted USB connection…");
                 transport::Preview::start(&link.over_usb()).await.map_err(|_| error)?
             }
@@ -855,15 +864,14 @@ fn reconnecting_banner(link: &ConnectLink) -> String {
 const RECONNECTING_BANNER: &str = include_str!("reconnecting.js");
 
 async fn device_name<R: Runtime>(app: &AppHandle<R>) -> String {
-    let info = app.native_bridge().call("Device.GetInfo", serde_json::json!({})).await.ok();
-    let name = info
-        .as_ref()
-        .and_then(|info| info.get("info"))
-        .and_then(serde_json::Value::as_str)
-        .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
-        .and_then(|info| info.get("name").and_then(serde_json::Value::as_str).map(str::to_owned));
+    let info = app.native_bridge().call("Device.GetInfo", serde_json::json!({})).await.unwrap_or_default();
+    named(&info).unwrap_or_else(|| "A phone".to_owned())
+}
 
-    name.unwrap_or_else(|| "A phone".to_owned())
+/// The name in an answer to `Device.GetInfo`, which is by itself on Android and in `info` on iOS.
+fn named(info: &serde_json::Value) -> Option<String> {
+    let name = info.get("info").unwrap_or(info).get("name")?.as_str()?.trim();
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 fn eval<R: Runtime>(app: &AppHandle<R>, script: &str) {
@@ -900,6 +908,15 @@ fn init_logging() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_phone_goes_by_its_name() {
+        let named = |info| super::named(&info);
+        assert_eq!(named(serde_json::json!({ "name": "Pixel 9", "platform": "android" })).unwrap(), "Pixel 9");
+        assert_eq!(named(serde_json::json!({ "info": { "name": "iPhone", "platform": "ios" } })).unwrap(), "iPhone");
+        assert_eq!(named(serde_json::json!({ "name": " " })), None);
+        assert_eq!(named(serde_json::Value::Null), None);
+    }
+
     /// The connect screen's capability is only read in phone builds, which the desktop checks don't
     /// make: it mustn't grant a plugin LaraNative Dev no longer has, or no phone build would work.
     #[test]
