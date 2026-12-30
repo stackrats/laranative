@@ -54,11 +54,11 @@ const pair = () => post('/_laranative/pairing', '');
         <h3 class="mb-2 text-xs font-semibold text-dim">Devices</h3>
 
         <p v-if="!devices.adb" class="my-1 text-dim">
-            Install Android SDK Platform-Tools (<code>adb</code>) to see phones and emulators here.
+            Install Android SDK Platform-Tools (<code>adb</code>) to see Android phones and emulators here.
         </p>
         <template v-else>
             <p v-if="!devices.devices.length" class="my-1 text-dim">
-                No phones or emulators yet. Plug in a phone with USB debugging on, or start an emulator.
+                No Android phones or emulators yet. Plug in a phone with USB debugging on, or start an emulator.
             </p>
             <div
                 v-for="device in devices.devices"
@@ -124,6 +124,23 @@ const pair = () => post('/_laranative/pairing', '');
                 </template>
             </div>
         </template>
+
+        <div
+            v-for="iphone in devices.iphones"
+            :key="iphone.udid"
+            class="mb-2 rounded-lg border border-line bg-sunk px-2.5 py-2"
+        >
+            <div class="flex flex-wrap items-baseline gap-1.5">
+                <b>{{ iphone.name }}</b>
+                <span class="text-dim">
+                    USB{{ iphone.ios ? ` · iOS ${iphone.ios}` : ''
+                    }}{{ iphone.connected ? ' · reaches this server through the cable' : '' }}
+                </span>
+            </div>
+            <p v-if="!iphone.connected" class="my-1 text-dim">
+                Scan the Connect code with LaraNative Dev: it uses the cable when the Wi-Fi doesn't reach this server.
+            </p>
+        </div>
 
         <template v-if="devices.xcode">
             <div

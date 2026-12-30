@@ -633,8 +633,9 @@ impl ConnectLink {
         }
     }
 
-    /// The same dev server through the phone's USB connection: `adb reverse` gives the phone the
-    /// dev server's port on its own loopback.
+    /// The same dev server through the phone's USB connection, on the dev server's port on the
+    /// phone's own loopback: `adb reverse` leads an Android phone's there, and on an iPhone
+    /// LaraNative Dev waits on it for the computer to connect.
     #[must_use]
     pub fn over_usb(&self) -> Self {
         let mut link = self.clone();

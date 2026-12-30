@@ -3,6 +3,18 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## 0.4.2
+
+- **iPhones work over USB**, as Android phones do. Plugged into a Mac, or a Linux or Windows computer
+  with Apple's USB service, LaraNative Dev uses the cable when the Wi-Fi doesn't reach the computer.
+  It takes LaraNative Dev 0.1.5. See [the guide](docs/guide/dev-mode.md#over-usb).
+- **The dev console lists the iPhones plugged in**, and whether they use the cable.
+- **Fixed: the dev console called every phone "A phone"**, not by its name. It takes LaraNative Dev
+  0.1.5 too.
+- **Buttons and icons on the accent colour are white on iPhone**, as iOS's own are and as on Android.
+  They were black on all but the darkest accents. On a light accent they stay black.
+- **Fixed: LaraNative Dev's "Reconnecting" banner covered the screen's title on iPhone.**
+
 ## 0.4.1
 
 App Store Connect refuses an iPhone app built with 0.4.0 or earlier. Update the `laranative` command, run

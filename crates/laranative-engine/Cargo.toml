@@ -28,6 +28,8 @@ laranative-dev-protocol = { workspace = true, features = ["tls"] }
 # The dev console, a Laravel Rust app with Vue pages, which the dev server mounts at /_laranative.
 laranative-dev-console.workspace = true
 notify = "9"
+# What Apple's USB service speaks, for iPhones plugged into the computer.
+plist = "1"
 # Takes the alpha channel out of iOS's icons, which the App Store refuses.
 png = "0.18"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }

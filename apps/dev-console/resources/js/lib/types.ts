@@ -35,6 +35,16 @@ export interface Device {
     webviews: Webview[];
 }
 
+/** An iPhone or iPad plugged into this computer. */
+export interface Iphone {
+    udid: string;
+    name: string;
+    /** Such as `26.5`, once it has said. */
+    ios: string | null;
+    /** Whether LaraNative Dev uses the cable. */
+    connected: boolean;
+}
+
 /** An iOS simulator booted on this Mac: the console shows its screen, view only. */
 export interface Simulator {
     udid: string;
@@ -47,6 +57,7 @@ export interface Devices {
     adb: boolean;
     devices: Device[];
     emulators: { name: string; running: boolean }[];
+    iphones: Iphone[];
     /** Whether this is a Mac with Xcode, whose booted simulators are listed. */
     xcode: boolean;
     simulators: Simulator[];

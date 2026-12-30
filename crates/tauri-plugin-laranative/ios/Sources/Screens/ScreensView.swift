@@ -89,14 +89,15 @@ func color(_ hex: String?) -> Color? {
     rgb(hex).map { Color(red: $0.red, green: $0.green, blue: $0.blue) }
 }
 
-/// Choose the higher-contrast label for an opaque accent. Default controls keep iOS's styling.
+/// What's written on the accent: white, as on iOS's own buttons, or black on a light accent, as on
+/// Android. Default controls keep iOS's styling.
 private func onAccent(_ hex: String?) -> Color? {
     guard let (red, green, blue) = rgb(hex) else { return nil }
     func linear(_ channel: Double) -> Double {
         channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
     }
     let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-    return luminance > 0.179 ? .black : .white
+    return luminance > 0.5 ? .black : .white
 }
 
 /// A shade lighter than `#rrggbb` (darker, if it's light), for groups on a screen's own
@@ -260,7 +261,8 @@ private struct ScreenView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial)
+                // Its own background, which would reach up over the screen's title...
+                .background(.regularMaterial, ignoresSafeAreaEdges: [])
             }
         }
         .modifier(Refreshable(enabled: screen["refreshable"] as? Bool ?? false) { await screens.refresh(entry) })

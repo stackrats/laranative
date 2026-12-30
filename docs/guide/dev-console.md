@@ -22,7 +22,7 @@ Click any entry for its details. The problems seen most are explained, with what
 
 ## Devices
 
-Devices lists the Android phones and emulators that `adb` sees over USB or wireless debugging, and the debug apps on them. On a Mac it also lists booted iPhone simulators.
+Devices lists the Android phones and emulators that `adb` sees over USB or wireless debugging, and the debug apps on them. It lists the iPhones plugged in too, and whether they [use the cable](dev-mode.md#over-usb). On a Mac it also lists booted iPhone simulators.
 
 - **Preview** shows the device screen live. On Android you can tap, swipe, type and use the phone's Back and Home controls in the preview. On iOS, the console shows the simulator screen and you interact with it in the Simulator app.
 - **DevTools**: Chrome's DevTools for the app's WebView (Elements, Console, Network and Sources), in the version that matches it. That's for an app's web pages; its native screens show under Requests and Native calls instead.

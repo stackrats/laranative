@@ -35,6 +35,8 @@ async fn the_page_shows_the_app_the_phone_and_the_devices(app: Application) {
         .equals("devices.adb", true)
         .equals("devices.devices.0.serial", "emulator-5554")
         .equals("devices.emulators.1.name", "Pixel_Tablet")
+        .equals("devices.iphones.0.name", "Taylor's iPhone")
+        .equals("devices.iphones.0.connected", true)
         .equals("devices.xcode", true)
         .equals("devices.simulators.0.udid", "CEEA2F56-2D56-4C00-9804-CC452CC9844F")
         .equals("devices.simulators.0.name", "iPhone 17")

@@ -19,6 +19,7 @@ mod devtools;
 mod feed;
 mod go_app;
 mod host;
+mod iphones;
 mod mirror;
 mod secure;
 mod simulators;
@@ -132,8 +133,8 @@ pub fn run(project: &Project, options: &Options, stop: &AtomicBool, reporter: &d
         listeners.push(listener);
     }
     let app = private_address()?;
-    // Phones plugged in reach the dev server through `adb reverse`, on a port of its own, which
-    // only this computer can reach and which the console doesn't answer...
+    // Phones plugged in reach the dev server through `adb reverse`, or Apple's USB service, on a
+    // port of its own, which only this computer can reach and which the console doesn't answer...
     let usb = runtime
         .block_on(tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)))
         .map_err(|error| Error::Serve(format!("couldn't listen for phones on USB: {error}")))?;

@@ -11,7 +11,8 @@
 //! phone plugged in by USB reaches the dev server when the Wi-Fi doesn't. LaraNative Dev falls
 //! back to it by itself, and the console's Open in LaraNative Dev uses it.
 //!
-//! On a Mac with Xcode, the iOS simulators booted there are listed too (see `simulators`).
+//! iPhones plugged in reach the dev server through Apple's USB service (see `iphones`). On a Mac
+//! with Xcode, the iOS simulators booted there are listed too (see `simulators`).
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -28,6 +29,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_tungstenite::tungstenite::Message as WireMessage;
 
 use super::feed::Feed;
+use super::iphones::Iphones;
 use super::simulators::Simulators;
 use crate::toolchain::parse_devices;
 
@@ -46,6 +48,8 @@ pub(crate) struct Devices {
     /// The dev server's port on phones, through `adb reverse`, and the port on this computer it
     /// leads to.
     usb: Option<(u16, u16)>,
+    /// The iPhones plugged in, which have it through Apple's USB service.
+    iphones: Option<Iphones>,
     /// The iOS simulators, on a Mac with Xcode.
     simulators: Option<Simulators>,
     feed: Arc<Feed>,
@@ -136,7 +140,16 @@ impl Devices {
         feed: Arc<Feed>,
     ) -> Self {
         let packages = std::iter::once(DEV_APP_ID.to_owned()).chain(app_id).collect();
-        Self { adb, emulator, packages, usb: None, simulators: None, feed, state: Mutex::new(State::default()) }
+        Self {
+            adb,
+            emulator,
+            packages,
+            usb: None,
+            iphones: None,
+            simulators: None,
+            feed,
+            state: Mutex::new(State::default()),
+        }
     }
 
     /// List the iOS simulators `simctl` sees too, and show their screens.
@@ -149,6 +162,7 @@ impl Devices {
     /// this computer.
     pub(crate) fn with_usb(mut self, on_phone: u16, here: u16) -> Self {
         self.usb = Some((on_phone, here));
+        self.iphones = Some(Iphones::new(on_phone, here));
         self
     }
 
@@ -156,15 +170,18 @@ impl Devices {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Look for devices and their webviews, and booted simulators, every couple of seconds, for
-    /// as long as `laranative dev` runs.
+    /// Look for devices and their webviews, iPhones, and booted simulators, every couple of
+    /// seconds, for as long as `laranative dev` runs.
     pub(crate) async fn watch(self: Arc<Self>) {
-        if self.adb.is_none() && self.simulators.is_none() {
+        if self.adb.is_none() && self.iphones.is_none() && self.simulators.is_none() {
             return;
         }
         loop {
             if self.adb.is_some() {
                 self.poll().await;
+            }
+            if let Some(iphones) = &self.iphones {
+                iphones.poll().await;
             }
             self.poll_simulators().await;
             tokio::time::sleep(POLL_EVERY).await;
@@ -368,6 +385,7 @@ impl Devices {
             "adb": self.adb.is_some(),
             "devices": state.devices,
             "emulators": avds.iter().map(|name| json!({ "name": name, "running": running.contains(name.as_str()) })).collect::<Vec<_>>(),
+            "iphones": self.iphones.as_ref().map(Iphones::list).unwrap_or_default(),
             "xcode": self.simulators.is_some(),
             "simulators": self.simulators.as_ref().map(Simulators::list).unwrap_or_default(),
         })
