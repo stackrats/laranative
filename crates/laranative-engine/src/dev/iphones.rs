@@ -234,11 +234,13 @@ impl Usbmuxd {
 
     fn parse(address: &str) -> Option<Self> {
         let address = address.trim();
-        #[cfg(unix)]
-        if let Some(path) = address.strip_prefix("UNIX:") {
-            return (!path.is_empty()).then(|| Self::Unix(path.into()));
+        match address.strip_prefix("UNIX:") {
+            #[cfg(unix)]
+            Some(path) if !path.is_empty() => Some(Self::Unix(path.into())),
+            // No path, or Windows, where Apple's service has a port.
+            Some(_) => None,
+            None => address.contains(':').then(|| Self::Tcp(address.to_owned())),
         }
-        address.contains(':').then(|| Self::Tcp(address.to_owned()))
     }
 
     async fn open(&self) -> io::Result<Connection> {
@@ -549,6 +551,8 @@ mod tests {
         assert_eq!(Usbmuxd::parse("127.0.0.1:27015"), Some(Usbmuxd::Tcp("127.0.0.1:27015".to_owned())));
         #[cfg(unix)]
         assert_eq!(Usbmuxd::parse("UNIX:/tmp/usbmuxd"), Some(Usbmuxd::Unix("/tmp/usbmuxd".into())));
+        #[cfg(not(unix))]
+        assert_eq!(Usbmuxd::parse("UNIX:/tmp/usbmuxd"), None);
         assert_eq!(Usbmuxd::parse("UNIX:"), None);
         assert_eq!(Usbmuxd::parse(""), None);
     }
