@@ -14,6 +14,8 @@ version (0.2) can change how apps are written, and says how to update in its not
 - **Buttons and icons on the accent colour are white on iPhone**, as iOS's own are and as on Android.
   They were black on all but the darkest accents. On a light accent they stay black.
 - **Fixed: LaraNative Dev's "Reconnecting" banner covered the screen's title on iPhone.**
+- **Fixed: LaraNative Dev's recent list left out the app just closed**, until LaraNative Dev was
+  opened again.
 
 ## 0.4.1
 

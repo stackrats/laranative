@@ -413,11 +413,13 @@ fn show_status<R: Runtime>(app: &AppHandle<R>, status: Status) {
     };
     if own_screens {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(error) = app.native_bridge().call("View.Event", serde_json::json!({ "event": CHANGED })).await {
-                tracing::debug!(%error, "LaraNative Dev's screens didn't hear the connection moved on");
-            }
-        });
+        tauri::async_runtime::spawn(async move { load_own_screens_again(&app).await });
+    }
+}
+
+async fn load_own_screens_again<R: Runtime>(app: &AppHandle<R>) {
+    if let Err(error) = app.native_bridge().call("View.Event", serde_json::json!({ "event": CHANGED })).await {
+        tracing::debug!(%error, "LaraNative Dev's screens didn't hear the connection moved on");
     }
 }
 
@@ -461,6 +463,8 @@ fn leave<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         screen_connection(&app, serde_json::json!({ "state": "reset" })).await;
+        // The home screen lists this dev server now...
+        load_own_screens_again(&app).await;
         undo(&app).await;
     });
 }
