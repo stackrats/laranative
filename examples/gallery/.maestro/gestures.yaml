@@ -53,14 +53,20 @@ name: Gestures
           - assertVisible:
                 text: 'Swipe me left'
                 above: 'Press and hold me'
-# Pressed and held, a row's menu...
-- longPressOn: 'Press and hold me'
+# Pressed and held, once the rows have settled, a row's menu...
 - waitForAnimationToEnd:
       timeout: 5000
-# (A slow simulator's menu can miss the first tap...)
+# (A slow simulator can miss the press, or the menu's first tap...)
 - retry:
       maxRetries: 3
       commands:
+          - runFlow:
+                when:
+                    notVisible: 'Delete'
+                commands:
+                    - longPressOn: 'Press and hold me'
+                    - waitForAnimationToEnd:
+                          timeout: 5000
           - tapOn: 'Delete'
           - extendedWaitUntil:
                 notVisible: 'Press and hold me'
