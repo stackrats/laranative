@@ -10,25 +10,25 @@
     </array>
     <!-- /laranative:usage -->
     <key>NSLocalNetworkUsageDescription</key>
-    <string>LaraNative Dev loads your app from your computer, on the same Wi-Fi.</string>
+    <string>LaraNative Dev connects to your computer, to show the app you're building there.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>Your app uses the camera for photos, videos and scanning codes.</string>
+    <string>LaraNative Dev scans the code your computer shows. The app you're previewing can use the camera too, for example to take a photo you send to your computer.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Your app records sound with the microphone.</string>
+    <string>The app you're previewing can record sound, for example a voice note. It goes to the computer the app runs on.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>Your app adds photos and videos from your library.</string>
+    <string>The app you're previewing can use the photos and videos you choose, for example as a profile picture. They go to the computer the app runs on.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>Your app saves photos and videos to your library.</string>
+    <string>The app you're previewing can save photos and videos to your library, for example a picture you took in it.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Your app uses where you are.</string>
+    <string>The app you're previewing can use your location, for example to show you on a map. It goes to the computer the app runs on.</string>
     <key>NSCalendarsUsageDescription</key>
-    <string>Your app adds events to your calendar.</string>
+    <string>The app you're previewing can add an event to your calendar, for example a booking you made in it.</string>
     <key>NSFaceIDUsageDescription</key>
-    <string>Your app confirms it's you with Face ID.</string>
+    <string>The app you're previewing can check it's you with Face ID, for example before it shows something private.</string>
 </dict>
 </plist>

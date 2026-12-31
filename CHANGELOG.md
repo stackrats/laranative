@@ -16,6 +16,7 @@ version (0.2) can change how apps are written, and says how to update in its not
 - **Fixed: LaraNative Dev's "Reconnecting" banner covered the screen's title on iPhone.**
 - **Fixed: LaraNative Dev's recent list left out the app just closed**, until LaraNative Dev was
   opened again.
+- **LaraNative Dev's permission messages on iPhone** say what each one is for, with an example.
 
 ## 0.4.1
 
