@@ -31,7 +31,7 @@ Ctrl+C stops the app, and leaves emulators running.
 
 To see it work before you have an app, tap **Try the demo** in LaraNative Dev. It opens a small app on LaraNative's own server, and takes LaraNative Dev 0.1.6 or later.
 
-On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.2 with LaraNative Dev 0.1.5 or later. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
+On Android, install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev). Use CLI 0.4.3 with LaraNative Dev 0.1.5 or later. If you're moving from an earlier version, [update both tools](installation.md#laranative-dev-for-your-phone), restart `laranative dev` and scan a new code.
 
 1. Open LaraNative Dev on the phone and tap **Scan QR code**.
 2. Scan **Connect** in the dev console. The terminal code works inside the app too.

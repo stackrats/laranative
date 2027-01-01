@@ -7,7 +7,7 @@ screens and Chrome's DevTools for their webviews; on a Mac, the iOS simulators b
 with a preview of their screens, view only.
 
 The Connect code includes the server address, private token and project public key in the
-link fragment. **Copy link** must preserve them and the optional starting route. For CLI 0.4.2,
+link fragment. **Copy link** must preserve them and the optional starting route. For CLI 0.4.3,
 use LaraNative Dev 0.1.5 or later. The phone verifies the key over TLS on Wi-Fi and USB. Use the
 [connection guide](../../docs/guide/dev-mode.md#troubleshooting) to diagnose pairing failures.
 

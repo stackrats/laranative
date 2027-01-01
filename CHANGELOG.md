@@ -3,7 +3,10 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
-## Unreleased
+## 0.4.3
+
+Update the `laranative` command and run `cargo update` in your app (in its `native/` folder for a
+Laravel Go app), then build it again. Nothing in the app needs changing.
 
 - **Fixed: an Android app with a web view went blank** when Android restarted its activity, as it does
   for a new font size, display size or wallpaper colour. It shows what it did before, with its native
