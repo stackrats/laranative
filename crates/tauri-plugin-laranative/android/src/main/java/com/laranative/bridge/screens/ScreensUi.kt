@@ -759,19 +759,33 @@ private fun SearchField(screens: NativeScreens, entry: ScreenEntry, search: JSON
     }
 }
 
-/** One node of a screen, of whichever type it is. */
+/** One node of a screen, of whichever type it is; `inRow`, beside others. */
 @Composable
-internal fun Node(screens: NativeScreens, entry: ScreenEntry, node: JSONObject, modifier: Modifier = Modifier) {
+internal fun Node(
+    screens: NativeScreens,
+    entry: ScreenEntry,
+    node: JSONObject,
+    modifier: Modifier = Modifier,
+    inRow: Boolean = false,
+) {
     val on = node.optJSONObject("on")
     val tap: (() -> Unit)? = on?.let { { screens.perform(entry, it) } }
 
     when (node.optString("type")) {
-        "text" -> if (node.optBoolean("markdown")) {
-            MarkdownText(screens, entry, node, modifier)
-        } else if (node.optBoolean("animate")) {
-            AnimatedText(node, modifier)
-        } else {
-            NodeText(node, node.optString("text"), modifier)
+        "text" -> {
+            // At the middle or the end of the line, so as wide as it, but for text in a row...
+            val width = if (!inRow && node.optString("align") in setOf("center", "end")) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+            }
+            if (node.optBoolean("markdown")) {
+                MarkdownText(screens, entry, node, modifier.then(width))
+            } else if (node.optBoolean("animate")) {
+                AnimatedText(node, modifier, width)
+            } else {
+                NodeText(node, node.optString("text"), modifier.then(width))
+            }
         }
 
         "select" -> NodeSelect(screens, entry, node, modifier)
@@ -911,7 +925,7 @@ internal fun Node(screens: NativeScreens, entry: ScreenEntry, node: JSONObject, 
 private fun RowScope.RowChild(screens: NativeScreens, entry: ScreenEntry, node: JSONObject) {
     when (node.optString("type")) {
         "spacer" -> Spacer(Modifier.weight(1f))
-        "text", "column" -> Node(screens, entry, node, Modifier.weight(1f, fill = false))
+        "text", "column" -> Node(screens, entry, node, Modifier.weight(1f, fill = false), inRow = true)
         "image" -> NodeImage(node, Modifier.width(node.optDouble("height", 48.0).dp))
         else -> Node(screens, entry, node)
     }
@@ -1412,7 +1426,7 @@ private fun numberValue(text: String) = text.filter { it.isDigit() || it == '.' 
  * value, digit by digit (up as it grows, down as it shrinks), and other text cross-fades.
  */
 @Composable
-private fun AnimatedText(node: JSONObject, modifier: Modifier) {
+private fun AnimatedText(node: JSONObject, modifier: Modifier, width: Modifier) {
     val text = node.optString("text")
     if (isNumber(text)) {
         RollingNumber(node, text, modifier)
@@ -1422,7 +1436,7 @@ private fun AnimatedText(node: JSONObject, modifier: Modifier) {
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             modifier = modifier,
             label = "text",
-        ) { shown -> NodeText(node, shown, Modifier) }
+        ) { shown -> NodeText(node, shown, width) }
     }
 }
 
