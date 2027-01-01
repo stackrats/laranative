@@ -1,0 +1,72 @@
+name: Demo
+
+# The server behind the demo on laranative.com (apps/demo), built when it changes on main, or when
+# started by hand. It's the file of the `demo` prerelease, which the demo's own server downloads:
+# that one's too small to build it (apps/demo/README.md).
+on:
+    push:
+        branches: [main]
+        paths:
+            - 'apps/demo/**'
+            - '.github/workflows/demo.yml'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency: demo
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
+jobs:
+    build:
+        name: Build the demo's server
+        # An older Ubuntu than the server's, so its glibc is new enough...
+        runs-on: ubuntu-22.04
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: ./.github/actions/rust
+              with:
+                  cache: demo
+
+            - run: cargo build --release --locked -p laranative-demo-server
+
+            - name: Its checksum
+              working-directory: target/release
+              run: sha256sum laranative-demo-server > laranative-demo-server.sha256
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: laranative-demo-server
+                  path: |
+                      target/release/laranative-demo-server
+                      target/release/laranative-demo-server.sha256
+                  if-no-files-found: error
+
+    publish:
+        name: Publish it
+        if: github.ref == 'refs/heads/main'
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: laranative-demo-server
+
+            - name: In place of the last
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  gh release view demo >/dev/null 2>&1 || gh release create demo \
+                      --prerelease --latest=false --target "$GITHUB_SHA" \
+                      --title "The demo's server" \
+                      --notes "What runs the demo on laranative.com, rebuilt as it changes. You don't need it to use LaraNative."
+                  gh release upload demo laranative-demo-server laranative-demo-server.sha256 --clobber

@@ -61,19 +61,30 @@ than that.
 It needs a name of its own, `demo.laranative.com`, and a port open to everyone. The key in the code
 proves the server to the phone, so there's no certificate, and nginx can't stand in front.
 
-New site → **Other**, repository `stackrats/laranative`, branch `main`. The deploy script:
+Use a small server with nothing else on it. 1 GB of memory runs it, but can't build it, so GitHub
+does ([demo.yml](../../.github/workflows/demo.yml)) as it changes on `main`, and the server
+downloads it.
+
+New server → **Laravel VPS**, a **Worker server**, the smallest. Under **Network**, open port 8443 to
+everyone, and delete the rules for 80 and 443. Point `demo.laranative.com` at it, as "DNS only" in
+Cloudflare.
+
+Then a recipe, run as `forge`, which installs it, and updates it when it's run again:
 
 ```sh
 set -e
-cd $FORGE_SITE_PATH
-git pull origin $FORGE_SITE_BRANCH
-CARGO_BUILD_JOBS=1 $HOME/.cargo/bin/cargo build --release --locked -p laranative-demo-server
-mkdir -p $HOME/demo && install target/release/laranative-demo-server $HOME/demo/next
-mv $HOME/demo/next $HOME/demo/laranative-demo-server
+mkdir -p "$HOME/demo/new"
+cd "$HOME/demo/new"
+from=https://github.com/stackrats/laranative/releases/download/demo
+curl -fsSLO "$from/laranative-demo-server.sha256"
+curl -fsSLO "$from/laranative-demo-server"
+sha256sum --check laranative-demo-server.sha256
+chmod +x laranative-demo-server
+mv laranative-demo-server ..
 pkill -TERM -xf "$HOME/demo/laranative-demo-server" || true
 ```
 
-Then a background process, as `forge`, in `/home/forge/demo`:
+And a background process, as `forge`, in `/home/forge/demo`, which starts it again after an update:
 
 ```sh
 env TMPDIR=/dev/shm DEMO_URL=https://demo.laranative.com:8443 DEMO_VISITORS=20 /home/forge/demo/laranative-demo-server
@@ -81,9 +92,9 @@ env TMPDIR=/dev/shm DEMO_URL=https://demo.laranative.com:8443 DEMO_VISITORS=20 /
 
 `TMPDIR=/dev/shm` keeps the visitors' databases in memory, so nothing about them is ever on the disk.
 
-Open port 8443 under **Network**, and put what `laranative-demo-server code` prints in the website's
+Put what `laranative-demo-server code` prints, run there with the same `DEMO_URL`, in the website's
 environment. Back up `demo.key`: codes made with another key don't open.
 
 Each visitor takes about 10 MB of memory, and one who's trying to use it all up can take 50 MB. One
 network has half the places, so 20 places need 500 MB for a determined one: set `DEMO_VISITORS` to what
-fits. A small server of its own is safest, as then nothing else is on it.
+fits.
