@@ -5,6 +5,13 @@ version (0.2) can change how apps are written, and says how to update in its not
 
 ## Unreleased
 
+- **Fixed: an Android app with a web view went blank** when Android restarted its activity, as it does
+  for a new font size, display size or wallpaper colour. It shows what it did before, with its native
+  screens where they were. Apps with no web view (`--native-only`) weren't affected.
+- **Fixed: `center` and `end` text stayed at the start of the line on Android** when it was shorter than
+  the line. It's where iPhones have it now.
+- **LaraNative Dev opens a demo**: **Try the demo** shows a small Laravel app on LaraNative's own server,
+  for a phone with no `laranative dev` to connect to. It takes LaraNative Dev 0.1.6.
 - **Fixed: the scanner could answer with the wrong number** for a barcode far off or at an angle. A plain
   barcode, such as a book's, now has to read the same three times running, and Android looks at a
   sharper picture. QR codes correct themselves, so they're read as soon as before.

@@ -33,7 +33,7 @@ For an app with no web pages, `laranative doctor --native-only` leaves Node.js o
 
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev) to preview your app on Android. Check the version at the bottom of its home screen.
 
-**CLI 0.4.2 pairs with LaraNative Dev 0.1.5.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
+**CLI 0.4.2 pairs with LaraNative Dev 0.1.5 or later.** The phone verifies your computer's key and encrypts previews over Wi-Fi and USB. When upgrading, update both tools, restart `laranative dev` in your project and scan a fresh **Connect** code. [Older codes won't work](dev-mode.md#troubleshooting).
 
 LaraNative Dev 0.1.4 works with CLI 0.4.2 too, but the dev console calls the phone "A phone". So does 0.1.3, which is also without what 0.3 added on the phone: the torch, opening a file, the privacy screen, hearing the app being left and opened, following the phone as it moves, and notifications that come round. Asking it for one is a `FUNCTION_NOT_FOUND` error, and a notification that comes round shows once, straight away. They work in a build of your own app whichever you have.
 

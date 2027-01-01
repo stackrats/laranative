@@ -549,6 +549,12 @@ impl ConnectLink {
         self.url.scheme() == "https" && self.server_key.is_some()
     }
 
+    /// Whether both lead to the same server, wherever they say it is: it proves it has the key each
+    /// of them carries.
+    pub fn is_same_server(&self, other: &Self) -> bool {
+        self.server_key.is_some() && self.server_key == other.server_key
+    }
+
     /// Whether this is a local relay created for a secure link.
     pub fn is_preview_relay(&self) -> bool {
         self.server_key.is_some() && self.url.scheme() == "http" && self.is_over_usb()

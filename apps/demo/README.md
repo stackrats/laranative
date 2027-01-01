@@ -24,6 +24,13 @@ cargo run --release -p laranative-demo-server code
 `code` prints the two settings the website makes codes from. By hand, a code is
 `https://laranative.com/connect#url=$DEMO_URL&token=<32 random letters>&key=$DEMO_KEY`.
 
+## In LaraNative Dev
+
+From 0.1.6, LaraNative Dev knows the demo by its key ([demo.rs](../dev-app/src/demo.rs)). Its home screen
+has **Try the demo**, and a code for the demo opens without the warning a server on the internet gets.
+In return, the phone refuses the demo most of what an app can ask for: it has to be on the list there.
+To show something new, add it there first, and wait until phones have that version.
+
 ## What it keeps
 
 Nothing after a visit. A visitor's database goes with their copy of the app: 90 seconds after the
@@ -93,7 +100,8 @@ env TMPDIR=/dev/shm DEMO_URL=https://demo.laranative.com:8443 DEMO_VISITORS=20 /
 `TMPDIR=/dev/shm` keeps the visitors' databases in memory, so nothing about them is ever on the disk.
 
 Put what `laranative-demo-server code` prints, run there with the same `DEMO_URL`, in the website's
-environment. Back up `demo.key`: codes made with another key don't open.
+environment. Back up `demo.key`. With another key, codes made before don't open, and LaraNative Dev's
+**Try the demo** doesn't either until phones have a version that knows the new one.
 
 Each visitor takes about 10 MB of memory, and one who's trying to use it all up can take 50 MB. One
 network has half the places, so 20 places need 500 MB for a determined one: set `DEMO_VISITORS` to what

@@ -16,7 +16,14 @@
     </row>
     <text muted>Your Laravel app on this phone, live from your laptop. Save a file and watch it change.</text>
 
-    {% if status.asking %}
+    {% if status.asking and status.demo %}
+    <section title="Open LaraNative's demo?">
+        <text>It's a small Laravel app on our own server, with a copy running just for you. Your taps go to {{ status.server }} over an encrypted connection.</text>
+        <text>It can't use your camera, photos, location, files, contacts or clipboard. We delete your copy soon after you leave.</text>
+    </section>
+    <button icon="check" full-width submit="/approve">Open the demo</button>
+    <button plain full-width submit="/decline">Not now</button>
+    {% elif status.asking %}
     <section title="Connect to {{ status.server }}?">
         <text>Only connect to a server you started. LaraNative Dev sends your taps, logs and diagnostics to {{ status.server }} over an encrypted connection.</text>
         <text>With permission, the preview can send your approximate or precise location, photos, recordings, files, contacts and clipboard to that computer. It can reuse those permissions without asking again.</text>
@@ -51,6 +58,11 @@
 
     <button icon="qr" full-width submit="/scan">Scan QR code</button>
     <text caption muted center>Point the camera at the code laranative dev shows.</text>
+
+    {% if not status.asking and not status.under_way and not (status.failed and status.demo) %}
+    <button icon="bolt" tonal full-width submit="/demo">Try the demo</button>
+    <text caption muted center>No app yet? This one runs on LaraNative's own server.</text>
+    {% endif %}
 
     {% if servers %}
     <section title="Recent">

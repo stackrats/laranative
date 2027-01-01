@@ -15,6 +15,7 @@ struct Phone {
     links: Mutex<Vec<String>>,
     status: Mutex<Status>,
     answers: Mutex<Vec<bool>>,
+    demos: Mutex<usize>,
 }
 
 impl Shell for Phone {
@@ -28,6 +29,10 @@ impl Shell for Phone {
 
     fn decline(&self) {
         self.answers.lock().unwrap().push(false);
+    }
+
+    fn demo(&self) {
+        *self.demos.lock().unwrap() += 1;
     }
 
     fn retry(&self) {}
@@ -55,6 +60,7 @@ async fn phone() -> MutexGuard<'static, Arc<Phone>> {
     phone.links.lock().unwrap().clear();
     *phone.status.lock().unwrap() = Status::default();
     phone.answers.lock().unwrap().clear();
+    *phone.demos.lock().unwrap() = 0;
     phone
 }
 
@@ -69,6 +75,7 @@ async fn home_offers_a_scan_a_pasted_link_and_how_it_works(app: Application) -> 
             .sees("Native")
             .has("image")
             .taps("Scan QR code", "/scan")
+            .taps("Try the demo", "/demo")
             .taps("Connect", "/connect")
             .taps("Privacy policy", "https://laranative.com/privacy")
             .sees("Run laranative dev")
@@ -169,5 +176,39 @@ async fn the_connection_shows_how_its_going_and_asks_before_connecting(app: Appl
     app.post("/approve").json(json!({})).await.assert_redirect_to("/");
     app.post("/decline").json(json!({})).await.assert_redirect_to("/");
     assert_eq!(phone.answers.lock().unwrap().as_slice(), &[true, false]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_demo_opens_from_the_home_screen_or_its_code(app: Application) -> laravel::Result<()> {
+    let phone = phone().await;
+    app.post("/demo").json(json!({})).await.assert_redirect_to("/");
+    assert_eq!(*phone.demos.lock().unwrap(), 1);
+
+    // On its way, it isn't a laptop, and it isn't offered again...
+    *phone.status.lock().unwrap() =
+        Status { stage: Stage::Laptop, message: "Connecting…".to_owned(), demo: true, ..Status::default() };
+    app.get("/").await.assert_screen(|screen| {
+        screen.sees("Opening the demo").sees("Connecting…").doesnt_see("laptop…").doesnt_see("Try the demo");
+    });
+    *phone.status.lock().unwrap() =
+        Status { stage: Stage::Failed, message: "It's full.".to_owned(), retry: true, demo: true, ..Status::default() };
+    app.get("/").await.assert_screen(|screen| {
+        screen.sees("The demo isn't open").sees("It's full.").taps("Try again", "/retry").doesnt_see("Try the demo");
+    });
+
+    // A code for it asks first, as any does, without the warning about a stranger's server...
+    *phone.status.lock().unwrap() =
+        Status { stage: Stage::Asking, server: "demo.laranative.com:8443".to_owned(), demo: true, ..Status::default() };
+    app.get("/").await.assert_screen(|screen| {
+        screen
+            .sees("Open LaraNative's demo?")
+            .sees("demo.laranative.com:8443")
+            .taps("Open the demo", "/approve")
+            .taps("Not now", "/decline")
+            .doesnt_see("don't connect")
+            .doesnt_see("With permission")
+            .doesnt_see("Try the demo");
+    });
     Ok(())
 }

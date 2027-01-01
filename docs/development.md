@@ -19,7 +19,7 @@ The first run downloads dependencies and builds the app. `key:generate` creates 
 `.env` from the example, and Quest creates and migrates its SQLite database when it starts.
 If the toolchain needs setup, run `laranative doctor` for the missing pieces.
 
-The CLI and phone need matching preview support. CLI 0.4.2 pairs with LaraNative Dev 0.1.5.
+The CLI and phone need matching preview support. CLI 0.4.2 pairs with LaraNative Dev 0.1.5 or later.
 Install [LaraNative Dev from Google Play](https://play.google.com/store/apps/details?id=com.laranative.dev)
 or use your own APK. For the latter, **Get the app** offers an HTTP download over the local
 network. Only install a build you trust. The Play build and a local debug-signed APK use
@@ -1400,7 +1400,9 @@ computer                                              phone
    The first time, LaraNative Dev asks before it connects: "Connect to 192.168.1.20:8000?", as
    connecting lets the app on that computer use the phone's camera, location, files and the rest.
    A dev server that isn't on the local network (a private, link-local or loopback address, or a
-   `.local` name) gets a warning that someone may be trying to get at the phone. LaraNative Dev
+   `.local` name) gets a warning that someone may be trying to get at the phone. LaraNative's own
+   demo (`apps/demo`), which LaraNative Dev knows by its key, doesn't, and the phone refuses what
+   it has no need of, such as the camera and files. LaraNative Dev
    remembers a fingerprint of the server origin, token and public key. A change to any of them
    requires a fresh approval. The secure storage for a pairing uses that fingerprint too.
 
@@ -1544,6 +1546,7 @@ laranative run android
 | Real phones, through BuildBridge | The earlier showcase's test build, built and signed by BuildBridge, installed and ran on an OPPO Reno14 Pro 5G and an iPhone 11: Laravel inside the app, the native Places and Phone screens, and on iOS the visible screen setting light or dark. |
 | An iPhone's cable (LaraNative Dev 0.1.4 with 0.1.5's changes and Gallery, iPhone 11 with iOS 27.2.1, 31 December 2026) | Pass. With the phone's Wi-Fi off, a scanned code connected over USB and Gallery's screens opened and saved. It reconnected by itself after a drop, and 17 seconds after the cable, out for 9 seconds, was put back. The dev console listed the phone by name. The phone was on a Mac's `usbmuxd`, reached from `laranative dev` on Linux with `USBMUXD_SOCKET_ADDRESS`: Linux's own `usbmuxd` and Windows weren't tried. |
 | LaraNative Dev 0.1.5 on Android (Gallery, Android 16 emulator, 31 December 2026) | Pass: a code connected over the network, and one whose address didn't answer connected over `adb reverse`. The dev console had the phone's name both times. |
+| LaraNative Dev 0.1.6 on Android (the live demo and the notes example, Android 16 emulator, 1 January 2027) | Pass: **Try the demo** opened it over the internet, and the website's link asked the demo's own question. A new font size, which restarts the activity, kept the demo's tabs, an open sheet and the connection, and a page of the notes example. With the emulator drawing on the computer's Intel graphics, that page was blank after 9 of 32 restarts until something on it changed: its graphics translator couldn't load a program. With `-gpu swiftshader_indirect`, it was drawn all 33 times. A real phone wasn't tried. |
 
 ## Running it
 

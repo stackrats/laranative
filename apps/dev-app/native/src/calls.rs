@@ -116,6 +116,13 @@ async fn run<D: Device>(
     function: &str,
     mut parameters: Value,
 ) -> Result<Value, CallError> {
+    // The demo opens without the questions a dev server gets, so it may do less...
+    if app::demo::is(&session.link) && !app::demo::may_call(function) {
+        return Err(CallError {
+            code: "NOT_IN_THE_DEMO".to_owned(),
+            message: format!("LaraNative Dev doesn't let the demo call {function}."),
+        });
+    }
     // Each dev server's secure storage is its own: another's app, or LaraNative Dev's own, can't
     // read what this one's keeps...
     if function.starts_with("SecureStorage.") {
@@ -303,6 +310,26 @@ mod tests {
         assert!(keys.contains(&"laranative-dev http://192.168.1.20:8000 account".into()), "{keys:?}");
         assert!(keys.contains(&"laranative-dev http://192.168.1.30:8000 account".into()), "{keys:?}");
         assert!(first_answers.try_recv().is_err() && second_answers.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn the_demo_only_makes_the_calls_it_may() {
+        let folder = Scratch::new("calls-demo");
+        let phone = Arc::new(FakePhone::new(folder.path(), false));
+        let mut link = app::demo::link();
+        link.url = link.preview_url();
+        let (outgoing, mut answers) = mpsc::unbounded_channel();
+        let mut calls = Calls::new(Arc::clone(&phone), Session::new(1, link, "demo".to_owned(), outgoing));
+
+        calls.start(1, "Clipboard.ReadText".to_owned(), serde_json::json!({}));
+        let answer = tokio::time::timeout(Duration::from_secs(5), answers.recv()).await.unwrap();
+        let Some(ToHost::Result { id: 1, value: None, error: Some(error) }) = answer else { panic!("{answer:?}") };
+        assert_eq!(error.code, "NOT_IN_THE_DEMO");
+        assert!(phone.calls().is_empty(), "the phone never heard of it");
+
+        calls.start(2, "Haptics.Notification".to_owned(), serde_json::json!({}));
+        let answer = tokio::time::timeout(Duration::from_secs(5), answers.recv()).await.unwrap();
+        assert!(matches!(answer, Some(ToHost::Result { id: 2, error: None, .. })), "{answer:?}");
     }
 
     #[tokio::test]
