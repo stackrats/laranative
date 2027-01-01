@@ -25,6 +25,9 @@ use crate::directory::Directory;
 /// How long the app may take to start, or to stop. It's usually well under a second.
 const START_WITHIN: Duration = Duration::from_secs(10);
 const STOP_WITHIN: Duration = Duration::from_secs(5);
+/// How many ports to try for it. Something else can take one before the app does, which happens
+/// when many phones come at once.
+const PORTS_TO_TRY: usize = 5;
 /// How often a visitor's app can be started before it counts as another visit: a phone can leave
 /// while it starts.
 const START_ATTEMPTS: usize = 3;
@@ -451,6 +454,16 @@ impl Visitors {
 
     /// Start a copy of the app, and wait until it answers.
     async fn start(&self, token: &str) -> io::Result<App> {
+        for _ in 0..PORTS_TO_TRY {
+            if let Some(app) = self.start_on_a_free_port(token).await? {
+                return Ok(app);
+            }
+        }
+        Err(io::Error::other("it stopped each time"))
+    }
+
+    /// The same, or nothing if it stopped instead, as it does when its port was taken first.
+    async fn start_on_a_free_port(&self, token: &str) -> io::Result<Option<App>> {
         let dir = self.directory.for_visitor()?;
         std::fs::create_dir_all(dir.path().join("storage/app"))?;
         // A port that's free now, on this computer only...
@@ -495,15 +508,15 @@ impl Visitors {
 
         let deadline = Instant::now() + START_WITHIN;
         while !is_theirs(address, token).await {
-            if let Some(status) = process.try_wait()? {
-                return Err(io::Error::other(format!("it stopped: {status}")));
+            if process.try_wait()?.is_some() {
+                return Ok(None);
             }
             if Instant::now() > deadline {
                 return Err(io::Error::other("it took too long"));
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
-        Ok(App { address, running: Mutex::new(Some(Running { process, dir })) })
+        Ok(Some(App { address, running: Mutex::new(Some(Running { process, dir })) }))
     }
 }
 
