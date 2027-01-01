@@ -239,7 +239,7 @@ jobs:
                   tail -50 "$RUNNER_TEMP/emulator.log"
                   exit 1
 
-            - name: The new app, as it opens
+            - name: The new app, as it opens, and after its activity restarts
               run: |
                   built=$(find "$RUNNER_TEMP/fresh/native/gen/android/app/build/outputs/apk" -name '*release*.apk' | head -1)
                   tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -257,6 +257,12 @@ jobs:
                         timeout: 60000
                   YAML
                   "$MAESTRO" test "$RUNNER_TEMP/opens.yaml"
+                  # (Android restarts the activity for a new font size, which gives it a new web view...)
+                  adb shell settings put system font_scale 1.15
+                  sleep 10
+                  sed 's/^- launchApp$//' "$RUNNER_TEMP/opens.yaml" >"$RUNNER_TEMP/restarts.yaml"
+                  "$MAESTRO" test "$RUNNER_TEMP/restarts.yaml"
+                  adb shell settings put system font_scale 1.0
               env:
                   MAESTRO_CLI_NO_ANALYTICS: 1
                   MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000

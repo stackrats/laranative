@@ -324,9 +324,13 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
     private var taps = 0
     private val handler = Handler(Looper.getMainLooper())
 
-    /** Android can recreate the host activity while Rust and its screen stack are still running. */
-    fun reattach(activity: Activity) {
+    /**
+     * Android can recreate the host activity while Rust and its screen stack are still running. The
+     * app's new web view, if it has one, goes back to `page`, which the last one showed.
+     */
+    fun reattach(activity: Activity, page: String? = null) {
         val wasVisible = view?.visibility == View.VISIBLE
+        webAccessibility = null
         back.remove()
         view?.let { previous ->
             previous.disposeComposition()
@@ -335,7 +339,21 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
         view = null
         this.activity = activity
         if (wasVisible && stack.isNotEmpty()) showHost(true)
+        webView()?.let { web ->
+            historyIndex = web.copyBackForwardList().currentIndex
+            returning = true
+            if (page != null && page != web.url) {
+                leaving = historyIndex
+                web.loadUrl(page)
+            }
+        }
     }
+
+    /** Whether the web view is a new one, on its way back to the page the last one showed. */
+    private var returning = false
+
+    /** Where the new web view's first page is in its history, when it isn't the one it's going back to. */
+    private var leaving: Int? = null
 
     /**
      * Pops a screen when back is pressed, while there's one to pop; on another tab's first screen,
@@ -373,8 +391,19 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
     fun matchPage() {
         val webView = webView() ?: return
         val index = webView.copyBackForwardList().currentIndex
+        if (index == leaving) return
+        leaving = null
         val back = index < historyIndex
         historyIndex = index
+        if (returning) {
+            // The page's screens, or the ones under it, are as they were left...
+            returning = false
+            rootCanGoBack = webView.canGoBack()
+            if (stack.isNotEmpty()) {
+                showHost(!openedWeb)
+                return
+            }
+        }
         if (Uri.parse(webView.url ?: "").path == BOOTSTRAP_PATH) {
             if (openedWeb && stack.isNotEmpty()) {
                 openedWeb = false
