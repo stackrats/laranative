@@ -95,7 +95,7 @@ tauri-plugin-deep-link = { version = "2.6", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # Tauri's own version, for the background work's calls between Kotlin and Rust.
-jni = { version = "0.21", optional = true }
+jni = { version = "0.22", optional = true }
 # What reqwest, and so Laravel's HTTP client, checks certificates with, and its version of jni. Its
 # Kotlin is in tauri-plugin-laranative, and goes with this version: they change together, with
 # laranative-build's `VERIFIER`.
