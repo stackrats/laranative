@@ -43,7 +43,7 @@ pub struct NewTask {
 pub async fn store(Valid(form): Valid<NewTask>) -> laravel::Result<Redirect> {
     create!(Task {
         uuid: laravel::str::uuid().to_string(),
-        title: form.title.trim().to_owned(),
+        title: form.title,
         done: false,
     })
     .await?;

@@ -26,7 +26,7 @@ pub struct Find {
 }
 
 pub async fn lists(Query(Find { q, page }): Query<Find>) -> laravel::Result<Screen> {
-    let q = q.unwrap_or_default().trim().to_owned();
+    let q = q.unwrap_or_default();
     // ...find the rows for `q`, and this page of them...
     screen("lists", data! { q, rows, more })
 }

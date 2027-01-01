@@ -26,6 +26,8 @@ button("Delete", submit("/notes/1").method("delete")).danger()
 
 ## Push and replace
 
+Write the route's path, as here, rather than `route!`'s full URL: tests check it as it's written.
+
 A visit opens its screen on top of this one, and back comes back. A submit's redirect goes back to a screen that's already open, or else shows in place of the form. Either can say otherwise:
 
 | Builder | Template | What it does |
@@ -119,9 +121,8 @@ So a "New note" sheet needs nothing special. Its form submits, and its route red
 
 ```rust title="src/http/handlers/notes.rs"
 pub async fn store(session: Session, Valid(form): Valid<NewNote>) -> laravel::Result<Redirect> {
-    let title = form.title.trim().to_owned();
-    create!(Note { title: title.clone() }).await?;
-    session.flash("status", format!("Added “{title}”"));
+    let note = create!(Note { title: form.title }).await?;
+    session.flash("status", format!("Added “{}”", note.title));
     Ok(Redirect::to("/notes"))
 }
 ```

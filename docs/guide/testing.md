@@ -30,7 +30,7 @@ async fn the_settings_screen(app: Application) -> laravel::Result<()> {
 | `sees("Weekly digest")`, `doesnt_see("Large")` | Text anywhere a person sees it: a text, a title, a label, a subtitle, an error |
 | `has("slider")` | That it has a part of this type |
 | `count("item", 3)` | How many parts of this type it has |
-| `value("size", "m")` | An input's value, as it would send it: `"m"`, `true`, `25.0`, `["home"]` |
+| `value("size", "m")` | An input's value, as it would send it: `"m"`, `true`, `25.0`, `["home"]`, or `""` with nothing in it |
 | `error("name", "Too short")` | The error under an input |
 | `taps("Account", "/account")` | Where a part that says this leads when it's tapped: a button, an item, a menu's item, a top bar button, a tab |
 | `opens_sheet("New note", "/notes/new")` | That a part that says this opens the screen at the URL in a sheet |
@@ -57,7 +57,7 @@ async fn a_note_is_added_from_the_sheet(app: Application) -> laravel::Result<()>
 }
 ```
 
-A `422` is what the phone gets when validation fails, and shows under the fields.
+A `422` is what the phone gets when validation fails, and shows under the fields. Send JSON rather than `.form(..)`, which is what a web page sends: Laravel answers a form that fails with a redirect.
 
 ## Keys
 
@@ -91,7 +91,7 @@ and its test checks what it does then. What the phone does itself, such as the c
 
 ## Accounts and synced tables
 
-The server's routes are routes like any other: sign in with a JSON post, and sync with the token it gives.
+The server's routes are routes like any other: sign in with a JSON post, and sync with the token it gives. (`Value` is `serde_json::Value`.)
 
 ```rust
 let signed_in = app
