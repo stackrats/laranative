@@ -300,6 +300,11 @@ final class NativeScreens: ObservableObject {
             hide()
             return visible
         }
+        // (The next page may have shown its own screen already, so this hides none.)
+        if status["state"] as? String == "left" {
+            connection = nil
+            return visible
+        }
         if status["state"] as? String == "running" {
             let resumed = connection != nil
             connection = nil

@@ -82,6 +82,8 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
             }
             screens.reattach(activity, last.url)
             last.destroy()
+        } else {
+            screens.pageOpened()
         }
         webBack.isEnabled = webView.canGoBack()
     }
