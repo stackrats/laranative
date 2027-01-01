@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.util.Log
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -63,6 +64,46 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
         // A page that finished before the plugin had its webview, as on a slow phone's cold start,
         // missed its `viewPage`: it gets its native screen now...
         webView.post { if (webView.progress == 100 && webView.url != null) screens.matchPage() }
+    }
+
+    /**
+     * A change Android restarts the activity for, such as a new font size, gives the app a new web
+     * view, at its first page. Tauri doesn't load plugins into that one, but tells them of the pages
+     * it opens: it goes back to the page the last one showed, with the native screens over it.
+     */
+    override fun onWebViewHistoryChanged(webView: WebView) {
+        val last = this.webView ?: return
+        if (webView !== last) {
+            this.webView = webView
+            (webView.context as? AppCompatActivity)?.let {
+                follow(it)
+                webBack.remove()
+                it.onBackPressedDispatcher.addCallback(it, webBack)
+            }
+            screens.reattach(activity, last.url)
+            last.destroy()
+        }
+        webBack.isEnabled = webView.canGoBack()
+    }
+
+    /**
+     * Goes back in the new web view. Tauri's own goes back in the first, and only its activity has it.
+     * Screens that take the back button are added after it, so they come first.
+     */
+    private val webBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            webView?.goBack()
+        }
+    }
+
+    /** Work with `activity` from now on, if it's the app's own, restarted. */
+    private fun follow(activity: AppCompatActivity) {
+        if (this.activity === activity || this.activity.javaClass != activity.javaClass) return
+        this.activity = activity
+        registerNativeFunctions(activity)
+        // With a web view, the screens wait for the new one, which takes the whole window...
+        if (webView == null) screens.reattach(activity)
+        NativePlugins.activityChanged(activity)
     }
 
     /**
@@ -284,12 +325,7 @@ class LaraNativePlugin(activity: Activity) : Plugin(activity) {
     }
 
     override fun onResume(activity: AppCompatActivity) {
-        if (this.activity !== activity && this.activity.javaClass == activity.javaClass && webView == null) {
-            this.activity = activity
-            registerNativeFunctions(activity)
-            screens.reattach(activity)
-            NativePlugins.activityChanged(activity)
-        }
+        follow(activity)
         SystemUi.keepPrivate(activity.window)
         NativePlugins.resumed()
     }
