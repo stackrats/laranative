@@ -31,7 +31,7 @@ Publish each distribution by hand.
 
 ## Matching the CLI, phone and website
 
-For CLI 0.4.2, the Go tag is `go/v0.4.2` and the companion is LaraNative Dev 0.1.5 or later.
+For CLI 0.4.3, the Go tag is `go/v0.4.3` and the companion is LaraNative Dev 0.1.5 or later.
 Use the same tested commit for the CLI and Go tags. The commands below use the workspace
 version from the checkout. Run them from the repository root in the same shell.
 
@@ -109,7 +109,7 @@ the code is: this repository's `go/` folder.
 3. Check: `GOPROXY=direct go list -m "laranative.com/go@v$version"`. The Go module proxy and
    pkg.go.dev pick it up the first time it's fetched.
 
-`laranative install` adds `require laranative.com/go v0.4.2` to a Laravel Go app's `go.mod`, the
+`laranative install` adds `require laranative.com/go v0.4.3` to a Laravel Go app's `go.mod`, the
 crates' version, so the tag has to exist before the crates are used for Go apps.
 
 ## LaraNative Dev
