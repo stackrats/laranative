@@ -31,6 +31,9 @@ pub trait Shell: Send + Sync {
     /// Don't connect to the dev server being asked about.
     fn decline(&self);
 
+    /// Open LaraNative's demo ([`crate::demo`]), in a copy of its own. Asking for it is saying yes.
+    fn demo(&self);
+
     /// Connect again with the last link, after it failed.
     fn retry(&self);
 
@@ -56,6 +59,19 @@ pub struct Status {
     /// While asking: whether the dev server is somewhere other than the local network, which a
     /// laptop on the same Wi-Fi never is.
     pub elsewhere: bool,
+    /// Whether it's LaraNative's demo ([`crate::demo`]), rather than someone's laptop.
+    pub demo: bool,
+}
+
+impl Status {
+    /// What the home screen calls it.
+    pub const fn title(&self) -> &'static str {
+        match self.stage {
+            Stage::Failed if self.demo => "The demo isn't open",
+            stage if self.demo && stage.is_under_way() => "Opening the demo",
+            stage => stage.title(),
+        }
+    }
 }
 
 /// Where a connection has got to, in order.
@@ -80,8 +96,7 @@ pub enum Stage {
 }
 
 impl Stage {
-    /// What the home screen calls it.
-    pub const fn title(self) -> &'static str {
+    const fn title(self) -> &'static str {
         match self {
             Self::Idle | Self::Asking => "",
             Self::Network => "Checking network access",

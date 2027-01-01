@@ -58,8 +58,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.1.5
-        CFBundleVersion: "0.1.5"
+        CFBundleShortVersionString: 0.1.6
+        CFBundleVersion: "0.1.6"
     entitlements:
       path: laranative-dev-native_iOS/laranative-dev-native_iOS.entitlements
     scheme:

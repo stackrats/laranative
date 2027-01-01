@@ -31,7 +31,7 @@ Publish each distribution by hand.
 
 ## Matching the CLI, phone and website
 
-For CLI 0.4.2, the Go tag is `go/v0.4.2` and the companion is LaraNative Dev 0.1.5.
+For CLI 0.4.2, the Go tag is `go/v0.4.2` and the companion is LaraNative Dev 0.1.5 or later.
 Use the same tested commit for the CLI and Go tags. The commands below use the workspace
 version from the checkout. Run them from the repository root in the same shell.
 

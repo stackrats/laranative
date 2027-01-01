@@ -59,13 +59,14 @@ struct Shown {
     retry: bool,
     server: String,
     elsewhere: bool,
+    demo: bool,
 }
 
 impl From<&Status> for Shown {
     fn from(status: &Status) -> Self {
         Self {
             stage: status.stage,
-            title: status.stage.title(),
+            title: status.title(),
             progress: status.stage.progress(),
             under_way: status.stage.is_under_way(),
             failed: status.stage == Stage::Failed,
@@ -75,6 +76,7 @@ impl From<&Status> for Shown {
             retry: status.retry,
             server: status.server.clone(),
             elsewhere: status.elsewhere,
+            demo: status.demo,
         }
     }
 }
@@ -122,6 +124,15 @@ pub async fn connect(session: Session, Valid(paste): Valid<Paste>) -> laravel::R
         None => session.flash("status", NO_PHONE),
     }
     Ok(Redirect::to("/"))
+}
+
+/// Open LaraNative's demo.
+pub async fn demo(session: Session) -> Redirect {
+    match connection::shell() {
+        Some(shell) => shell.demo(),
+        None => session.flash("status", NO_PHONE),
+    }
+    Redirect::to("/")
 }
 
 /// Connect to the dev server the home screen asked about.

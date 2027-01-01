@@ -45,6 +45,11 @@ const USB_HINT: &str = if cfg!(target_os = "android") {
 } else {
     ""
 };
+/// The demo didn't answer, or it isn't the server that has its key.
+const DEMO_AWAY: &str = "The demo didn't answer. Check this phone's internet connection, then try again.";
+const DEMO_FULL: &str = "The demo is full just now. Try again in a few minutes.";
+/// A copy of the demo lasts half an hour, and goes a moment after its phone does.
+const DEMO_OVER: &str = "That copy of the demo has finished. Try again for a new one.";
 const RECONNECT_EVERY: Duration = Duration::from_secs(1);
 /// How many of the app's entries the inspector keeps.
 const KEEP_ENTRIES: usize = 300;
@@ -127,7 +132,7 @@ pub fn run() {
                 // Back on LaraNative Dev's own screens, from the laptop's first one: it's over.
                 // (Not its home screen's first load, which a link opening the app can connect
                 // before: the laptop's app hasn't shown yet.)
-                leave(app);
+                back_home(app);
             }
         })
         .on_window_event(|_window, _event| {
@@ -209,6 +214,19 @@ fn make_inspectable(webview: &tauri::webview::PlatformWebview) {
     }
 }
 
+/// LaraNative Dev's own home screen loaded, after the laptop's app: the connection ends, unless the
+/// web view is already on its way back there. Android restarts the activity for a new font size, say,
+/// and the new web view starts at the home screen.
+fn back_home<R: Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let going_to = app.get_webview_window("main").and_then(|window| window.url().ok());
+        if !going_to.is_some_and(|url| is_laptop_page(&app, &url)) {
+            leave(&app);
+        }
+    });
+}
+
 /// Whether `url` is the connected laptop's, rather than LaraNative Dev's own.
 fn is_laptop_page<R: Runtime>(app: &AppHandle<R>, url: &tauri::Url) -> bool {
     connection(app).link.as_ref().is_some_and(|link| link.url.origin() == url.origin())
@@ -236,7 +254,10 @@ impl<R: Runtime> app::connection::Shell for PhoneShell<R> {
     fn approve(&self) {
         let asking = connection(&self.0).asking.take();
         if let Some((text, link)) = asking {
-            approvals::add(&self.0, &link);
+            // (Each code for the demo is another token: keeping them would push the laptops out.)
+            if !app::demo::is(&link) {
+                approvals::add(&self.0, &link);
+            }
             // The question's answered: connecting starts afresh...
             connection(&self.0).status = Status::default();
             begin(&self.0, text, link);
@@ -251,10 +272,18 @@ impl<R: Runtime> app::connection::Shell for PhoneShell<R> {
         show_status(&self.0, Status::default());
     }
 
+    fn demo(&self) {
+        let link = app::demo::link();
+        begin(&self.0, link.web(), link);
+    }
+
     fn retry(&self) {
         let last = connection(&self.0).last_link.clone();
-        if let Some((text, link)) = last {
-            begin(&self.0, text, link);
+        match last {
+            // Its copy may have finished: a new one...
+            Some((_, link)) if app::demo::is(&link) => self.demo(),
+            Some((text, link)) => begin(&self.0, text, link),
+            None => {}
         }
     }
 
@@ -280,6 +309,7 @@ fn ask<R: Runtime>(app: &AppHandle<R>, text: String, link: ConnectLink) {
         state.link.is_some()
     };
     tracing::info!(server = %link.address(), "asking before connecting to a dev server");
+    let demo = app::demo::is(&link);
     if showing {
         leave(app);
         go_home(app);
@@ -289,7 +319,8 @@ fn ask<R: Runtime>(app: &AppHandle<R>, text: String, link: ConnectLink) {
         Status {
             stage: Stage::Asking,
             server: link.address(),
-            elsewhere: !link.is_on_local_network(),
+            elsewhere: !demo && !link.is_on_local_network(),
+            demo,
             ..Status::default()
         },
     );
@@ -338,8 +369,9 @@ async fn start<R: Runtime>(app: AppHandle<R>, link: ConnectLink) -> Result<(), S
         state.entries.clear();
         state.token = Some(link.token.clone());
         state.link = Some(link.clone());
-        state.status =
-            Status { stage: Stage::Opening, message: "Connected. Opening your app…".to_owned(), ..Status::default() };
+        let demo = app::demo::is(&link);
+        let message = if demo { "Connected." } else { "Connected. Opening your app…" }.to_owned();
+        state.status = Status { stage: Stage::Opening, message, demo, ..Status::default() };
     }
 
     tracing::info!(url = %link.url, "connected to the dev server");
@@ -362,6 +394,13 @@ async fn reach<R: Runtime>(
     let (preview, local) = if link.is_over_usb() {
         set_status(app, Stage::Laptop, "Connecting securely over USB…");
         transport::Preview::start(&link).await?
+    } else if app::demo::is(&link) {
+        // On the internet: it takes no local network access, and no cable...
+        set_status(app, Stage::Laptop, "Connecting securely…");
+        transport::Preview::start(&link).await.map_err(|error| {
+            tracing::warn!(%error, "the demo didn't answer");
+            DEMO_AWAY
+        })?
     } else {
         set_status(app, Stage::Network, "Checking local network access…");
         let wifi = if app.native_bridge().local_network_access().await.unwrap_or(true) {
@@ -391,11 +430,16 @@ fn set_status<R: Runtime>(app: &AppHandle<R>, stage: Stage, message: impl Into<S
     let message = message.into();
     let failed = stage == Stage::Failed;
     let lower = message.to_lowercase();
-    let retry = failed && connection(app).last_link.is_some();
+    let (retry, demo) = {
+        let state = connection(app);
+        let demo = state.last_link.as_ref().is_some_and(|(_, link)| app::demo::is(link));
+        (failed && state.last_link.is_some(), demo)
+    };
     show_status(
         app,
         Status {
             stage,
+            demo,
             settings: failed && ["settings", "nearby devices", "local network"].iter().any(|word| lower.contains(word)),
             retry,
             message,
@@ -437,6 +481,10 @@ fn preview_loaded<R: Runtime>(app: &AppHandle<R>, url: &tauri::Url) {
         }
         state.last_link.clone()
     };
+    // The demo is always on the home screen, and each time it's a new copy...
+    if opened.as_ref().is_some_and(|(_, link)| app::demo::is(link)) {
+        return;
+    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         // LaraNative Dev's own app keeps the dev server, to open again...
@@ -528,6 +576,7 @@ async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&st
     if !link.is_preview_relay() {
         return Err(Failure::Refused("An encrypted preview is required.".into()));
     }
+    let demo = app::demo::is(link);
     let socket_url = link.socket_url();
     let deadline = tokio::time::Instant::now() + wait_for_build;
     loop {
@@ -536,18 +585,32 @@ async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&st
         match attempt {
             Ok(Ok((socket, _))) => return Ok(socket),
             Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response))) if response.status() == 403 => {
-                return Err(Failure::Refused(
-                    "That code is from an earlier run of the dev server. Scan the code it shows now.".to_owned(),
-                ));
+                let why = if demo {
+                    DEMO_OVER
+                } else {
+                    "That code is from an earlier run of the dev server. Scan the code it shows now."
+                };
+                return Err(Failure::Refused(why.to_owned()));
             }
             Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response))) if response.status() == 503 => {
                 if tokio::time::Instant::now() >= deadline {
-                    return Err(Failure::Refused(
-                        "The dev app isn't ready yet. Check its build status in the LaraNative dev console.".to_owned(),
-                    ));
+                    let why = if demo {
+                        DEMO_FULL
+                    } else {
+                        "The dev app isn't ready yet. Check its build status in the LaraNative dev console."
+                    };
+                    return Err(Failure::Refused(why.to_owned()));
                 }
                 if let Some(status) = files::build_status(link).await {
                     let detail = status["message"].as_str().unwrap_or_default();
+                    if demo {
+                        if status["state"] == "failed" {
+                            return Err(Failure::Refused(DEMO_OVER.to_owned()));
+                        }
+                        waiting(if detail.is_empty() { "Starting your copy…" } else { detail });
+                        tokio::time::sleep(RECONNECT_EVERY).await;
+                        continue;
+                    }
                     if status["state"] == "failed" {
                         let error = detail
                             .lines()
@@ -562,7 +625,7 @@ async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&st
                     };
                     waiting(&message);
                 } else {
-                    waiting("Waiting for the Rust build…");
+                    waiting(if demo { "Starting your copy…" } else { "Waiting for the Rust build…" });
                 }
                 tokio::time::sleep(RECONNECT_EVERY).await;
             }
@@ -579,8 +642,17 @@ async fn open(link: &ConnectLink, wait_for_build: Duration, waiting: impl Fn(&st
 async fn keep_connected<R: Runtime>(app: AppHandle<R>, link: ConnectLink, storage: String, first: Socket) {
     serve(&app, &link, &storage, first, false).await;
     loop {
-        let status = files::build_status(&link)
-            .await
+        let status = files::build_status(&link).await;
+        if app::demo::is(&link) && status.as_ref().is_some_and(|status| status["state"] == "failed") {
+            // This copy has had its time, and won't be back. (On its own: leaving ends this task.)
+            tauri::async_runtime::spawn(async move {
+                leave(&app);
+                go_home(&app);
+                set_status(&app, Stage::Failed, DEMO_OVER);
+            });
+            return;
+        }
+        let status = status
             .filter(|value| matches!(value["state"].as_str(), Some("building" | "failed")))
             .unwrap_or_else(|| {
                 serde_json::json!({

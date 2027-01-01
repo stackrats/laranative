@@ -6,6 +6,7 @@ pub fn routes(route: &mut Router) {
     route.get("/", home::show);
     route.post("/scan", home::scan);
     route.post("/connect", home::connect);
+    route.post("/demo", home::demo);
     route.post("/retry", home::retry);
     route.post("/approve", home::approve);
     route.post("/decline", home::decline);

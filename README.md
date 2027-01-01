@@ -40,7 +40,7 @@ and scan **Connect** in the dev console. During a preview your computer runs the
 shows it, reloading as you save. To install your own app, use `laranative run android` or, on a Mac,
 `laranative run ios`.
 
-**Upgrading?** CLI 0.4.2 pairs with LaraNative Dev 0.1.5. Update both, restart `laranative dev` and
+**Upgrading?** CLI 0.4.2 pairs with LaraNative Dev 0.1.5 or later. Update both, restart `laranative dev` and
 scan the code again. See [upgrading an existing app](https://laranative.com/docs/installation#upgrading-an-existing-app)
 for the Laravel Rust and Go 0.7 changes.
 

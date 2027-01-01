@@ -3,6 +3,7 @@
 
 mod app;
 pub mod connection;
+pub mod demo;
 pub mod http;
 pub mod listeners;
 pub mod models;
