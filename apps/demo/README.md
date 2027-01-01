@@ -65,9 +65,9 @@ Use a small server with nothing else on it. 1 GB of memory runs it, but can't bu
 does ([demo.yml](../../.github/workflows/demo.yml)) as it changes on `main`, and the server
 downloads it.
 
-New server → **Laravel VPS**, a **Worker server**, the smallest. Under **Network**, open port 8443 to
-everyone, and delete the rules for 80 and 443. Point `demo.laranative.com` at it, as "DNS only" in
-Cloudflare.
+New server → **Laravel VPS**, a **Worker server**, the smallest: it has no website, so it opens only
+SSH. Under **Settings → Network**, open port 8443 to everyone. Point `demo.laranative.com` at it, as
+"DNS only" in Cloudflare.
 
 Then a recipe, run as `forge`, which installs it, and updates it when it's run again:
 
