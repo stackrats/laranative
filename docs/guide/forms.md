@@ -31,18 +31,19 @@ pub struct NewTask {
     title: String,
 }
 
-pub async fn create(session: Session, Valid(form): Valid<NewTask>) -> laravel::Result<Redirect> {
-    let title = form.title.trim().to_owned();
-    create!(Task {
+pub async fn store(session: Session, Valid(form): Valid<NewTask>) -> laravel::Result<Redirect> {
+    let task = create!(Task {
         uuid: laravel::str::uuid().to_string(),
-        title: title.clone(),
+        title: form.title,
         done: false,
     })
     .await?;
-    session.flash("status", format!("Added “{title}”"));
+    session.flash("status", format!("Added “{}”", task.title));
     Ok(Redirect::to("/tasks"))
 }
 ```
+
+`#[validate(anyone)]` says who may submit the form: anyone who can reach the route. Laravel has every form say, and `authenticated` is the other usual answer. Its middleware has trimmed the text already.
 
 A submit sends every input on the screen, each as its name, with `POST` unless it says another method. The phone's requests are the app's own, so they pass Laravel's CSRF check with nothing to add.
 
@@ -290,7 +291,7 @@ A destructive question has a red button, and says what's lost: in a template, `d
 A screen's message is a short note as it appears, such as a status the last request flashed. A button on it, such as Undo after a delete, keeps it showing a little longer. It's the snackbar on Android and a toast on iOS.
 
 ```rust title="src/http/handlers/rows.rs"
-pub async fn delete(Params(Id { id }): Params<Id>, session: Session) -> Redirect {
+pub async fn destroy(Params(Id { id }): Params<Id>, session: Session) -> Redirect {
     // ...delete the row, keeping it for Undo...
     session.flash("status", format!("Deleted “{}”", deleted.title));
     session.flash("undo", true);

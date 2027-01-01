@@ -80,7 +80,7 @@ impl Task {
 ```rust
 create!(Task {
     uuid: laravel::str::uuid().to_string(),
-    title: form.title.trim().to_owned(),
+    title: form.title,
     done: false,
 })
 .await?;

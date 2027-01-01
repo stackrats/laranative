@@ -136,12 +136,12 @@ impl TestScreen {
     }
 
     /// Assert the input named `name` (a field, a switch, a picker, a slider...) holds `value`, as it
-    /// would send it: `"m"`, `true`, `25.0`, `["home"]`.
+    /// would send it: `"m"`, `true`, `25.0`, `["home"]`, or `""` with nothing in it.
     #[track_caller]
     pub fn value(&self, name: &str, value: impl Serialize) -> &Self {
         let value = serde_json::to_value(value).unwrap_or_default();
         let input = self.input(name);
-        let found = input.get("value").cloned().unwrap_or(Value::Null);
+        let found = input.get("value").cloned().unwrap_or_else(|| untouched(input));
         // Numbers are numbers, however they were written...
         let same = match (found.as_f64(), value.as_f64()) {
             (Some(found), Some(value)) => (found - value).abs() < f64::EPSILON,
@@ -244,6 +244,12 @@ impl TestScreen {
     }
 }
 
+/// What an input that wasn't given a value sends: the first of segments, and nothing for others.
+fn untouched(input: &Value) -> Value {
+    let first = input.pointer("/options/0/value").filter(|_| input["type"] == "segmented");
+    first.cloned().unwrap_or_else(|| "".into())
+}
+
 /// Every object in `value`, itself included, depth first.
 fn objects<'a>(value: &'a Value, found: &mut Vec<&'a Value>) {
     match value {
@@ -259,7 +265,9 @@ fn objects<'a>(value: &'a Value, found: &mut Vec<&'a Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::{Screen, button, choice, field, item, section, select, submit, text, toggle, visit};
+    use crate::view::{
+        Screen, button, chips, choice, field, item, section, segmented, select, submit, text, toggle, visit,
+    };
 
     fn screen() -> TestScreen {
         TestScreen::new(
@@ -292,6 +300,21 @@ mod tests {
             .error("name", "Too short")
             .taps("Profile", "/profile")
             .taps("Save", "/settings");
+    }
+
+    #[test]
+    fn an_input_with_nothing_in_it_holds_nothing() {
+        let sizes = || [choice("s", "Small"), choice("m", "Medium")];
+        let screen = Screen::new("New")
+            .child(field("title").placeholder("What to do"))
+            .child(select("size", sizes()))
+            .child(segmented("range", sizes()))
+            .child(chips("tags", sizes()));
+        TestScreen::new(screen.to_json())
+            .value("title", "")
+            .value("size", "")
+            .value("range", "s")
+            .value("tags", [(); 0]);
     }
 
     fn failure(check: impl FnOnce(&TestScreen) + std::panic::UnwindSafe) -> String {

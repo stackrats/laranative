@@ -246,30 +246,37 @@ fn rename_package(dir: &Path, package: &str) -> Result<(), Error> {
     std::fs::write(&manifest, doc.to_string()).map_err(|source| Error::Write { path: manifest, source })
 }
 
-/// `.env` from `.env.example`, with the app's name, a new key, and SQLite instead of Postgres, so
-/// the app runs on the laptop without a database server, as it does on the phone.
+/// `.env` from `.env.example`, with a new key, and both with the app's name, and SQLite instead of
+/// Postgres, so the app runs on the laptop without a database server, as it does on the phone.
 fn write_env(dir: &Path, name: &str) -> Result<(), Error> {
     let example = dir.join(".env.example");
-    let text = std::fs::read_to_string(&example).map_err(|source| Error::Read { path: example, source })?;
+    let text = std::fs::read_to_string(&example).map_err(|source| Error::Read { path: example.clone(), source })?;
 
     let mut key = [0u8; 32];
     getrandom::fill(&mut key).map_err(|error| Error::Toolchain(format!("couldn't make an APP_KEY: {error}")))?;
     let key = format!("base64:{}", base64::engine::general_purpose::STANDARD.encode(key));
     let name = name.replace('"', "");
 
-    let env: Vec<String> = text
+    let shared: Vec<String> = text
         .lines()
         .map(|line| match line.split_once('=').map(|(name, _)| name) {
             Some("APP_NAME") => format!("APP_NAME=\"{name}\""),
-            Some("APP_KEY") => format!("APP_KEY={key}"),
             Some("DB_CONNECTION") => "DB_CONNECTION=sqlite".to_owned(),
             Some("DATABASE_URL") => "DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc".to_owned(),
             _ => line.to_owned(),
         })
         .collect();
 
-    let path = dir.join(".env");
-    std::fs::write(&path, env.join("\n") + "\n").map_err(|source| Error::Write { path, source })
+    // The key is this copy's own...
+    let env: Vec<String> = shared
+        .iter()
+        .map(|line| if line.starts_with("APP_KEY=") { format!("APP_KEY={key}") } else { line.clone() })
+        .collect();
+
+    for (path, lines) in [(example, shared), (dir.join(".env"), env)] {
+        std::fs::write(&path, lines.join("\n") + "\n").map_err(|source| Error::Write { path, source })?;
+    }
+    Ok(())
 }
 
 /// The Rust that builds the app in `dir`: not the one rustup chose for `laranative` itself, which
@@ -384,5 +391,9 @@ mod tests {
         assert!(env.contains("LOG_LEVEL=info\n"), "{env}");
         let key = env.lines().find_map(|line| line.strip_prefix("APP_KEY=base64:")).unwrap();
         assert_eq!(base64::engine::general_purpose::STANDARD.decode(key).unwrap().len(), 32);
+
+        // Someone else who copies .env.example has the same app, and makes their own key.
+        let example = std::fs::read_to_string(dir.path().join(".env.example")).unwrap();
+        assert_eq!(example, env.replace(key, "").replace("base64:", ""));
     }
 }

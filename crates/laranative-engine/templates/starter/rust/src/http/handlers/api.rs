@@ -21,7 +21,7 @@ pub struct SignIn {
 
 /// A phone signing in: a token for it, if the password's right.
 pub async fn sign_in(Valid(form): Valid<SignIn>) -> laravel::Result<Response> {
-    let user = User::query().filter(User::email.eq(form.email.trim())).first().await?;
+    let user = User::query().filter(User::email.eq(&form.email)).first().await?;
     let device = form.device.unwrap_or_default();
     match laranative::account::issue_token(user.as_ref(), &form.password, &device).await? {
         Some(token) => Ok(Json(json!({ "token": token, "name": user.map(|user| user.name) })).into_response()),

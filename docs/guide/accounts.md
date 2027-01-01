@@ -35,7 +35,7 @@ pub struct SignIn {
 }
 
 pub async fn sign_in(Valid(form): Valid<SignIn>) -> laravel::Result<Response> {
-    let user = User::query().filter(User::email.eq(form.email.trim())).first().await?;
+    let user = User::query().filter(User::email.eq(&form.email)).first().await?;
     let device = form.device.unwrap_or_default();
     match laranative::account::issue_token(user.as_ref(), &form.password, &device).await? {
         Some(token) => Ok(Json(json!({ "token": token, "name": user.map(|user| user.name) })).into_response()),
@@ -76,7 +76,7 @@ pub async fn sign_in(
     two_factor: TwoFactor<User>,
     Valid(form): Valid<SignIn>,
 ) -> laravel::Result<Response> {
-    let Some(user) = auth.validate(form.email.trim(), &form.password).await? else {
+    let Some(user) = auth.validate(&form.email, &form.password).await? else {
         return Err(laravel::abort_with(401, "The email or password is wrong."));
     };
     if user.has_two_factor() {

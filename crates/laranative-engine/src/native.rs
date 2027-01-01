@@ -186,9 +186,23 @@ fn native_guidance(text: &str, language: Language) -> String {
          one is a request to the app's routes, and the redirect that follows decides what shows."
     ));
     lines.push(
-        "- Building blocks, actions and native features: \
-         https://laranative.com/docs/native-screens"
+        "- Read LaraNative's guide rather than guess: https://laranative.com/llms.txt lists its pages, each as \
+         Markdown. Start with https://laranative.com/docs/native-screens.md."
             .to_owned(),
+    );
+    lines.push(
+        match language {
+            Language::Rust => {
+                "- A phone sends forms as JSON, so tests do too: `app.post(\"/notes\").json(json!({ .. }))`, not \
+                 `.form(..)`, and a form that fails is a `422`. Check screens with `assert_screen`, from \
+                 `laranative::testing::AssertScreen`: https://laranative.com/docs/testing.md."
+            }
+            Language::Go => {
+                "- A phone sends forms as JSON, so tests do too, and a form that fails is a `422`: \
+                 https://laranative.com/docs/testing.md."
+            }
+        }
+        .to_owned(),
     );
     lines.join("\n") + "\n"
 }
@@ -366,6 +380,7 @@ mod tests {
         assert!(!dir.path().join("package.json").exists() && !dir.path().join("resources/js").exists());
         // ...and the guidance for coding agents is in AGENTS.md, which CLAUDE.md imports.
         assert!(read("AGENTS.md").contains("## Native screens\n\n- A route answers with `view.NewScreen`"));
+        assert!(!read("AGENTS.md").contains("AssertScreen"));
         assert_eq!(read("CLAUDE.md"), "@AGENTS.md\n");
     }
 }

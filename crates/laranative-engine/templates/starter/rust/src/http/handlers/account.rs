@@ -37,7 +37,7 @@ pub async fn store(session: Session, Valid(form): Valid<SignIn>) -> laravel::Res
     let Some(server) = server_url() else {
         invalid!(email => "The app has no server to sign in to: set NATIVE_SERVER_URL in .env.");
     };
-    let account = match account::sign_in(&server, form.email.trim(), &form.password).await {
+    let account = match account::sign_in(&server, &form.email, &form.password).await {
         Ok(account) => account,
         // The server's answer, such as "The email or password is wrong.", under the email...
         Err(error) => invalid!(email => error.to_string()),
