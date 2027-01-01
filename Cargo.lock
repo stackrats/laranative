@@ -3511,6 +3511,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "laranative-demo"
+version = "0.4.2"
+dependencies = [
+ "laranative",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "laranative-demo-server"
+version = "0.4.2"
+dependencies = [
+ "aws-lc-rs",
+ "axum",
+ "base64 0.23.1",
+ "futures-util",
+ "getrandom 0.4.4",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "laranative-demo",
+ "laranative-dev-protocol",
+ "laranative-runtime",
+ "rustix",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite 0.30.0",
+ "url",
+]
+
+[[package]]
 name = "laranative-dev"
 version = "0.4.2"
 dependencies = [

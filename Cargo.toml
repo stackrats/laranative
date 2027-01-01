@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "apps/cli",
+    "apps/demo",
+    "apps/demo/server",
     "apps/dev-app",
     "apps/dev-app/native",
     "apps/dev-console",
