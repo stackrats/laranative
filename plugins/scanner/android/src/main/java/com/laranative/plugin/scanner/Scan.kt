@@ -3,6 +3,7 @@ package com.laranative.plugin.scanner
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.util.Size
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
@@ -11,6 +12,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -43,7 +46,11 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
         val scanner = BarcodeScanning.getClient()
         val dialog = Dialog(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen)
         val view = PreviewView(activity)
-        val analysis = ImageAnalysis.Builder()
+        // CameraX's own choice, 640 by 480, is too coarse for a barcode's thin lines...
+        val resolution = ResolutionSelector.Builder().setResolutionStrategy(
+            ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
+        ).build()
+        val analysis = ImageAnalysis.Builder().setResolutionSelector(resolution)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
         val provider = ProcessCameraProvider.getInstance(activity)
@@ -52,6 +59,7 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
         val scannerClosed = AtomicBoolean(false)
         val activeFrames = AtomicInteger(0)
         var camera: ProcessCameraProvider? = null
+        val reads = Reads()
         lateinit var timeout: Runnable
 
         fun closeScanner() {
@@ -145,7 +153,7 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
                                     error = task.exception?.message ?: "The scanner couldn't read the camera",
                                 )
                             } else {
-                                task.result.firstOrNull { !it.rawValue.isNullOrBlank() }?.let { finish(it) }
+                                reads.agreed(task.result)?.let { finish(it) }
                             }
                         }
                         if (activeFrames.decrementAndGet() == 0 && finished.get()) closeScanner()
@@ -174,6 +182,36 @@ internal class Scan(private val activity: FragmentActivity, private val reply: R
 
     fun cancel() {
         dismiss?.invoke()
+    }
+
+    /**
+     * What the frames so far have read. A plain barcode has no error correction, so one that's far
+     * off or moving can read as another number that looks right: a few frames running have to agree.
+     */
+    private class Reads {
+        private var last: Pair<Int, String>? = null
+        private var times = 0
+
+        /** The code to answer with, once it's certain. */
+        fun agreed(codes: List<Barcode>): Barcode? {
+            val read = codes.filter { !it.rawValue.isNullOrBlank() }
+            val code = read.firstOrNull { it.key() == last } ?: read.firstOrNull() ?: return null
+            times = if (code.key() == last) times + 1 else 1
+            last = code.key()
+            return code.takeIf { it.format in CORRECTED || times >= AGREEING_FRAMES }
+        }
+
+        private fun Barcode.key() = format to rawValue.orEmpty()
+
+        private companion object {
+            const val AGREEING_FRAMES = 3
+            val CORRECTED = setOf(
+                Barcode.FORMAT_QR_CODE,
+                Barcode.FORMAT_DATA_MATRIX,
+                Barcode.FORMAT_PDF417,
+                Barcode.FORMAT_AZTEC,
+            )
+        }
     }
 
     private fun format(value: Int) = when (value) {

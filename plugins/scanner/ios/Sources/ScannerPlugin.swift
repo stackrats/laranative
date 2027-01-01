@@ -83,11 +83,18 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
         .codabar, .dataMatrix, .itf14, .interleaved2of5, .pdf417, .aztec,
     ]
 
+    /// A plain barcode has no error correction, so one that's far off or moving can read as another
+    /// number that looks right: this many frames running have to agree. These formats do have it.
+    private static let agreeingFrames = 3
+    private static let corrected: Set<String> = ["QR_CODE", "DATA_MATRIX", "PDF_417", "AZTEC"]
+
     private let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "com.laranative.scanner.session")
     private let done: ((content: String, format: String)?) -> Void
     private var preview: AVCaptureVideoPreviewLayer?
     private var finished = false
+    private var last: (content: String, format: String)?
+    private var times = 0
     private(set) var ready = false
 
     init(camera: AVCaptureDevice, done: @escaping ((content: String, format: String)?) -> Void) {
@@ -137,9 +144,20 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
     func metadataOutput(
         _ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection
     ) {
-        let codes = objects.compactMap { $0 as? AVMetadataMachineReadableCodeObject }
-        guard let code = codes.first(where: { $0.stringValue != nil }), let content = code.stringValue else { return }
-        finish((content, format(code.type)))
+        let codes = objects.compactMap { object -> (content: String, format: String)? in
+            guard let code = object as? AVMetadataMachineReadableCodeObject, let content = code.stringValue else {
+                return nil
+            }
+            return (content, format(code.type))
+        }
+        guard let code = codes.first(where: { isLast($0) }) ?? codes.first else { return }
+        times = isLast(code) ? times + 1 : 1
+        last = code
+        if Self.corrected.contains(code.format) || times >= Self.agreeingFrames { finish(code) }
+    }
+
+    private func isLast(_ code: (content: String, format: String)) -> Bool {
+        last.map { $0 == code } ?? false
     }
 
     /// Done, with the code read, or without one: cancelled.
