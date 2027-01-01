@@ -12,7 +12,7 @@ name = "app"
 [dependencies]
 getrandom = "0.4"
 laravel-rust = { version = "0.7", features = ["database-sqlite"] }
-mimalloc = "0.1"
+mimalloc = "3.7"
 # The codes to hide, as PNG for the phone's native screens, which don't draw SVG...
 png = "0.18"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
