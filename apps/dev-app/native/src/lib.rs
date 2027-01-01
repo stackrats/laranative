@@ -510,7 +510,8 @@ fn leave<R: Runtime>(app: &AppHandle<R>) {
     connection(app).status = Status::default();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        screen_connection(&app, serde_json::json!({ "state": "reset" })).await;
+        // (The home screen takes its screens' place, and may have by now: this hides neither.)
+        screen_connection(&app, serde_json::json!({ "state": "left" })).await;
         // The home screen lists this dev server now...
         load_own_screens_again(&app).await;
         undo(&app).await;

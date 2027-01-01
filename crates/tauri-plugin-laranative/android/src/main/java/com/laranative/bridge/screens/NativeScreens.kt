@@ -300,6 +300,11 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
             hide()
             return visible
         }
+        // (The next page may have shown its own screen already, so this hides none.)
+        if (status.optString("state") == "left") {
+            connection = null
+            return visible
+        }
         if (status.optString("state") == "running") {
             val resumed = connection != null
             connection = null
@@ -341,19 +346,30 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
         if (wasVisible && stack.isNotEmpty()) showHost(true)
         webView()?.let { web ->
             historyIndex = web.copyBackForwardList().currentIndex
-            returning = true
             if (page != null && page != web.url) {
-                leaving = historyIndex
+                returning = Return.LEAVING_FIRST_PAGE
                 web.loadUrl(page)
+            } else {
+                returning = Return.OPENING_PAGE
             }
         }
     }
 
-    /** Whether the web view is a new one, on its way back to the page the last one showed. */
-    private var returning = false
+    /** How far a new web view is on its way back to the page the last one showed. */
+    private enum class Return { LEAVING_FIRST_PAGE, OPENING_PAGE, BACK }
 
-    /** Where the new web view's first page is in its history, when it isn't the one it's going back to. */
-    private var leaving: Int? = null
+    private var returning: Return? = null
+
+    /** The web view went to another page, or to another place in this one, which may still be loading. */
+    fun pageOpened() {
+        returning = when (returning) {
+            Return.LEAVING_FIRST_PAGE ->
+                if (webView()?.copyBackForwardList()?.currentIndex == historyIndex) returning else Return.OPENING_PAGE
+
+            // Somewhere else, whose screens are its own...
+            else -> null
+        }
+    }
 
     /**
      * Pops a screen when back is pressed, while there's one to pop; on another tab's first screen,
@@ -390,19 +406,19 @@ class NativeScreens(private var activity: Activity, private val webView: () -> W
     /** Show the screen the page that just loaded holds, if it holds one; otherwise, the page. */
     fun matchPage() {
         val webView = webView() ?: return
+        // (Rust says so for each page, and may do for the new web view's first one late.)
+        if (returning == Return.LEAVING_FIRST_PAGE) return
         val index = webView.copyBackForwardList().currentIndex
-        if (index == leaving) return
-        leaving = null
         val back = index < historyIndex
         historyIndex = index
-        if (returning) {
+        if (returning != null && stack.isNotEmpty()) {
             // The page's screens, or the ones under it, are as they were left...
-            returning = false
-            rootCanGoBack = webView.canGoBack()
-            if (stack.isNotEmpty()) {
+            if (returning == Return.OPENING_PAGE) {
+                returning = Return.BACK
+                rootCanGoBack = webView.canGoBack()
                 showHost(!openedWeb)
-                return
             }
+            return
         }
         if (Uri.parse(webView.url ?: "").path == BOOTSTRAP_PATH) {
             if (openedWeb && stack.isNotEmpty()) {
