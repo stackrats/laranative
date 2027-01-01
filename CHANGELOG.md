@@ -3,6 +3,15 @@
 What's changed in each release. LaraNative follows semantic versioning; while it's at 0.x, a minor
 version (0.2) can change how apps are written, and says how to update in its notes.
 
+## Unreleased
+
+- **Fixed: the scanner could answer with the wrong number** for a barcode far off or at an angle. A plain
+  barcode, such as a book's, now has to read the same three times running, and Android looks at a
+  sharper picture. QR codes correct themselves, so they're read as soon as before.
+- **A new app tells coding agents more**: that the guide is at laranative.com/llms.txt, as Markdown, and
+  how to test forms and screens. Its `.env.example` has the app's name and SQLite, as its `.env` does.
+- **`assert_screen`'s `value` takes an empty input**: `.value("title", "")`.
+
 ## 0.4.2
 
 - **iPhones work over USB**, as Android phones do. Plugged into a Mac, or a Linux or Windows computer
